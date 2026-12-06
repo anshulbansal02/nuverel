@@ -10,10 +10,11 @@ import { Page, PageTitle, Stack } from "../lib/ui/page";
 export const Route = createFileRoute("/shop/$section")({
   validateSearch: (search): { category?: string } =>
     typeof search.category === "string" ? { category: search.category } : {},
-  loader: ({ params, context }) => {
-    const section = context.catalog.sections.find(({ slug }) => slug === params.section);
+  loader: async ({ params, context, parentMatchPromise }) => {
+    const catalog = (await parentMatchPromise).loaderData ?? context.catalog;
+    const section = catalog.sections.find(({ slug }) => slug === params.section);
     if (!section) throw notFound();
-    return { section, products: getSectionProducts(context.catalog, section) };
+    return { section, products: getSectionProducts(catalog, section) };
   },
   head: ({ loaderData }) => ({
     meta: [

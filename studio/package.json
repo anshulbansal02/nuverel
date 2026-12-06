@@ -1,0 +1,16 @@
+{
+  "name": "@nuverel/studio",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "sanity build",
+    "dev": "sanity dev",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanity": "6.27.0",
+    "styled-components": "6.1.19"
+  }
+}

@@ -4,6 +4,7 @@ dist/
 .tanstack/
 .wrangler/
 .cloudflare/
+/studio/.sanity/
 /raw_assets/
 .env*
 !.env.example

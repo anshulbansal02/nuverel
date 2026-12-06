@@ -4,14 +4,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev --port 3000",
-    "build": "cf build",
+    "build": "vite build",
     "format": "oxfmt --write .",
     "lint": "oxlint --deny-warnings .",
     "check": "oxfmt --check . && pnpm lint",
     "typecheck": "tsc --noEmit",
-    "verify": "pnpm check && pnpm build && pnpm typecheck && pnpm build --mode qa",
-    "deploy:qa": "cf deploy --mode qa --no-provision",
-    "deploy:prod": "cf deploy --mode production --no-provision"
+    "verify": "pnpm check && pnpm build && pnpm typecheck && pnpm build --mode qa && pnpm --filter @nuverel/studio typecheck && pnpm --filter @nuverel/studio build",
+    "deploy:qa": "pnpm build --mode qa && cf deploy --prebuilt --mode qa --no-provision",
+    "deploy:prod": "pnpm build --mode production && cf deploy --prebuilt --mode production --no-provision"
   },
   "dependencies": {
     "@tanstack/react-router": "1.171.0",
@@ -22,10 +22,12 @@
     "lucide-react": "1.88.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-intl": "12.2.3"
+    "react-intl": "12.2.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.0-rc.9",
+    "@cloudflare/workers-types": "^5.20261203.1",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.11",
     "@types/react": "^19.2.0",

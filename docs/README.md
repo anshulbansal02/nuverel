@@ -10,6 +10,7 @@ Build a storefront that feels hand-crafted, is easy to shop on a phone, and resp
 - [Roadmap](roadmap.md) tracks what to build next, what to decide, and what to verify.
 - [Decisions](decisions.md) records choices and why we made them.
 - [Development workflow](development-workflow.md) defines how we work through one feature at a time.
+- [Collection publishing](collection-publishing.md) explains editing, preview, and environment setup.
 - [Code organization](../AGENTS.md#code-organization) explains where routes, feature code, and reusable UI belong.
 - [Design direction](../DESIGN.md) defines the storefront's visual rules.
 - [Reference shortlist](references.md) tracks ideas to try from the bookmark archive and the current framework recommendation.
