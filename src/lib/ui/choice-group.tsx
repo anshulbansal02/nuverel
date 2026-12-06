@@ -6,16 +6,27 @@ export function ChoiceGroup({
   options,
   disabledLabel,
   note,
+  value,
+  onValueChange,
+  disabled,
 }: {
   label: string;
   options: readonly { label: string; disabled: boolean }[];
   disabledLabel?: string;
   note?: string;
+  value?: string | null;
+  onValueChange?: (value: string | null) => void;
+  disabled?: boolean;
 }) {
   return (
     <Field className="flex min-w-0 flex-col gap-3 border-t border-line pt-5">
       <FieldLabel className="text-sm font-semibold">{label}</FieldLabel>
-      <RadioGroup className="flex flex-wrap gap-2">
+      <RadioGroup
+        className="flex flex-wrap gap-2"
+        value={value}
+        onValueChange={onValueChange}
+        disabled={disabled}
+      >
         {options.map((option) => (
           <Radio
             key={option.label}

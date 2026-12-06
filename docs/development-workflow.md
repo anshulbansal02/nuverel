@@ -1,7 +1,7 @@
 # Development workflow
 
-1. The owner describes what they need. Codex asks one focused question at a time and suggests options when a choice matters.
-2. Agree on the expected behavior and how to verify it. Update the [launch scope](launch-scope.md) and [decisions](decisions.md) as needed.
+1. Pick the next feature from the [roadmap](roadmap.md). Codex asks one focused question at a time and suggests options when a choice matters.
+2. Before coding, agree on what the shopper or store owner can do, what happens in the relevant error or empty states, and how to verify it through the normal entry point. Record agreed behavior in [launch scope](launch-scope.md) and technical choices in [decisions](decisions.md) as needed.
 3. Codex implements the feature in a small change and runs the relevant checks. For a customer-facing change, verify the flow through the storefront.
 4. For feature work, open a pull request and wait for `Checks` to pass before merging to `main`. Codex reports the result and handles deployment within the agreed scope. Then we pick the next feature.
 
@@ -14,11 +14,14 @@ Set up the baseline checks at bootstrap. Verify features against observable acce
 - Verify changed shopper behavior in the browser with known data and explicit expected outcomes. Check the first deployable build against free-tier limits.
 - Add an automated test only when we can name the important failure it would catch and the baseline checks would miss. Assert an observable outcome or a business rule. Use isolated inputs and fixed external responses where appropriate.
 - Review a proposed test by asking what realistic mistake would make it fail. Skip assertions about internal calls or markup details unless those details are part of the public contract.
+- Report the checks that actually ran. When automated tests exist, report counts and skips, and fail a required test job if it discovers zero tests. Report browser checks, lint, types and build by name.
 
 ## Commerce data
 
-- For each feature, record which source owns its data and where business rules are enforced. Use realistically shaped mock data for the same shopper flow while the real source is being built. [Agent workflow bookmark](https://x.com/mikeldking/status/2076724129185866076)
+- For each feature, record which source owns its data and where business rules are enforced. Inject fixtures at the app entry through the same domain types the feature consumes. The router supplies the catalog to routes and the bag. [Agent workflow bookmark](https://x.com/mikeldking/status/2076724129185866076)
 - When connecting real catalog, bag, or checkout data, let the shopper select a variant and quantity. Calculate trusted prices and enforce stock limits on the server using the variant's record. Cover sold-out stock and stock that changes between selection and purchase when those flows exist. [Data integrity bookmark](https://x.com/straceX/status/2098821728243773741)
+- Allocate real stock atomically so two shoppers cannot buy the same last unit. Read confirmed orders and purchase availability from authoritative state. Keep transactions short, acquire multiple locks in a consistent order, and call external providers outside the transaction.
+- Make order submissions and payment callbacks idempotent. Bound waits and safe retries. Define how pending payments resolve and when unused reservations expire. Verify concurrent last-unit purchases and duplicate payment events with known inputs when real checkout is introduced.
 
 ## Design
 

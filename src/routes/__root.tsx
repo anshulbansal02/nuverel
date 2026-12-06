@@ -1,9 +1,10 @@
-import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 
+import type { Catalog } from "../features/catalog/catalog";
 import appCss from "../styles.css?url";
 import { StoreShell } from "../ui/store-shell";
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{ catalog: Catalog }>()({
   head: () => ({
     meta: [
       {
@@ -25,7 +26,17 @@ export const Route = createRootRoute({
     ],
   }),
   shellComponent: RootDocument,
+  component: Storefront,
 });
+
+function Storefront() {
+  const { catalog } = Route.useRouteContext();
+  return (
+    <StoreShell catalog={catalog}>
+      <Outlet />
+    </StoreShell>
+  );
+}
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
@@ -34,7 +45,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        <StoreShell>{children}</StoreShell>
+        {children}
 
         <Scripts />
       </body>

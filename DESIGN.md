@@ -9,6 +9,7 @@ Clean editorial. Give product photography room and keep the controls quiet, fami
 - Use `font-display` for page and product titles and `font-body` for shopping controls, prices, and details. Reuse `PageTitle` and `Text` for their existing roles.
 - Use the semantic roles from [the Tailwind theme](src/styles.css). Use `canvas` for page backgrounds, `media` behind photos, `ink` for primary text, and `line` for dividers. Use the `selected` and `on-selected` pair for selected controls.
 - Use the existing Tailwind spacing scale. Give related information tighter spacing and use larger gaps between sections.
+- Use Lucide for storefront icons through the generic UI library. Give icon buttons accessible names.
 
 ## Photography
 
@@ -22,5 +23,12 @@ Clean editorial. Give product photography room and keep the controls quiet, fami
 - Give the gallery visible thumbnails and support swiping on touch screens. Keep every photo reachable by keyboard. [Baymard gallery research](https://baymard.com/research-articles/always-use-thumbnails-additional-images)
 - For a size guide or other overlay, use the shared UI SDK primitive after checking focus on open, Escape dismissal, focus return, and reduced-motion behavior. [UI SDK popup guidance](https://ui-sdk.dev/docs/react/popups)
 - Before shipping a page, check narrow phones, tablets, wide desktop, and widths between layout changes. Check keyboard and touch, browser zoom, long product names, sold-out options, and slow-loading images. Keep purchase controls visible and avoid page-level horizontal scrolling. [UI stress-testing bookmark](https://x.com/joshtriedcoding/status/2108518140472689055) · [WCAG reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html)
+
+## Interaction and feedback
+
+- Use labels that name the shopper's goal, such as “Track order” and “Returns & refunds.” Show the price, availability, and relevant delivery or payment limits where shoppers decide. Put secondary details such as fabric care behind a clearly labeled control.
+- Show available content early and reserve space for late content. Keep loading feedback where the action happens. If a photo or optional section fails, keep the rest usable. If an action stalls or fails, keep the shopper's input and offer a clear way to continue.
+- Use optimistic updates only for reversible actions. Restore the previous state and explain what happened if an update fails. Wait for authoritative confirmation before claiming a payment succeeded or an order was placed.
+- Confirm meaningful actions briefly and accessibly. Respect reduced motion and keep controls responsive during feedback. Give touch controls generous hit areas and make accidental changes easy to undo where practical.
 
 Use the [generic UI library](src/lib/ui/) and follow the [code organization rules](AGENTS.md#code-organization) for implementation.

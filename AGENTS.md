@@ -1,6 +1,6 @@
 # Project instructions
 
-Read [launch scope](docs/launch-scope.md), [decisions](docs/decisions.md), and the [development workflow](docs/development-workflow.md) before implementing a feature. Follow `DESIGN.md` once the visual direction is recorded.
+Read the [roadmap](docs/roadmap.md), [launch scope](docs/launch-scope.md), [decisions](docs/decisions.md), and [development workflow](docs/development-workflow.md) before implementing a feature. Follow [DESIGN.md](DESIGN.md) for shopper-facing changes.
 
 - Work on one agreed feature at a time. Describe what the shopper or store owner should be able to do before implementing it.
 - Use official CLI generators for scaffolding and tool setup where available. Review generated files and keep what the project uses.

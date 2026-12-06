@@ -7,6 +7,7 @@ Use Trenzura as the main reference for customer and store-owner workflows. Choos
 Build a storefront that feels hand-crafted, is easy to shop on a phone, and responds quickly to customer actions.
 
 - [Launch scope](launch-scope.md) tracks what the first version needs to do.
+- [Roadmap](roadmap.md) tracks what to build next, what to decide, and what to verify.
 - [Decisions](decisions.md) records choices and why we made them.
 - [Development workflow](development-workflow.md) defines how we work through one feature at a time.
 - [Code organization](../AGENTS.md#code-organization) explains where routes, feature code, and reusable UI belong.
