@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { FormattedMessage } from "react-intl";
 
 import { Button } from "../../lib/ui/button";
 import { ChoiceGroup } from "../../lib/ui/choice-group";
@@ -7,9 +8,16 @@ import { Inline, MediaLayout, Page, PageTitle, Stack } from "../../lib/ui/page";
 import { Text } from "../../lib/ui/text";
 import { useBag } from "../bag/bag-state";
 import type { Product } from "./catalog";
+import { catalogMessages } from "./messages";
 import { rupees } from "./price";
 
-export function ProductDetails({ product }: { product: Product }) {
+export function ProductDetails({
+  product,
+  categoryLink,
+}: {
+  product: Product;
+  categoryLink?: ReactNode;
+}) {
   const [size, setSize] = useState<string | null>(null);
   const [confirmedQuantity, setConfirmedQuantity] = useState<number | null>(null);
   const selected = product.sizes.find(({ label }) => label === size);
@@ -31,8 +39,13 @@ export function ProductDetails({ product }: { product: Product }) {
         }
       >
         <Stack>
-          <Text variant="label">{product.category}</Text>
+          {categoryLink}
           <PageTitle>{product.name}</PageTitle>
+          {product.sample && (
+            <Text variant="label">
+              <FormattedMessage {...catalogMessages.sample} />
+            </Text>
+          )}
           <Text variant="price">{rupees.format(product.priceInRupees)}</Text>
           <Text>{product.description}</Text>
           <Text variant="detail">

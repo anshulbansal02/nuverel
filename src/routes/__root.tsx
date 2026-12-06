@@ -1,6 +1,8 @@
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { IntlProvider } from "react-intl";
 
 import type { Catalog } from "../features/catalog/catalog";
+import { storefrontLocale } from "../lib/i18n";
 import appCss from "../styles.css?url";
 import { StoreShell } from "../ui/store-shell";
 
@@ -32,15 +34,17 @@ export const Route = createRootRouteWithContext<{ catalog: Catalog }>()({
 function Storefront() {
   const { catalog } = Route.useRouteContext();
   return (
-    <StoreShell catalog={catalog}>
-      <Outlet />
-    </StoreShell>
+    <IntlProvider locale={storefrontLocale} defaultLocale={storefrontLocale}>
+      <StoreShell catalog={catalog}>
+        <Outlet />
+      </StoreShell>
+    </IntlProvider>
   );
 }
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang={storefrontLocale}>
       <head>
         <HeadContent />
       </head>

@@ -21,12 +21,26 @@ export function PageTitle({ children }: { children: ReactNode }) {
   );
 }
 
-export function SiteFrame({ header, children }: { header: ReactNode; children: ReactNode }) {
+export function SiteFrame({
+  header,
+  navigation,
+  actions,
+  children,
+}: {
+  header: ReactNode;
+  navigation: ReactNode;
+  actions: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div className="min-h-dvh bg-canvas font-body text-ink">
       <header className="border-b border-line">
-        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
+        <div className="mx-auto grid min-h-16 max-w-7xl grid-cols-2 items-center justify-items-start gap-x-4 px-4 pt-2 sm:grid-cols-3 sm:px-8 sm:pt-0">
           {header}
+          <div className="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:justify-self-center">
+            {navigation}
+          </div>
+          <div className="col-start-2 row-start-1 justify-self-end sm:col-start-3">{actions}</div>
         </div>
       </header>
       {children}
@@ -49,4 +63,28 @@ export function Stack({ children }: { children: ReactNode }) {
 
 export function Inline({ children }: { children: ReactNode }) {
   return <div className="flex flex-wrap items-center gap-2">{children}</div>;
+}
+
+export function Navigation({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <nav aria-label={label} className="flex flex-wrap items-center gap-x-5">
+      {children}
+    </nav>
+  );
+}
+
+const cardGridVariants = cva("grid grid-cols-2 gap-3 sm:gap-6", {
+  variants: { variant: { products: "gap-y-6 @2xl:grid-cols-3", sections: "grid-cols-2" } },
+  defaultVariants: { variant: "products" },
+});
+
+export function CardGrid({
+  children,
+  variant,
+}: { children: ReactNode } & VariantProps<typeof cardGridVariants>) {
+  return (
+    <div className="min-w-0 @container">
+      <ul className={cardGridVariants({ variant })}>{children}</ul>
+    </div>
+  );
 }

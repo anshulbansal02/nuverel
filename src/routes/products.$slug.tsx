@@ -1,18 +1,23 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { FormattedMessage } from "react-intl";
 
+import { getProductCategory } from "../features/catalog/catalog";
+import { catalogMessages } from "../features/catalog/messages";
 import { ProductDetails } from "../features/catalog/product";
 import { Link } from "../lib/ui/link";
 import { Page, PageTitle, Stack } from "../lib/ui/page";
 
 export const Route = createFileRoute("/products/$slug")({
   loader: ({ params, context }) => {
-    const product = context.catalog.find(({ slug }) => slug === params.slug);
+    const product = context.catalog.products.find(({ slug }) => slug === params.slug);
     if (!product) throw notFound();
-    return product;
+    return { product, category: getProductCategory(context.catalog, product) };
   },
   head: ({ loaderData }) => ({
     meta: [
-      { title: loaderData ? `${loaderData.name} | Nuverel` : "Product unavailable | Nuverel" },
+      {
+        title: `${loaderData?.product.name ?? catalogMessages.productUnavailable.defaultMessage} | Nuverel`,
+      },
     ],
   }),
   component: ProductRoute,
@@ -20,15 +25,36 @@ export const Route = createFileRoute("/products/$slug")({
 });
 
 function ProductRoute() {
-  return <ProductDetails product={Route.useLoaderData()} />;
+  const { product, category } = Route.useLoaderData();
+  return (
+    <ProductDetails
+      key={product.slug}
+      product={product}
+      categoryLink={
+        category && (
+          <Link
+            to="/shop/$section"
+            params={{ section: category.section.slug }}
+            search={{ category: category.category.id }}
+          >
+            {category.category.label}
+          </Link>
+        )
+      }
+    />
+  );
 }
 
 function ProductNotFound() {
   return (
     <Page>
       <Stack>
-        <PageTitle>Product unavailable</PageTitle>
-        <Link to="/">Continue shopping</Link>
+        <PageTitle>
+          <FormattedMessage {...catalogMessages.productUnavailable} />
+        </PageTitle>
+        <Link to="/">
+          <FormattedMessage {...catalogMessages.continueShopping} />
+        </Link>
       </Stack>
     </Page>
   );

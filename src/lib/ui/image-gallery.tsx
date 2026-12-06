@@ -8,6 +8,8 @@ import {
 } from "@ui-sdk/react/carousel";
 import { useState } from "react";
 
+import { PortraitImage } from "./image";
+
 export type GalleryPhoto = {
   label: string;
   alt: string;
@@ -31,6 +33,12 @@ export function ImageGallery({
 }) {
   const [page, setPage] = useState(1);
   const current = photos[page - 1] ?? photos[0];
+
+  if (photos.length === 1) {
+    return (
+      <PortraitImage src={current.src} srcSet={current.srcSet} sizes={sizes} alt={current.alt} />
+    );
+  }
 
   return (
     <div className="@container min-w-0">

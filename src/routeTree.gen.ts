@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BagRouteImport } from './routes/bag'
 import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
+import { Route as ShopSectionRouteImport } from './routes/shop.$section'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,44 @@ const ProductsSlugRoute = ProductsSlugRouteImport.update({
   path: '/products/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShopSectionRoute = ShopSectionRouteImport.update({
+  id: '/shop/$section',
+  path: '/shop/$section',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/shop/$section': typeof ShopSectionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/shop/$section': typeof ShopSectionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/products/$slug': typeof ProductsSlugRoute
+  '/shop/$section': typeof ShopSectionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/bag' | '/products/$slug'
+  fullPaths: '/' | '/bag' | '/products/$slug' | '/shop/$section'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/bag' | '/products/$slug'
-  id: '__root__' | '/' | '/bag' | '/products/$slug'
+  to: '/' | '/bag' | '/products/$slug' | '/shop/$section'
+  id: '__root__' | '/' | '/bag' | '/products/$slug' | '/shop/$section'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BagRoute: typeof BagRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
+  ShopSectionRoute: typeof ShopSectionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +92,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/shop/$section': {
+      id: '/shop/$section'
+      path: '/shop/$section'
+      fullPath: '/shop/$section'
+      preLoaderRoute: typeof ShopSectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BagRoute: BagRoute,
   ProductsSlugRoute: ProductsSlugRoute,
+  ShopSectionRoute: ShopSectionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { FormattedMessage } from "react-intl";
 
-import { Link } from "../lib/ui/link";
+import { ShopSectionCards } from "../features/catalog/catalog-browse";
+import { catalogMessages } from "../features/catalog/messages";
 import { Page, PageTitle, Stack } from "../lib/ui/page";
 
 export const Route = createFileRoute("/")({ component: Home });
@@ -8,14 +10,12 @@ export const Route = createFileRoute("/")({ component: Home });
 function Home() {
   const { catalog } = Route.useRouteContext();
   return (
-    <Page>
+    <Page width="wide">
       <Stack>
-        <PageTitle>Shop</PageTitle>
-        {catalog.map((product) => (
-          <Link key={product.slug} to="/products/$slug" params={{ slug: product.slug }}>
-            {product.name}
-          </Link>
-        ))}
+        <PageTitle>
+          <FormattedMessage {...catalogMessages.shop} />
+        </PageTitle>
+        <ShopSectionCards catalog={catalog} />
       </Stack>
     </Page>
   );

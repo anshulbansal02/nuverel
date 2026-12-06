@@ -21,7 +21,8 @@
     "class-variance-authority": "0.7.1",
     "lucide-react": "1.88.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-intl": "12.2.3"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.0-rc.9",

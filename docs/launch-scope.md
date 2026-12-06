@@ -1,13 +1,20 @@
 # Launch scope
 
-| Area                       | Status                                                                              |
-| -------------------------- | ----------------------------------------------------------------------------------- |
-| Products                   | Clothing and fashion items for men and women. Specific launch categories are open.  |
-| Inventory                  | Track stock independently for each product's size and color combination.            |
-| Shipping region            | India only at launch.                                                               |
-| Payment options            | Prepaid payment and cash on delivery (COD) at launch.                               |
-| Order and fulfillment flow | Open                                                                                |
-| Add to bag                 | After a successful add, keep the shopper on the product page and show confirmation. |
+| Area                       | Status                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
+| Products                   | Separate Women and Men shop sections. Catalog data determines the categories and products. |
+| Inventory                  | Track stock independently for each product's size and color combination.                   |
+| Shipping region            | India only at launch.                                                                      |
+| Payment options            | Prepaid payment and cash on delivery (COD) at launch.                                      |
+| Order and fulfillment flow | Open                                                                                       |
+| Add to bag                 | After a successful add, keep the shopper on the product page and show confirmation.        |
+
+## Catalog
+
+- Women’s preview assortment can use co-ord sets, kurtas, and tops from the available photography. There are also photos of shirt dresses. The exact launch assortment depends on confirmed stock.
+- Trenzura’s local catalog groups short tops under Tunics and also lists Co-ord Sets. Its local export and Nuverel’s current photo folders contain no identified menswear. Use clearly marked sample menswear in the preview.
+- The preview menswear photo is by Abdelhak Elghali. Replace it with product photography before publishing menswear for sale. [Pexels photo](https://www.pexels.com/photo/man-in-green-button-down-shirt-12475975/)
+- Store staff can publish and reorder collections and update storefront editorial content without a code change or deploy.
 
 ## Bag
 
