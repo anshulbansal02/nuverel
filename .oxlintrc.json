@@ -14,7 +14,7 @@
   },
   "overrides": [
     {
-      "files": ["src/routes/**/*", "src/features/**/*"],
+      "files": ["src/routes/**/*", "src/features/**/*", "src/ui/**/*"],
       "rules": {
         "react/forbid-component-props": ["error", { "forbid": ["style", "className"] }],
         "react/forbid-dom-props": ["error", { "forbid": ["style", "className"] }],
@@ -24,7 +24,23 @@
             "patterns": [
               {
                 "group": ["@ui-sdk/*", "@ui-sdk/*/**"],
-                "message": "Import design-system components from src/ui."
+                "message": "Import design-system components from src/lib/ui."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/ui/**/*"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/features/**", "**/routes/**", "**/src/ui/**", "../../ui/**"],
+                "message": "Generic UI must stay independent of storefront routes, features, and shared UI."
               }
             ]
           }

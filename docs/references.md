@@ -6,7 +6,7 @@
 - Verify each customer-facing feature in a browser at phone and desktop widths. Include keyboard use and realistic edge cases, such as long product names, missing images, and loading or empty states when they apply. [Agent verification bookmark](https://x.com/addyosmani/status/2111604705340326393) · [UI stress-testing bookmark](https://x.com/joshtriedcoding/status/2108518140472689055)
 - Use the `prune-tests` bookmark as a review rule. A test should catch a realistic error and keep passing through refactors that preserve behavior. [Test pruning bookmark](https://x.com/mazeincoding/status/2122718134679298058)
 - The fast-CI bookmark screenshot sets a median pull request target under one minute and a 95th-percentile target under two minutes. It recommends timing queue, setup, and checks separately, cancelling superseded runs, and keeping verification intact when changing tools. Use measured bottlenecks to decide what to adopt. [Fast CI bookmark](https://x.com/pontusab/status/2123771160261529982)
-- Try UI SDK's unstyled React components on the first feature that needs an interactive control, such as a drawer or dialog. Style them to fit the store and check keyboard and touch behavior before using them more widely. [UI SDK React docs](https://ui-sdk.dev/docs/react/installation)
+- Use UI SDK's React components through `src/lib/ui`. Check the component's installed docs for keyboard, touch, and focus behavior. [UI SDK Agents docs](https://ui-sdk.dev/docs/agents)
 
 ## Framework recommendation
 

@@ -1,6 +1,7 @@
 import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
+import { StoreShell } from "../ui/store-shell";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -33,7 +34,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {children}
+        <StoreShell>{children}</StoreShell>
 
         <Scripts />
       </body>
