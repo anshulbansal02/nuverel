@@ -9,4 +9,6 @@ Build a storefront that feels hand-crafted, is easy to shop on a phone, and resp
 - [Launch scope](launch-scope.md) tracks what the first version needs to do.
 - [Decisions](decisions.md) records choices and why we made them.
 - [Development workflow](development-workflow.md) defines how we work through one feature at a time.
+- [Code organization](../AGENTS.md#code-organization) explains where routes, feature code, and reusable UI belong.
+- [Design direction](../DESIGN.md) defines the storefront's visual rules.
 - [Reference shortlist](references.md) tracks ideas to try from the bookmark archive and the current framework recommendation.

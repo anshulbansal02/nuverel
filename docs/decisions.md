@@ -1,5 +1,7 @@
 # Decisions
 
+Use Tailwind's built-in utilities for all storefront styling and Vercel UI SDK as the interactive primitive library. Check each primitive's rendered output against the styling rules before adopting it. Use shadcn/ui as a reference for component composition. Its official generators currently target Base UI, React Aria, and Radix. [UI SDK React docs](https://ui-sdk.dev/docs/react/installation) · [shadcn/ui supported bases](https://ui.shadcn.com/docs/changelog/2026-07-react-aria)
+
 | Decision                                                         | Rationale                                                                                                                                                               |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Start a new project from scratch                                 | Build around the new store's launch needs.                                                                                                                              |

@@ -1,11 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { Page, PageTitle } from "../ui/page";
+
 export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
   return (
-    <main>
-      <h1>Nuverel</h1>
-    </main>
+    <Page>
+      <PageTitle>Nuverel</PageTitle>
+    </Page>
   );
 }

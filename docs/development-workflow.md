@@ -10,6 +10,7 @@
 Set up the baseline checks at bootstrap. Verify features against observable acceptance criteria as we build them.
 
 - Pin runtime and tool versions, commit the dependency lockfile, and use the same commands for type checking, linting, and production builds locally and in CI.
+- Run the full set of checks on every pull request. Aim for feedback within one minute. The first job took 29 seconds and the cached rerun took 24 seconds. If CI slows down, measure queue time, setup, and verification separately before changing tooling. [Baseline CI runs](https://github.com/anshulbansal02/nuverel/actions/runs/47619429793)
 - Verify changed shopper behavior in the browser with known data and explicit expected outcomes. Check the first deployable build against free-tier limits.
 - Add an automated test only when we can name the important failure it would catch and the baseline checks would miss. Assert an observable outcome or a business rule. Use isolated inputs and fixed external responses where appropriate.
 - Review a proposed test by asking what realistic mistake would make it fail. Skip assertions about internal calls or markup details unless those details are part of the public contract.
@@ -18,6 +19,8 @@ Set up the baseline checks at bootstrap. Verify features against observable acce
 
 With the first shopper-facing feature, agree on the brand direction and capture it in `DESIGN.md`. Keep typography, color, spacing, photography, and interaction patterns consistent. Review the finished screen on a phone using realistic product names, prices, and images.
 
+- Define a small type scale for headings, product names, prices, and details. Load the font files and weights we use.
+- Set a consistent product-photo ratio and crop for each surface. Reserve image dimensions, serve sizes suited to the viewport, and lazy-load photos below the initial view. [Responsive images](https://web.dev/learn/design/responsive-images)
 - Give each screen one clear primary action. Keep product photos, prices, and availability easy to scan. Use short copy that helps shoppers decide or act.
 - Carry the same controls, wording, and feedback across the store. Give quick feedback for taps and let shoppers recover from errors without losing their selections.
 - Review the browsing and checkout experience on a phone. Check that an eligible shopper can see the order total and choose either prepaid payment or cash on delivery. Verify both checkout paths separately.

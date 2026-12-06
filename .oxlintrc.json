@@ -6,10 +6,32 @@
   },
   "ignorePatterns": ["src/routeTree.gen.ts"],
   "rules": {
+    "react/forbid-component-props": ["error", { "forbid": ["style"] }],
+    "react/forbid-dom-props": ["error", { "forbid": ["style"] }],
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "error",
     "typescript/no-explicit-any": "error"
   },
+  "overrides": [
+    {
+      "files": ["src/routes/**/*", "src/features/**/*"],
+      "rules": {
+        "react/forbid-component-props": ["error", { "forbid": ["style", "className"] }],
+        "react/forbid-dom-props": ["error", { "forbid": ["style", "className"] }],
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@ui-sdk/*", "@ui-sdk/*/**"],
+                "message": "Import design-system components from src/ui."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
   "env": {
     "builtin": true
   }
