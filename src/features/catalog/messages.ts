@@ -1,6 +1,7 @@
 import { defineMessages } from "react-intl";
 
 export const catalogMessages = defineMessages({
+  addProduct: { id: "productDraft.title", defaultMessage: "Add product" },
   shop: { id: "catalog.shop", defaultMessage: "Shop" },
   sections: { id: "catalog.sections", defaultMessage: "Shop sections" },
   categories: { id: "catalog.categories", defaultMessage: "Categories" },

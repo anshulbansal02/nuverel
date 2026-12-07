@@ -1,4 +1,4 @@
-import { Field, FieldLabel } from "@ui-sdk/react/field";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import {
   Select,
@@ -8,15 +8,68 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@ui-sdk/react/select";
+import { Textarea } from "@ui-sdk/react/textarea";
 import { ChevronDownIcon } from "lucide-react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 const control =
   "min-h-11 w-full rounded-sm border border-control bg-canvas px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 disabled:text-disabled";
 const fieldLabel = "text-sm font-semibold";
 
-export function Form(props: ComponentProps<"form">) {
+export function Form(props: Omit<ComponentProps<"form">, "className" | "style">) {
   return <form {...props} className="flex flex-col gap-4" />;
+}
+
+export function FormSection({
+  legend,
+  disabled,
+  children,
+}: {
+  legend: string;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <FieldSet disabled={disabled} className="min-w-0 rounded-sm border border-line p-4 sm:p-5">
+      <FieldLegend className="px-1 text-base font-semibold">{legend}</FieldLegend>
+      <div className="grid gap-4">{children}</div>
+    </FieldSet>
+  );
+}
+
+export function FieldRow({ children }: { children: ReactNode }) {
+  return <div className="grid gap-4 sm:grid-flow-col sm:auto-cols-fr">{children}</div>;
+}
+
+export function TextField({
+  label,
+  description,
+  ...props
+}: Pick<
+  ComponentProps<typeof Input>,
+  "name" | "required" | "maxLength" | "pattern" | "inputMode" | "autoComplete" | "autoCapitalize"
+> & { label: string; description?: string }) {
+  return (
+    <Field className="grid min-w-0 gap-2">
+      <FieldLabel className={fieldLabel}>{label}</FieldLabel>
+      <Input {...props} className={control} />
+      {description ? (
+        <FieldDescription className="text-sm text-muted">{description}</FieldDescription>
+      ) : null}
+    </Field>
+  );
+}
+
+export function TextAreaField({
+  label,
+  ...props
+}: Pick<ComponentProps<typeof Textarea>, "name" | "rows" | "maxLength"> & { label: string }) {
+  return (
+    <Field className="grid gap-2">
+      <FieldLabel className={fieldLabel}>{label}</FieldLabel>
+      <Textarea {...props} className={`${control} resize-y py-2`} />
+    </Field>
+  );
 }
 
 export function NumberField({
@@ -41,16 +94,24 @@ export function SelectField({
   options,
   value,
   disabled,
+  placeholder,
   onValueChange,
 }: {
   label: string;
   options: { value: string; label: string }[];
-  value: string;
+  value: string | null;
   disabled?: boolean;
+  placeholder?: string;
   onValueChange: (value: string | null) => void;
 }) {
   return (
-    <Select items={options} value={value} onValueChange={onValueChange} disabled={disabled}>
+    <Select
+      items={options}
+      value={value}
+      onValueChange={onValueChange}
+      disabled={disabled}
+      placeholder={placeholder}
+    >
       <SelectLabel className={fieldLabel}>{label}</SelectLabel>
       <SelectTrigger className={`${control} flex items-center justify-between gap-2 text-start`}>
         <SelectValue />

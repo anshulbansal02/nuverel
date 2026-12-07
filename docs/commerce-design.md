@@ -37,6 +37,14 @@ The first slice uses D1 as the stock source in private QA. Storefront names, pri
 
 Verify one QA change from positive stock to zero and back through the admin and product page. Check that other variants keep their counts, a stale edit preserves the newer value, and an unauthenticated write is denied.
 
+### Product entry
+
+- In **Products & stock**, choose **Add product**. Staff enter a name, URL slug, published category, price in rupees, optional description, and up to 20 size and colour variants with unique SKUs.
+- The product, colours, and variants save together in one D1 transaction. New products start as drafts and variants start at zero stock. A duplicate URL slug or SKU rejects the save and keeps the form available for correction.
+- Spreadsheet import follows manual entry. Use a CSV template, preview the changes, and confirm before writing. Create new products as drafts. Skip matches by default with an explicit option to update. Match existing products by slug and variants by SKU, retaining their IDs and stock. [Shopify CSV import guide](https://help.shopify.com/en/manual/products/import-export/import-products)
+
+Verify a two-variant draft through the admin, its absence from the storefront, and rejection of a duplicate SKU without saving any part of that draft.
+
 ### Running the stock workflow
 
 Apply the migration and load sample data using the pinned Node and pnpm versions. Seeding inserts new rows and preserves stock already saved.

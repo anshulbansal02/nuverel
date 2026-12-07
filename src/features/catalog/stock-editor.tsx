@@ -3,8 +3,10 @@ import { defineMessage, defineMessages, useIntl } from "react-intl";
 
 import { Button } from "../../lib/ui/button";
 import { Form, NumberField, SelectField } from "../../lib/ui/form";
-import { Page, PageTitle, Stack } from "../../lib/ui/page";
+import { Link } from "../../lib/ui/link";
+import { Inline, Page, PageTitle, Stack } from "../../lib/ui/page";
 import { Text } from "../../lib/ui/text";
+import { catalogMessages } from "./messages";
 import { saveStock, type loadStock } from "./stock";
 import type { StockRow } from "./stock.server";
 
@@ -47,7 +49,12 @@ export function StockPage({ result }: { result: StockResult }) {
       <Stack>
         <PageTitle>{intl.formatMessage(messages.title)}</PageTitle>
         {result.status === "ready" ? (
-          <StockEditor initialRows={result.rows} />
+          <>
+            <Inline>
+              <Link to="/admin/products/new">{intl.formatMessage(catalogMessages.addProduct)}</Link>
+            </Inline>
+            <StockEditor initialRows={result.rows} />
+          </>
         ) : (
           <Text>{intl.formatMessage(messages[result.status])}</Text>
         )}
