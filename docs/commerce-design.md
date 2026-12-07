@@ -1,0 +1,74 @@
+# Commerce data design
+
+[Launch scope](launch-scope.md) records the shopper requirements. The [first migration](../migrations/0001_catalog.sql) defines the catalog and stock schema. Checkout tables follow when we agree on checkout behavior.
+
+## Ownership
+
+| Source           | Owns                                                                                                                                                                                      |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare D1    | Products, category assignments, sellable variants, prices, and stock. Add orders, delivery details, and payment records with checkout.                                                    |
+| Sanity           | Collection and category IDs, labels, and display order, plus editorial content. D1 products store the stable category ID. Renaming or reordering in Sanity preserves product assignments. |
+| Media service    | Production photos and videos. D1 stores references, accessible descriptions, and gallery order.                                                                                           |
+| Payment provider | Processing prepaid payments. D1 holds provider references, amounts, and verified status.                                                                                                  |
+| Browser          | The current bag's variant IDs and quantities. The server confirms prices and availability at checkout.                                                                                    |
+
+Verify category IDs when staff assign products. Before retiring a Sanity category, move its assigned products to another category. Keep catalog source selection at the server boundary and return only the data each storefront route needs.
+
+## Catalog and stock
+
+Like Shopify, a variant represents a specific purchasable combination of options, with its own SKU. Nuverel models size and color directly and starts with one sellable stock count per SKU. Shopify also tracks inventory by location. Add a location table and move counts into inventory rows if Nuverel starts stocking the same SKU at multiple locations. [Shopify product model](https://shopify.dev/docs/apps/build/product-merchandising/products-and-collections) · [Shopify inventory model](https://shopify.dev/docs/api/admin-graphql/latest/objects/inventoryitem)
+
+| Table              | One row per                           | Fields and invariants                                                                                                                                                                                         |
+| ------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `products`         | Product style                         | Stable ID, unique public slug, name, description, category ID, base price in integer INR paise, and publication status. Draft and archived styles stay available to staff.                                    |
+| `product_colors`   | Color offered for a style             | Product foreign key, stable color ID, color code unique within the style, label, active status, display order, and an optional price override in paise. Color labels can change without changing variant IDs. |
+| `product_variants` | Sellable size and color               | Unique SKU, color foreign key, size code, active status, display order, sellable quantity, and stock version. Enforce one row per color and size and a nonnegative integer quantity.                          |
+| `product_media`    | Image or video for a product or color | Media reference, owning product or color, alt text for images, and display order. Add this table with the upload workflow.                                                                                    |
+
+Use the style’s base price for every color by default. Add a color price only when it differs. All sizes of one color share its effective price. Show the selected color’s price before adding to the bag. Keep each selectable size and color on its own variant row, even when sold out. Archive retired items to preserve references. Use primary and foreign keys, unique constraints, and checks for invariants. Index the public slug through its unique constraint and add indexes for the actual category listings and joins. An out-of-stock size stays visible as sold out. An inactive color or size is unavailable for sale regardless of stock. [D1 foreign keys](https://developers.cloudflare.com/d1/sql-api/foreign-keys/) · [D1 indexes](https://developers.cloudflare.com/d1/best-practices/use-indexes/)
+
+### First admin workflow
+
+The first slice uses D1 as the stock source in private QA. Storefront names, prices, and photos still use the sample catalog. Staff can edit stock at [/admin/stock](https://nuverel-qa.fpksrmnhhw.workers.dev/admin/stock). The server verifies a Cloudflare Access token for that QA application before returning staff data or saving stock. [Access JWT validation](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)
+
+1. Apply versioned SQL migrations to local and QA D1. Load the existing catalog as QA sample data, preserving stable IDs where possible. When importing real products, map each source style, color, and inventory ID to the equivalent Nuverel record. Initial stock is inserted once. Later catalog imports leave existing stock alone, and staff change it through the private admin.
+2. In the private admin, staff select a variant and set the number of units available for new purchases. The server authorizes the write, validates a nonnegative integer, and updates only that variant if its stock version still matches. A conflict shows the latest quantity and asks staff to review the edit.
+3. Storefront reads show the saved availability on the next fresh request. A bag can still hold a selection when stock changes. Recheck it at checkout.
+
+Verify one QA change from positive stock to zero and back through the admin and product page. Check that other variants keep their counts, a stale edit preserves the newer value, and an unauthenticated write is denied.
+
+### Running the stock workflow
+
+Apply the migration and load sample data using the pinned Node and pnpm versions. Seeding inserts new rows and preserves stock already saved.
+
+```sh
+catalog_db_id=00000000-0000-4000-8000-000000000001
+pnpm exec cf d1 migrations apply "$catalog_db_id" --local
+pnpm exec cf d1 raw "$catalog_db_id" --local --sql "$(node scripts/seed-catalog.ts)"
+pnpm dev --mode stock-local
+```
+
+Open `http://localhost:3000/admin/stock`. Only the loopback development server in `stock-local` mode allows stock edits without an Access token.
+
+For QA, use the UUID of `nuverel-catalog-qa` and run the same migration and seed commands without `--local`. Set `NUVEREL_CATALOG_DB_ID` to that UUID, `CATALOG_ACCESS_ISSUER` to the Cloudflare Access team URL, and `CATALOG_ACCESS_AUDIENCE` to the private QA application's audience when running `pnpm deploy:qa`. These are deployment identifiers. The QA database stays separate from development and any future production database.
+
+## Checkout and orders
+
+Use `payments` for the launch. Shopify’s order transactions represent distinct operations such as authorizing, capturing, voiding, and refunding. If we need to record separate authorization and capture operations or settle payments in parts, introduce `payment_transactions` under a payment. Webhook receipts remain in `payment_events`. [Shopify order transactions](https://shopify.dev/docs/api/admin-graphql/latest/objects/OrderTransaction)
+
+| Table            | One row per                         | What it records                                                                                                                                                                                                                     |
+| ---------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `orders`         | Checkout accepted by the server     | Unique checkout idempotency key, public order reference, contact and shipping snapshot, payment method, order and fulfillment status, stock allocation state, optional hold expiry, and totals in paise.                            |
+| `order_items`    | Variant on an order                 | Order and variant foreign keys, product name, SKU, size, color, unit price, and quantity at purchase. Product edits leave historic orders intact.                                                                                   |
+| `payments`       | Payment attempt or COD collection   | Order foreign key, amount, status, and provider payment reference when present. Allow multiple attempts per order. Enforce uniqueness on provider plus payment ID. An order-level provider reference can be shared across attempts. |
+| `payment_events` | Verified provider notification      | Unique provider and event ID for deduplication. Store the fields needed for reconciliation.                                                                                                                                         |
+| `refunds`        | Refund against a successful payment | Payment foreign key, amount, status, and provider refund reference. Add with the prepaid refund workflow.                                                                                                                           |
+
+- Resolve the effective price from the selected variant’s color and product. Reprice and validate every item on the server. Reserve or allocate the whole order atomically in D1. Guard each stock change against insufficient availability and treat a zero-row update as a failed allocation. Ensure any failed line rolls back the entire order and its stock changes. A D1 batch rolls back on statement failure, so the implementation needs an explicit database guard that turns insufficient stock into a failure. [D1 query patterns](https://developers.cloudflare.com/d1/best-practices/query-d1/) · [D1 batch transactions](https://developers.cloudflare.com/d1/worker-api/d1-database/)
+- Use one stock hold per prepaid order, with its quantity for each variant recorded in the order items. Subtract held units from sellable quantity when the hold is created. Verified payment changes a held allocation to committed without subtracting again. Expiry or cancellation changes it to released and adds the quantities back in the same transaction. For COD, commit the allocation when the server accepts the order. Changes to sellable quantities also advance the stock version so an older admin edit cannot overwrite them.
+- Keep payment calls outside the D1 transaction. Verify webhook authenticity and handle duplicate and out-of-order events through guarded state transitions. Keep pending payment visible until it is confirmed or resolved.
+- Track payment separately from fulfillment. COD stays unpaid until collection is verified. A failed attempt leaves the order eligible to retry while its hold is valid. Keep successful payments in history when refunds are issued and derive the financial status from successful payments and refunds.
+- Apply stock and fulfillment side effects once per order. If two distinct attempts collect money for the same order, keep both payment records and reconcile the extra charge without allocating stock again.
+- Verify a race for the last unit, a multi-item checkout with one unavailable line, duplicate submissions and callbacks, and reservation expiry. Exercise these with isolated QA data and sandbox payment responses.
+
+Before implementing checkout, agree on reservation length, late payment handling, restocking after cancellation or return, COD eligibility, and fulfillment statuses. Keep shopper contact details out of public responses and application logs. Use the same migrations across local, QA, and production with separate databases. [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/)
