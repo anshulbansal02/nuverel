@@ -1,18 +1,28 @@
 import type { ReactNode } from "react";
 
+import { BagProvider } from "../features/bag/bag-state";
+import type { Catalog } from "../features/catalog/catalog";
 import { Link } from "../lib/ui/link";
+import { Notifications } from "../lib/ui/notifications";
 import { SiteFrame } from "../lib/ui/page";
+import { BagPanel } from "./bag-panel";
 
-export function StoreShell({ children }: { children: ReactNode }) {
+export function StoreShell({ catalog, children }: { catalog: Catalog; children: ReactNode }) {
   return (
-    <SiteFrame
-      header={
-        <Link to="/" variant="wordmark">
-          Nuverel
-        </Link>
-      }
-    >
-      {children}
-    </SiteFrame>
+    <BagProvider catalog={catalog}>
+      <SiteFrame
+        header={
+          <>
+            <Link to="/" variant="wordmark">
+              Nuverel
+            </Link>
+            <BagPanel />
+          </>
+        }
+      >
+        {children}
+      </SiteFrame>
+      <Notifications />
+    </BagProvider>
   );
 }

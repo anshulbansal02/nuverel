@@ -1,15 +1,14 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 
-import { mockProduct } from "../features/catalog/mock-product";
 import { ProductDetails } from "../features/catalog/product";
 import { Link } from "../lib/ui/link";
 import { Page, PageTitle, Stack } from "../lib/ui/page";
 
 export const Route = createFileRoute("/products/$slug")({
-  loader: ({ params }) => {
-    if (params.slug !== mockProduct.slug) throw notFound();
-
-    return mockProduct;
+  loader: ({ params, context }) => {
+    const product = context.catalog.find(({ slug }) => slug === params.slug);
+    if (!product) throw notFound();
+    return product;
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -29,9 +28,7 @@ function ProductNotFound() {
     <Page>
       <Stack>
         <PageTitle>Product unavailable</PageTitle>
-        <Link to="/products/$slug" params={{ slug: mockProduct.slug }}>
-          View {mockProduct.name.toLowerCase()}
-        </Link>
+        <Link to="/">Continue shopping</Link>
       </Stack>
     </Page>
   );

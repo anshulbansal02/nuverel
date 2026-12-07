@@ -25,7 +25,9 @@ export function SiteFrame({ header, children }: { header: ReactNode; children: R
   return (
     <div className="min-h-dvh bg-canvas font-body text-ink">
       <header className="border-b border-line">
-        <div className="mx-auto flex min-h-16 max-w-7xl items-center px-4 sm:px-8">{header}</div>
+        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
+          {header}
+        </div>
       </header>
       {children}
     </div>
@@ -43,4 +45,8 @@ export function MediaLayout({ media, children }: { media: ReactNode; children: R
 
 export function Stack({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-4">{children}</div>;
+}
+
+export function Inline({ children }: { children: ReactNode }) {
+  return <div className="flex flex-wrap items-center gap-2">{children}</div>;
 }

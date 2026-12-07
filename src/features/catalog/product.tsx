@@ -1,16 +1,22 @@
+import { useState } from "react";
+
+import { Button } from "../../lib/ui/button";
 import { ChoiceGroup } from "../../lib/ui/choice-group";
 import { ImageGallery } from "../../lib/ui/image-gallery";
-import { MediaLayout, Page, PageTitle, Stack } from "../../lib/ui/page";
+import { Inline, MediaLayout, Page, PageTitle, Stack } from "../../lib/ui/page";
 import { Text } from "../../lib/ui/text";
-import type { mockProduct } from "./mock-product";
+import { useBag } from "../bag/bag-state";
+import type { Product } from "./catalog";
+import { rupees } from "./price";
 
-const rupees = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 0,
-});
+export function ProductDetails({ product }: { product: Product }) {
+  const [size, setSize] = useState<string | null>(null);
+  const [confirmedQuantity, setConfirmedQuantity] = useState<number | null>(null);
+  const selected = product.sizes.find(({ label }) => label === size);
+  const { quantities, ready, changeQuantity } = useBag();
+  const quantity = selected ? (quantities[selected.id] ?? 0) : 0;
+  const atLimit = selected && quantity >= selected.stock;
 
-export function ProductDetails({ product }: { product: typeof mockProduct }) {
   return (
     <Page width="wide">
       <MediaLayout
@@ -37,8 +43,32 @@ export function ProductDetails({ product }: { product: typeof mockProduct }) {
           label="Select size"
           options={product.sizes.map(({ label, stock }) => ({ label, disabled: stock === 0 }))}
           disabledLabel="sold out"
-          note="Sample price and stock for this preview."
+          value={size}
+          onValueChange={(value) => {
+            setSize(value);
+            setConfirmedQuantity(null);
+          }}
+          disabled={!ready}
         />
+        <Inline>
+          <Button
+            disabled={!ready || !selected || atLimit}
+            focusableWhenDisabled
+            onClick={() => {
+              if (selected && changeQuantity(selected.id, 1)) {
+                setConfirmedQuantity(quantity + 1);
+              }
+            }}
+          >
+            Add to bag
+          </Button>
+          {selected && ready && (
+            <Text variant="detail">
+              {quantity} in bag{atLimit ? " · Stock limit reached" : ""}
+            </Text>
+          )}
+          <output>{confirmedQuantity === quantity ? "Added to bag" : ""}</output>
+        </Inline>
       </MediaLayout>
     </Page>
   );

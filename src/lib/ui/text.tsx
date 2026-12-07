@@ -7,6 +7,7 @@ const textVariants = cva("", {
       body: "max-w-prose text-base leading-relaxed text-muted",
       detail: "text-sm text-muted",
       label: "text-sm font-medium text-subtle",
+      strong: "font-semibold",
       price: "text-2xl font-medium tabular-nums",
     },
   },
