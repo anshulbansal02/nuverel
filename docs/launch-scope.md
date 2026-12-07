@@ -15,6 +15,7 @@
 - Trenzura’s local catalog groups short tops under Tunics and also lists Co-ord Sets. Its local export and Nuverel’s current photo folders contain no identified menswear. Use clearly marked sample menswear in the preview.
 - The preview menswear photo is by Abdelhak Elghali. Replace it with product photography before publishing menswear for sale. [Pexels photo](https://www.pexels.com/photo/man-in-green-button-down-shirt-12475975/)
 - Store staff can publish and reorder collections and update storefront editorial content without a code change or deploy.
+- Store staff can add product drafts manually and create or update catalog records from a reviewed CSV import. See [product entry](commerce-design.md#product-entry).
 
 ## Bag
 

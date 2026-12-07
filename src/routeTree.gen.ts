@@ -14,6 +14,7 @@ import { Route as BagRouteImport } from './routes/bag'
 import { Route as AdminStockRouteImport } from './routes/admin.stock'
 import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
 import { Route as ShopSectionRouteImport } from './routes/shop.$section'
+import { Route as AdminProductsNewRouteImport } from './routes/admin.products.new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +41,11 @@ const ShopSectionRoute = ShopSectionRouteImport.update({
   path: '/shop/$section',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminProductsNewRoute = AdminProductsNewRouteImport.update({
+  id: '/admin/products/new',
+  path: '/admin/products/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/admin/stock': typeof AdminStockRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
+  '/admin/products/new': typeof AdminProductsNewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/admin/stock': typeof AdminStockRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
+  '/admin/products/new': typeof AdminProductsNewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,13 +70,25 @@ export interface FileRoutesById {
   '/admin/stock': typeof AdminStockRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
+  '/admin/products/new': typeof AdminProductsNewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/bag' | '/admin/stock' | '/products/$slug' | '/shop/$section'
+    | '/'
+    | '/bag'
+    | '/admin/stock'
+    | '/products/$slug'
+    | '/shop/$section'
+    | '/admin/products/new'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/bag' | '/admin/stock' | '/products/$slug' | '/shop/$section'
+  to:
+    | '/'
+    | '/bag'
+    | '/admin/stock'
+    | '/products/$slug'
+    | '/shop/$section'
+    | '/admin/products/new'
   id:
     | '__root__'
     | '/'
@@ -76,6 +96,7 @@ export interface FileRouteTypes {
     | '/admin/stock'
     | '/products/$slug'
     | '/shop/$section'
+    | '/admin/products/new'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -84,6 +105,7 @@ export interface RootRouteChildren {
   AdminStockRoute: typeof AdminStockRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
   ShopSectionRoute: typeof ShopSectionRoute
+  AdminProductsNewRoute: typeof AdminProductsNewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -123,6 +145,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopSectionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/products/new': {
+      id: '/admin/products/new'
+      path: '/admin/products/new'
+      fullPath: '/admin/products/new'
+      preLoaderRoute: typeof AdminProductsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -132,6 +161,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminStockRoute: AdminStockRoute,
   ProductsSlugRoute: ProductsSlugRoute,
   ShopSectionRoute: ShopSectionRoute,
+  AdminProductsNewRoute: AdminProductsNewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

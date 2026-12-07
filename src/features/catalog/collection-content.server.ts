@@ -23,7 +23,7 @@ const content = z.object({
 
 const query = '*[_id == "catalogNavigation"][0].sections[]{slug, label, categories[]{id, label}}';
 
-export async function readCollections() {
+export async function readCollections(perspective?: "published") {
   const config = settings.safeParse({
     SANITY_PROJECT_ID: Reflect.get(env, "SANITY_PROJECT_ID"),
     SANITY_DATASET: Reflect.get(env, "SANITY_DATASET"),
@@ -32,7 +32,10 @@ export async function readCollections() {
   if (!config.success) return null;
 
   const { SANITY_PROJECT_ID: project, SANITY_DATASET: dataset, SANITY_PREVIEW_TOKEN } = config.data;
-  const token = import.meta.env.MODE === "production" ? undefined : SANITY_PREVIEW_TOKEN;
+  const token =
+    perspective === "published" || import.meta.env.MODE === "production"
+      ? undefined
+      : SANITY_PREVIEW_TOKEN;
   const url = new URL(`https://${project}.api.sanity.io/v2025-02-19/data/query/${dataset}`);
   url.searchParams.set("query", query);
   url.searchParams.set("perspective", token ? "drafts" : "published");
