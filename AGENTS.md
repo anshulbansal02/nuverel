@@ -13,6 +13,8 @@ Read [launch scope](docs/launch-scope.md), [decisions](docs/decisions.md), and t
 ## Code organization
 
 - `src/routes/` owns URLs, route metadata, loading, and page composition. Keep reusable component definitions out of route files.
-- `src/features/<feature>/` owns feature-specific behavior, data access, and compositions. Keep feature code together and add a folder when the feature needs it.
-- `src/ui/` owns reusable, styled components and their variants. Compose those components from routes and features. Put UI SDK primitives behind this library and keep business logic in the feature that owns it.
-- Use built-in Tailwind utilities and variants inside `src/ui/`. Keep `src/styles.css` as the Tailwind entry point. Avoid inline styles, authored CSS rules or classes, custom CSS properties, and arbitrary property utilities.
+- `src/features/<feature>/` owns domain rules, data access, and workflows. Keep compositions used by one feature or a few related pages at that scope.
+- `src/ui/` owns storefront components shared across unrelated pages. These can compose generic primitives and use feature data.
+- `src/lib/ui/` owns domain-free primitives and their variants. Keep this layer independent of features, shared storefront UI, and routes. Add a primitive when a design calls for it. Check the [UI SDK Sink](https://ui-sdk.dev/sink) and the component docs for a suitable primitive before building interaction code.
+- Before using UI SDK, follow the project `ui-sdk` skill when available and read `node_modules/@ui-sdk/react/docs/llms.txt` and the installed component docs. For a new primitive, also find the relevant sections of `node_modules/@ui-sdk/react/docs/core.md` and read `node_modules/@ui-sdk/react/docs/rendering.md`.
+- Keep semantic Tailwind tokens in `src/styles.css` and apply them through utilities in `src/lib/ui/`. Use CVA for named component variants. SDK components may emit behavior-related inline styles inside that library. App-authored inline styles, ad hoc classes, and arbitrary properties are forbidden.

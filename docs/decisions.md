@@ -12,6 +12,10 @@ Use Tailwind's built-in utilities for all storefront styling and Vercel UI SDK a
 | Use pnpm with Node.js for development and CI                     | The scaffold and CI share a frozen lockfile, dependency release-age checks, and isolated installs. Keep package management separate from the production runtime choice. |
 | Work one feature at a time                                       | Agree on the behavior and verify it before moving on.                                                                                                                   |
 
+## Product media
+
+Keep production product photos and videos in a dedicated media service. The repository may contain small local mock assets under `public/mock-media/`. Choose the provider, delivery URLs, and upload workflow when we design catalog administration.
+
 ## Package manager check
 
 On this scaffold, Bun 1.4.5 and pnpm 12.26.0 both passed formatting, linting, build, type checking, and a server-rendered homepage check with Node 24. Median fresh installs with warm caches over three local runs were 0.09 s for Bun and 0.19 s for pnpm. Keep the verified pnpm setup. Cloudflare documents both tools for Workers Builds. Deployment still needs verification. [Cloudflare build tooling](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)

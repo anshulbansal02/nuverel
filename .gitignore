@@ -4,6 +4,7 @@ dist/
 .tanstack/
 .wrangler/
 .cloudflare/
+/raw_assets/
 .env*
 !.env.example
 .dev.vars*
