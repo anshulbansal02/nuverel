@@ -1,30 +1,20 @@
-import { isLocalCatalog } from "./catalog-environment.server";
 import { readCollections } from "./collection-content.server";
-import { mockCatalog } from "./mock-product";
 import type { ProductDraft } from "./product-draft-schema";
 
 export async function readDraftCategories() {
-  const sections = isLocalCatalog() ? mockCatalog.sections : await readCollections("published");
+  const sections = await readCollections("published");
   return sections?.flatMap(({ label: section, categories }) =>
     categories.map(({ id, label }) => ({ id, label, section })),
   );
 }
 
-export async function insertProductDraft(db: D1Database, draft: ProductDraft) {
+export function prepareProductDraft(db: D1Database, draft: ProductDraft) {
   const id = crypto.randomUUID();
   const insertProduct = db.prepare(
     `INSERT INTO products (id, slug, name, description, category_id, base_price_paise)
      VALUES (?, ?, ?, ?, ?, ?)`,
   );
-  const insertColor = db.prepare(
-    `INSERT INTO product_colors (id, product_id, code, label, sort_order)
-     VALUES (?, ?, ?, ?, ?)`,
-  );
-  const insertVariant = db.prepare(
-    `INSERT INTO product_variants (id, color_id, sku, size_code, sort_order)
-     VALUES (?, ?, ?, ?, ?)`,
-  );
-  const writes = [
+  return [
     insertProduct.bind(
       id,
       draft.slug,
@@ -33,22 +23,45 @@ export async function insertProductDraft(db: D1Database, draft: ProductDraft) {
       draft.categoryId,
       draft.price,
     ),
+    ...prepareNewVariants(db, id, draft.variants),
   ];
-  const colors = new Map<string, string>();
+}
 
-  for (const [position, { color, size, sku }] of draft.variants.entries()) {
+export function prepareNewVariants(
+  db: D1Database,
+  productId: string,
+  variants: ProductDraft["variants"],
+  knownColors: ReadonlyMap<string, string> = new Map(),
+) {
+  const insertColor = db.prepare(
+    `INSERT INTO product_colors (id, product_id, code, label, sort_order)
+     VALUES (?2, ?1, ?3, ?4, (SELECT COALESCE(MAX(sort_order) + 1, 0)
+       FROM product_colors WHERE product_id = ?1))`,
+  );
+  const insertVariant = db.prepare(
+    `INSERT INTO product_variants (id, color_id, sku, size_code, sort_order)
+     VALUES (?2, ?1, ?3, ?4, (SELECT COALESCE(MAX(sort_order) + 1, 0)
+       FROM product_variants WHERE color_id = ?1))`,
+  );
+  const writes: D1PreparedStatement[] = [];
+  const colors = new Map(knownColors);
+
+  for (const { color, size, sku } of variants) {
     const code = color.toLowerCase();
     let colorId = colors.get(code);
     if (!colorId) {
       colorId = crypto.randomUUID();
-      writes.push(insertColor.bind(colorId, id, code, color, colors.size));
+      writes.push(insertColor.bind(productId, colorId, code, color));
       colors.set(code, colorId);
     }
-    writes.push(insertVariant.bind(crypto.randomUUID(), colorId, sku, size, position));
+    writes.push(insertVariant.bind(colorId, crypto.randomUUID(), sku, size));
   }
+  return writes;
+}
 
+export async function insertProductDraft(db: D1Database, draft: ProductDraft) {
   try {
-    await db.batch(writes);
+    await db.batch(prepareProductDraft(db, draft));
     return { status: "saved" } as const;
   } catch (error) {
     if (

@@ -31,3 +31,19 @@ function Anchor({
 }
 
 export const Link = createLink(Anchor);
+
+export function DownloadLink({
+  href,
+  filename,
+  children,
+}: {
+  href: string;
+  filename: string;
+  children: ComponentProps<"a">["children"];
+}) {
+  return (
+    <Anchor href={href} download={filename}>
+      {children}
+    </Anchor>
+  );
+}

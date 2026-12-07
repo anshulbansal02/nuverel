@@ -12,3 +12,5 @@ The [launch scope](launch-scope.md) records agreed requirements. The order below
 | 6     | Fulfillment and launch                             | Decide how staff process orders and update tracking, what customers receive, and how returns and support work.                                                                                                       | Follow an order from purchase through dispatch and tracking. Verify both payment paths in QA and rehearse rollback before going live.                          |
 
 Use the [design patterns](../DESIGN.md#interaction-and-feedback) from the first shopper-facing feature. Review the [commerce data design](commerce-design.md) before implementing stock or orders. Review the hosted QA and production setup before launch using the [environment decisions](decisions.md).
+
+Revisit the admin layout in a separate design pass once the catalog workflows are in place. Review navigation, visual hierarchy, and form and preview layouts on phones and desktops.

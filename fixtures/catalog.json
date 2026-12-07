@@ -1,0 +1,86 @@
+{
+  "sections": [
+    {
+      "slug": "women",
+      "label": "Women",
+      "categories": [
+        { "id": "co-ords", "label": "Co-ords" },
+        { "id": "kurtas", "label": "Kurtas" },
+        { "id": "tops", "label": "Tops" }
+      ]
+    },
+    { "slug": "men", "label": "Men", "categories": [{ "id": "mens-shirts", "label": "Shirts" }] }
+  ],
+  "sizes": [
+    { "label": "S", "stock": 4 },
+    { "label": "M", "stock": 0 },
+    { "label": "L", "stock": 5 },
+    { "label": "XL", "stock": 2 }
+  ],
+  "products": [
+    {
+      "slug": "black-embroidered-co-ord",
+      "name": "Black embroidered co-ord set",
+      "categoryId": "co-ords",
+      "priceInRupees": 2490,
+      "color": "Black",
+      "description": "A relaxed button-front top and straight-leg trousers, finished with contrasting floral embroidery.",
+      "photos": [
+        {
+          "file": "front",
+          "label": "Front view",
+          "alt": "Full-length front view of the black embroidered top and trousers"
+        },
+        {
+          "file": "side",
+          "label": "Side view",
+          "alt": "Side view showing the relaxed fit of the top and trousers"
+        },
+        {
+          "file": "back",
+          "label": "Back view",
+          "alt": "Full-length back view of the black co-ord set"
+        },
+        {
+          "file": "embroidery",
+          "label": "Embroidery detail",
+          "alt": "Close-up of the white floral embroidery and button front"
+        }
+      ]
+    },
+    {
+      "slug": "navy-cotton-kurta",
+      "name": "Navy cotton kurta",
+      "categoryId": "kurtas",
+      "priceInRupees": 1490,
+      "color": "Navy",
+      "description": "A navy cotton kurta with a relaxed silhouette.",
+      "photos": [
+        { "file": "front", "label": "Front view", "alt": "Front view of the navy cotton kurta" },
+        { "file": "back", "label": "Back view", "alt": "Back view of the navy cotton kurta" }
+      ]
+    },
+    {
+      "slug": "purple-floral-top",
+      "name": "Purple floral top",
+      "categoryId": "tops",
+      "priceInRupees": 1190,
+      "color": "Purple",
+      "description": "A floral top with a tie neckline and wide sleeves.",
+      "photos": [
+        { "file": "front", "label": "Front view", "alt": "Purple floral top with a tie neckline" },
+        { "file": "back", "label": "Back view", "alt": "Back view of the purple floral top" }
+      ]
+    },
+    {
+      "slug": "green-button-up-shirt",
+      "name": "Green button-up shirt",
+      "categoryId": "mens-shirts",
+      "sample": true,
+      "priceInRupees": 1590,
+      "color": "Green",
+      "description": "A green button-up shirt for everyday wear.",
+      "photos": [{ "file": "front", "label": "Front view", "alt": "Green printed shirt worn open" }]
+    }
+  ]
+}
