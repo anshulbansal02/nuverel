@@ -67,7 +67,7 @@ export function BagProvider({ catalog, children }: { catalog: Catalog; children:
   const [storage] = useState(createBagStorage);
   const snapshot = useSyncExternalStore<string | null>(storage.subscribe, storage.read, () => null);
   const saved = snapshot === null ? {} : decodeBag(snapshot);
-  const lines = catalog.flatMap((product) =>
+  const lines = catalog.products.flatMap((product) =>
     product.sizes.flatMap((size) => {
       const quantity = Math.min(saved[size.id] ?? 0, size.stock);
       return quantity > 0 ? [{ product, size, quantity }] : [];
@@ -78,7 +78,9 @@ export function BagProvider({ catalog, children }: { catalog: Catalog; children:
   );
 
   function changeQuantity(id: string, change: number) {
-    const size = catalog.flatMap((product) => product.sizes).find((variant) => variant.id === id);
+    const size = catalog.products
+      .flatMap((product) => product.sizes)
+      .find((variant) => variant.id === id);
     if (!size?.stock) return false;
 
     const current = decodeBag(storage.read());

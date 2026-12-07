@@ -23,6 +23,10 @@ Set up the baseline checks at bootstrap. Verify features against observable acce
 - Allocate real stock atomically so two shoppers cannot buy the same last unit. Read confirmed orders and purchase availability from authoritative state. Keep transactions short, acquire multiple locks in a consistent order, and call external providers outside the transaction.
 - Make order submissions and payment callbacks idempotent. Bound waits and safe retries. Define how pending payments resolve and when unused reservations expire. Verify concurrent last-unit purchases and duplicate payment events with known inputs when real checkout is introduced.
 
+## Environment configuration
+
+- Use the same code and build commands locally, in QA, and in production. Supply deploy-specific endpoints and resource bindings through the environment. Validate them where server code connects to the service. Keep credentials in runtime secrets and use separate resources for QA and production. [Twelve-Factor Config](https://www.12factor.net/config) · [Dev/prod parity](https://www.12factor.net/dev-prod-parity)
+
 ## Design
 
 With the first shopper-facing feature, agree on the brand direction and capture it in `DESIGN.md`. Keep typography, color, spacing, photography, and interaction patterns consistent. Review the finished screen on a phone using realistic product names, prices, and images.
