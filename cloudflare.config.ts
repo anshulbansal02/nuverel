@@ -10,9 +10,25 @@ export default defineConfig(({ mode }) => ({
     workersDev: true,
     previewUrls: false,
     env: {
+      CATALOG_DB:
+        mode === "stock-local"
+          ? { type: "d1", id: "00000000-0000-4000-8000-000000000001" }
+          : mode === "qa" && process.env.NUVEREL_CATALOG_DB_ID
+            ? { type: "d1", id: process.env.NUVEREL_CATALOG_DB_ID }
+            : undefined,
+      CATALOG_ACCESS_ISSUER:
+        mode === "qa" && process.env.CATALOG_ACCESS_ISSUER
+          ? { type: "text", value: process.env.CATALOG_ACCESS_ISSUER }
+          : undefined,
+      CATALOG_ACCESS_AUDIENCE:
+        mode === "qa" && process.env.CATALOG_ACCESS_AUDIENCE
+          ? { type: "text", value: process.env.CATALOG_ACCESS_AUDIENCE }
+          : undefined,
       SANITY_PROJECT_ID: {
         type: "text",
-        value: process.env.SANITY_PROJECT_ID ?? (mode === "development" ? "" : api.projectId),
+        value:
+          process.env.SANITY_PROJECT_ID ??
+          (mode === "development" || mode === "stock-local" ? "" : api.projectId),
       },
       SANITY_DATASET: {
         type: "text",

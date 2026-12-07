@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BagRouteImport } from './routes/bag'
+import { Route as AdminStockRouteImport } from './routes/admin.stock'
 import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
 import { Route as ShopSectionRouteImport } from './routes/shop.$section'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const BagRoute = BagRouteImport.update({
   id: '/bag',
   path: '/bag',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminStockRoute = AdminStockRouteImport.update({
+  id: '/admin/stock',
+  path: '/admin/stock',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProductsSlugRoute = ProductsSlugRouteImport.update({
@@ -38,12 +44,14 @@ const ShopSectionRoute = ShopSectionRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
+  '/admin/stock': typeof AdminStockRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
+  '/admin/stock': typeof AdminStockRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
 }
@@ -51,20 +59,29 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
+  '/admin/stock': typeof AdminStockRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/bag' | '/products/$slug' | '/shop/$section'
+  fullPaths:
+    '/' | '/bag' | '/admin/stock' | '/products/$slug' | '/shop/$section'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/bag' | '/products/$slug' | '/shop/$section'
-  id: '__root__' | '/' | '/bag' | '/products/$slug' | '/shop/$section'
+  to: '/' | '/bag' | '/admin/stock' | '/products/$slug' | '/shop/$section'
+  id:
+    | '__root__'
+    | '/'
+    | '/bag'
+    | '/admin/stock'
+    | '/products/$slug'
+    | '/shop/$section'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BagRoute: typeof BagRoute
+  AdminStockRoute: typeof AdminStockRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
   ShopSectionRoute: typeof ShopSectionRoute
 }
@@ -83,6 +100,13 @@ declare module '@tanstack/react-router' {
       path: '/bag'
       fullPath: '/bag'
       preLoaderRoute: typeof BagRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/stock': {
+      id: '/admin/stock'
+      path: '/admin/stock'
+      fullPath: '/admin/stock'
+      preLoaderRoute: typeof AdminStockRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/products/$slug': {
@@ -105,6 +129,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BagRoute: BagRoute,
+  AdminStockRoute: AdminStockRoute,
   ProductsSlugRoute: ProductsSlugRoute,
   ShopSectionRoute: ShopSectionRoute,
 }
