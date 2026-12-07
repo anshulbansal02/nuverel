@@ -8,10 +8,11 @@ import { Link } from "../lib/ui/link";
 import { Page, PageTitle, Stack } from "../lib/ui/page";
 
 export const Route = createFileRoute("/products/$slug")({
-  loader: ({ params, context }) => {
-    const product = context.catalog.products.find(({ slug }) => slug === params.slug);
+  loader: async ({ params, context, parentMatchPromise }) => {
+    const catalog = (await parentMatchPromise).loaderData ?? context.catalog;
+    const product = catalog.products.find(({ slug }) => slug === params.slug);
     if (!product) throw notFound();
-    return { product, category: getProductCategory(context.catalog, product) };
+    return { product, category: getProductCategory(catalog, product) };
   },
   head: ({ loaderData }) => ({
     meta: [

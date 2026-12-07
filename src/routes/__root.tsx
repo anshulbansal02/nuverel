@@ -2,11 +2,17 @@ import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanst
 import { IntlProvider } from "react-intl";
 
 import type { Catalog } from "../features/catalog/catalog";
+import { loadCollections } from "../features/catalog/collection-content";
 import { storefrontLocale } from "../lib/i18n";
 import appCss from "../styles.css?url";
 import { StoreShell } from "../ui/store-shell";
 
 export const Route = createRootRouteWithContext<{ catalog: Catalog }>()({
+  loader: async ({ context }) => ({
+    ...context.catalog,
+    sections: (await loadCollections()) ?? context.catalog.sections,
+  }),
+  headers: () => ({ "Cache-Control": "no-store" }),
   head: () => ({
     meta: [
       {
@@ -32,7 +38,7 @@ export const Route = createRootRouteWithContext<{ catalog: Catalog }>()({
 });
 
 function Storefront() {
-  const { catalog } = Route.useRouteContext();
+  const catalog = Route.useLoaderData();
   return (
     <IntlProvider locale={storefrontLocale} defaultLocale={storefrontLocale}>
       <StoreShell catalog={catalog}>
