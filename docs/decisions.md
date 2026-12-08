@@ -27,7 +27,10 @@ Use Tailwind's built-in utilities for all storefront styling and Vercel UI SDK a
 
 ## Product media
 
-Keep production product photos and videos in a dedicated media service. The repository may contain small local mock assets under `public/mock-media/`. Choose the provider, delivery URLs, and upload workflow when we design catalog administration.
+- Use Cloudflare R2 Standard for product media. Keep the QA bucket, `nuverel-media-qa`, private and separate from production. The R2 free allowance is shared across buckets in the account and excess usage is billed. [R2 pricing](https://developers.cloudflare.com/r2/pricing/)
+- Keep original photos backed up. Generate WebP copies at upload in widths of 320, 640, and 1,280 pixels, up to the original width. Use `srcset` and `sizes` so shoppers download a copy suited to their screen. Keep small local mock assets under `public/mock-media/`. [Responsive images](https://web.dev/learn/design/responsive-images)
+- D1 stores stable object keys, alt text, and gallery order. Serve published copies through the Cloudflare cache on the media subdomain of the store domain. Keep draft and QA photos private. [R2 custom domains](https://developers.cloudflare.com/r2/buckets/public-buckets/)
+- Start with photos. If launch products need video, use short MP4 clips that load on play.
 
 ## Package manager check
 
