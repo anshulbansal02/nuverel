@@ -1,18 +1,14 @@
-import { env } from "cloudflare:workers";
-
-import { catalogDatabase } from "../catalog/catalog-environment.server";
+import { catalogDatabase, clientIp, runtimeConfig } from "../../config/runtime.server";
 import { checkoutRequest, type CheckoutResult } from "./checkout";
 import { orderVerificationConfig, verifyOrder } from "./order-verification.server";
 import { runCheckout } from "./orders.server";
 import { razorpayTestProvider } from "./razorpay.server";
 
-function checkoutLimiter() {
-  return Reflect.get(env, "CHECKOUT_RATE_LIMIT") as RateLimit | undefined;
-}
-
 export function checkoutConfiguration() {
   const siteKey =
-    catalogDatabase() && checkoutLimiter() ? (orderVerificationConfig()?.siteKey ?? null) : null;
+    catalogDatabase() && runtimeConfig.checkoutLimiter
+      ? (orderVerificationConfig()?.siteKey ?? null)
+      : null;
   return { siteKey, prepaidAvailable: Boolean(siteKey && razorpayTestProvider()) };
 }
 
@@ -41,7 +37,7 @@ function reply(result: CheckoutResult, status = 200) {
 
 export async function serveCheckout(request: Request) {
   const db = catalogDatabase();
-  const limiter = checkoutLimiter();
+  const limiter = runtimeConfig.checkoutLimiter;
   const verification = orderVerificationConfig();
   if (!db || !limiter || !verification) return reply({ status: "unavailable" }, 503);
   if (request.headers.get("Origin") !== new URL(request.url).origin) {
@@ -52,7 +48,7 @@ export async function serveCheckout(request: Request) {
   }
 
   try {
-    const key = request.headers.get("CF-Connecting-IP") || "unknown";
+    const key = clientIp(request) || "unknown";
     if (!(await limiter.limit({ key })).success) return reply({ status: "rateLimited" }, 429);
     const input = checkoutRequest.safeParse(await readCheckoutBody(request));
     if (!input.success) return reply({ status: "invalid" }, 400);

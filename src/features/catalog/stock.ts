@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import { canManageCatalog, catalogDatabase } from "./catalog-environment.server";
+import { catalogDatabase } from "../../config/runtime.server";
+import { canManageCatalog } from "./catalog-environment.server";
 import { readStock, updateStock } from "./stock.server";
 
 export const loadStock = createServerFn({ method: "GET" }).handler(async () => {

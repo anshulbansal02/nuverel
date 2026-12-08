@@ -1,6 +1,6 @@
 import start from "@tanstack/react-start/server-entry";
 
-import { catalogDatabase } from "./features/catalog/catalog-environment.server";
+import { catalogDatabase } from "./config/runtime.server";
 import { reconcileExpiredHolds } from "./features/checkout/prepaid-orders.server";
 import { razorpayTestProvider } from "./features/checkout/razorpay.server";
 

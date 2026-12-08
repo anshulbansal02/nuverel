@@ -2,7 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import { canManageCatalog, catalogDatabase } from "./catalog-environment.server";
+import { catalogDatabase } from "../../config/runtime.server";
+import { canManageCatalog } from "./catalog-environment.server";
 import { catalogCsvLimits } from "./catalog-csv";
 import { parseCatalogCsv } from "./catalog-csv.server";
 import { planCatalogImport, saveCatalogImport } from "./catalog-import.server";

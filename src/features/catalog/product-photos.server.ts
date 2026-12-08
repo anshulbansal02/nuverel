@@ -1,8 +1,13 @@
-import { env } from "cloudflare:workers";
 import { imageSize } from "image-size";
 import { z } from "zod";
 
-import { canManageCatalog, catalogDatabase } from "./catalog-environment.server";
+import {
+  catalogDatabase,
+  clientIp,
+  productMediaBucket,
+  runtimeConfig,
+} from "../../config/runtime.server";
+import { canManageCatalog } from "./catalog-environment.server";
 import {
   photoWidths,
   productPhotoAltLimit,
@@ -20,10 +25,6 @@ const uploadDetails = z.object({
   uploadId: z.uuid(),
   alt: z.string().trim().min(1).max(productPhotoAltLimit),
 });
-
-export function productMediaBucket() {
-  return Reflect.get(env, "PRODUCT_MEDIA") as R2Bucket | undefined;
-}
 
 export async function readDraftProducts(db: D1Database) {
   const { results } = await db
@@ -207,11 +208,11 @@ export async function serveProductPhoto(request: Request) {
 }
 
 export async function serveStorefrontPhoto(request: Request) {
-  const limiter = Reflect.get(env, "PRODUCT_PHOTO_RATE_LIMIT") as RateLimit | undefined;
+  const limiter = runtimeConfig.productPhotoLimiter;
   if (!limiter) return new Response(null, { status: 503, headers: privateHeaders });
 
   try {
-    const key = request.headers.get("CF-Connecting-IP") || "unknown";
+    const key = clientIp(request) || "unknown";
     if (!(await limiter.limit({ key })).success) {
       return new Response(null, {
         status: 429,

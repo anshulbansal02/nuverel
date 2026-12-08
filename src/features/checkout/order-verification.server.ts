@@ -1,6 +1,6 @@
-import { env } from "cloudflare:workers";
 import { z } from "zod";
 
+import { clientIp, runtimeConfig } from "../../config/runtime.server";
 import { checkoutVerificationAction } from "./checkout";
 
 const siteverifyResponse = z.object({
@@ -18,7 +18,8 @@ const siteverifyServiceErrors = new Set([
 export type OrderVerification = "verified" | "challengeRequired" | "unavailable";
 
 export function orderVerificationConfig() {
-  if (Reflect.get(env, "CHECKOUT_TURNSTILE_TEST") === "true") {
+  const { test, siteKey, secret } = runtimeConfig.turnstile;
+  if (test) {
     return {
       siteKey: "1x00000000000000000000AA",
       secret: "1x0000000000000000000000000000000AA",
@@ -26,8 +27,6 @@ export function orderVerificationConfig() {
     };
   }
 
-  const siteKey: unknown = Reflect.get(env, "CHECKOUT_TURNSTILE_SITE_KEY");
-  const secret: unknown = Reflect.get(env, "CHECKOUT_TURNSTILE_SECRET");
   if (typeof siteKey !== "string" || !siteKey || typeof secret !== "string" || !secret) {
     return null;
   }
@@ -47,7 +46,7 @@ export async function verifyOrder(
     response: token,
     idempotency_key: submissionKey,
   });
-  const ip = request.headers.get("CF-Connecting-IP");
+  const ip = clientIp(request);
   if (ip) body.set("remoteip", ip);
 
   try {

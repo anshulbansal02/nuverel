@@ -2,8 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import { canManageCatalog, catalogDatabase } from "./catalog-environment.server";
-import { productMediaBucket } from "./product-photos.server";
+import { catalogDatabase, productMediaBucket } from "../../config/runtime.server";
+import { canManageCatalog } from "./catalog-environment.server";
 import { publishDraft, readPublishedProducts } from "./product-publishing.server";
 
 export const loadPublishedCatalog = createServerFn({ method: "GET" }).handler(async () => {
