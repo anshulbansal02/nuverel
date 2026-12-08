@@ -237,7 +237,7 @@ function CatalogImportForm({ categories }: { categories: Categories }) {
           <Inline>
             <DownloadLink
               href={`data:text/csv;charset=utf-8,${encodeURIComponent(catalogCsvTemplate)}`}
-              filename="nuverel-products.csv"
+              filename="products.csv"
             >
               {intl.formatMessage(messages.template)}
             </DownloadLink>

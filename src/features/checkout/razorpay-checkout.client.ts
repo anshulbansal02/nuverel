@@ -1,3 +1,4 @@
+import { storefrontName } from "../../config/branding";
 import type { CheckoutResult } from "./checkout";
 import type { PaymentProof } from "./payment-provider.server";
 
@@ -60,7 +61,7 @@ export async function openRazorpayCheckout(session: Session): Promise<PaymentPro
       order_id: session.orderId,
       amount: session.amountPaise,
       currency: "INR",
-      name: "Nuverel",
+      name: storefrontName,
       timeout,
       handler: (response) =>
         resolve({
