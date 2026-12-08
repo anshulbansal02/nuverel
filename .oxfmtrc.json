@@ -1,4 +1,9 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": ["pnpm-lock.yaml", "src/routeTree.gen.ts", ".agents/skills/ui-sdk/**"]
+  "ignorePatterns": [
+    "pnpm-lock.yaml",
+    "src/routeTree.gen.ts",
+    ".agents/skills/ui-sdk/**",
+    "docs/LLM_UI_SMELLS.md"
+  ]
 }
