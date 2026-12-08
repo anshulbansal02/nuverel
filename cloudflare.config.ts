@@ -10,6 +10,10 @@ export default defineConfig(({ mode }) => ({
     workersDev: true,
     previewUrls: false,
     env: {
+      CHECKOUT_RATE_LIMIT:
+        mode === "qa" || mode === "stock-local"
+          ? { type: "rate-limit", namespace: "1003", simple: { limit: 15, period: 60 } }
+          : undefined,
       DELIVERY_RATE_LIMIT: {
         type: "rate-limit",
         namespace: mode === "production" ? "1002" : "1001",

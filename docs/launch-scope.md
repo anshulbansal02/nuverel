@@ -6,7 +6,7 @@
 | Inventory                  | Track stock independently for each product's size and color combination.                   |
 | Shipping region            | India only at launch.                                                                      |
 | Payment options            | Prepaid payment and cash on delivery (COD) at launch.                                      |
-| Order and fulfillment flow | Open                                                                                       |
+| Order and fulfillment flow | Confirm COD immediately after saving the order. Fulfillment is open.                       |
 | Add to bag                 | After a successful add, keep the shopper on the product page and show confirmation.        |
 
 ## Catalog
