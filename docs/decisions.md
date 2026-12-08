@@ -12,6 +12,12 @@ Use Tailwind's built-in utilities for all storefront styling and Vercel UI SDK a
 | Use pnpm with Node.js for development and CI                     | The scaffold and CI share a frozen lockfile, dependency release-age checks, and isolated installs. Keep package management separate from the production runtime choice. |
 | Work one feature at a time                                       | Agree on the behavior and verify it before moving on.                                                                                                                   |
 
+## Launch infrastructure
+
+- Deploy one TanStack Start application to Cloudflare Workers per environment. Keep storefront pages, staff routes, and APIs in the same application so QA checks one deployable build with shared validation.
+- Serve static assets directly and consider prerendering stable public pages. Render live catalog pages on the server. Authorize staff reads and writes server-side, and verify price and stock against D1 at checkout. Keep private and shopper-specific responses out of shared caches. [Cloudflare static asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) · [TanStack prerendering](https://tanstack.com/start/latest/docs/framework/react/guide/static-prerendering)
+- Start with Workers Free and D1. Revisit the deployment split if measured limits or independent release needs justify it. Revisit the database if a launch requirement needs Postgres-specific capabilities. [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) · [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/)
+
 ## Storefront content and locale
 
 - Catalog data owns product membership, category labels, slugs, publication, and display order. Use the same typed catalog model with fixture data locally and published data when connected. Keep shopper-facing composition in code so editorial edits use the established design system.

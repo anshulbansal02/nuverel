@@ -55,6 +55,9 @@ export function StockPage({ result }: { result: StockResult }) {
               <Link to="/admin/products/import">
                 {intl.formatMessage(catalogMessages.importProducts)}
               </Link>
+              <Link to="/admin/products/photos">
+                {intl.formatMessage(catalogMessages.productPhotos)}
+              </Link>
             </Inline>
             <StockEditor initialRows={result.rows} />
           </>
