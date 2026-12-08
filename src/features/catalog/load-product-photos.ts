@@ -3,14 +3,14 @@ import { setResponseHeader, setResponseStatus } from "@tanstack/react-start/serv
 import { z } from "zod";
 
 import { catalogDatabase, productMediaBucket } from "../../config/runtime.server";
-import { canManageCatalog } from "./catalog-environment.server";
+import { canAccessStaff } from "../../lib/staff-access.server";
 import { readDraftProducts, readProductPhotos } from "./product-photos.server";
 
 export const loadProductPhotos = createServerFn({ method: "GET" })
   .validator(z.object({ product: z.string().max(128).optional() }))
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "private, no-store");
-    if (!(await canManageCatalog())) {
+    if (!(await canAccessStaff())) {
       setResponseStatus(403);
       return { status: "forbidden" } as const;
     }

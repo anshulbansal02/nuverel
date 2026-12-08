@@ -2,7 +2,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { z } from "zod";
 
-import { runtimeConfig } from "../../config/runtime.server";
+import { runtimeConfig } from "../config/runtime.server";
 
 const accessConfig = z.object({
   issuer: z.string().regex(/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/),
@@ -11,16 +11,16 @@ const accessConfig = z.object({
 
 let accessKeys: ReturnType<typeof createRemoteJWKSet> | undefined;
 
-function isLocalCatalog(request: Request) {
+function isLocalStaff(request: Request) {
   if (!import.meta.env.DEV || import.meta.env.MODE !== "stock-local") return false;
   const { hostname } = new URL(request.url);
   return hostname === "localhost" || hostname === "127.0.0.1";
 }
 
-export async function canManageCatalog(request = getRequest()) {
-  if (isLocalCatalog(request)) return true;
+export async function canAccessStaff(request = getRequest()) {
+  if (isLocalStaff(request)) return true;
 
-  const config = accessConfig.safeParse(runtimeConfig.catalogAccess);
+  const config = accessConfig.safeParse(runtimeConfig.staffAccess);
   const token = request.headers.get("Cf-Access-Jwt-Assertion");
   if (!config.success || !token) return false;
 

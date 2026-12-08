@@ -3,12 +3,12 @@ import { setResponseHeader, setResponseStatus } from "@tanstack/react-start/serv
 import { z } from "zod";
 
 import { catalogDatabase } from "../../config/runtime.server";
-import { canManageCatalog } from "./catalog-environment.server";
+import { canAccessStaff } from "../../lib/staff-access.server";
 import { readStock, updateStock } from "./stock.server";
 
 export const loadStock = createServerFn({ method: "GET" }).handler(async () => {
   setResponseHeader("Cache-Control", "no-store");
-  if (!(await canManageCatalog())) {
+  if (!(await canAccessStaff())) {
     setResponseStatus(403);
     return { status: "forbidden" } as const;
   }
@@ -20,7 +20,7 @@ export const loadStock = createServerFn({ method: "GET" }).handler(async () => {
 export const saveStock = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.string().min(1), quantity: z.int().min(0), version: z.int().min(0) }))
   .handler(async ({ data }) => {
-    if (!(await canManageCatalog())) {
+    if (!(await canAccessStaff())) {
       setResponseStatus(403);
       return { status: "forbidden" } as const;
     }

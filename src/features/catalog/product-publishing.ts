@@ -3,7 +3,7 @@ import { setResponseHeader, setResponseStatus } from "@tanstack/react-start/serv
 import { z } from "zod";
 
 import { catalogDatabase, productMediaBucket } from "../../config/runtime.server";
-import { canManageCatalog } from "./catalog-environment.server";
+import { canAccessStaff } from "../../lib/staff-access.server";
 import { publishDraft, readPublishedProducts } from "./product-publishing.server";
 
 export const loadPublishedCatalog = createServerFn({ method: "GET" }).handler(async () => {
@@ -17,7 +17,7 @@ export const publishProductDraft = createServerFn({ method: "POST" })
   .validator(z.object({ productId: z.string().min(1).max(128) }))
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "private, no-store");
-    if (!(await canManageCatalog())) {
+    if (!(await canAccessStaff())) {
       setResponseStatus(403);
       return { status: "forbidden" } as const;
     }

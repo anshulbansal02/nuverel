@@ -25,6 +25,10 @@
 - After removing an item, offer a brief **Undo** that restores the quantity within available stock.
 - The bag stays available in the same browser after a reload or after closing and reopening the browser.
 
+## Staff orders
+
+- Staff can open Orders from Products & stock. The read-only list shows the order reference, placed date, total, and payment status. It starts with the newest orders and links to older orders. Late captures are marked as needing review.
+
 Define each area as it comes up. See the [roadmap](roadmap.md) for build order and open questions.
 
 Use Trenzura's catalog, product pages, checkout, order tracking, and store admin as prompts when defining launch behavior.

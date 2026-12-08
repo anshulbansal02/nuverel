@@ -17,7 +17,7 @@ export function clientIp(request: Request) {
 }
 
 export const runtimeConfig = {
-  get catalogAccess() {
+  get staffAccess() {
     return {
       issuer: binding("CATALOG_ACCESS_ISSUER"),
       audience: binding("CATALOG_ACCESS_AUDIENCE"),
