@@ -19,6 +19,7 @@ import { Route as ApiDeliveryQuoteRouteImport } from './routes/api.delivery-quot
 import { Route as ApiProductPhotosRouteImport } from './routes/api.product-photos'
 import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
 import { Route as ShopSectionRouteImport } from './routes/shop.$section'
+import { Route as AdminOrdersReferenceRouteImport } from './routes/admin.orders_.$reference'
 import { Route as AdminProductsImportRouteImport } from './routes/admin.products.import'
 import { Route as AdminProductsNewRouteImport } from './routes/admin.products.new'
 import { Route as AdminProductsPhotosRouteImport } from './routes/admin.products.photos'
@@ -75,6 +76,11 @@ const ShopSectionRoute = ShopSectionRouteImport.update({
   path: '/shop/$section',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminOrdersReferenceRoute = AdminOrdersReferenceRouteImport.update({
+  id: '/admin/orders_/$reference',
+  path: '/admin/orders/$reference',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminProductsImportRoute = AdminProductsImportRouteImport.update({
   id: '/admin/products/import',
   path: '/admin/products/import',
@@ -112,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/api/product-photos': typeof ApiProductPhotosRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
+  '/admin/orders/$reference': typeof AdminOrdersReferenceRoute
   '/admin/products/import': typeof AdminProductsImportRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/admin/products/photos': typeof AdminProductsPhotosRoute
@@ -129,6 +136,7 @@ export interface FileRoutesByTo {
   '/api/product-photos': typeof ApiProductPhotosRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
+  '/admin/orders/$reference': typeof AdminOrdersReferenceRoute
   '/admin/products/import': typeof AdminProductsImportRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/admin/products/photos': typeof AdminProductsPhotosRoute
@@ -147,6 +155,7 @@ export interface FileRoutesById {
   '/api/product-photos': typeof ApiProductPhotosRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
+  '/admin/orders_/$reference': typeof AdminOrdersReferenceRoute
   '/admin/products/import': typeof AdminProductsImportRoute
   '/admin/products/new': typeof AdminProductsNewRoute
   '/admin/products/photos': typeof AdminProductsPhotosRoute
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
     | '/api/product-photos'
     | '/products/$slug'
     | '/shop/$section'
+    | '/admin/orders/$reference'
     | '/admin/products/import'
     | '/admin/products/new'
     | '/admin/products/photos'
@@ -183,6 +193,7 @@ export interface FileRouteTypes {
     | '/api/product-photos'
     | '/products/$slug'
     | '/shop/$section'
+    | '/admin/orders/$reference'
     | '/admin/products/import'
     | '/admin/products/new'
     | '/admin/products/photos'
@@ -200,6 +211,7 @@ export interface FileRouteTypes {
     | '/api/product-photos'
     | '/products/$slug'
     | '/shop/$section'
+    | '/admin/orders_/$reference'
     | '/admin/products/import'
     | '/admin/products/new'
     | '/admin/products/photos'
@@ -218,6 +230,7 @@ export interface RootRouteChildren {
   ApiProductPhotosRoute: typeof ApiProductPhotosRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
   ShopSectionRoute: typeof ShopSectionRoute
+  AdminOrdersReferenceRoute: typeof AdminOrdersReferenceRoute
   AdminProductsImportRoute: typeof AdminProductsImportRoute
   AdminProductsNewRoute: typeof AdminProductsNewRoute
   AdminProductsPhotosRoute: typeof AdminProductsPhotosRoute
@@ -297,6 +310,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopSectionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/orders_/$reference': {
+      id: '/admin/orders_/$reference'
+      path: '/admin/orders/$reference'
+      fullPath: '/admin/orders/$reference'
+      preLoaderRoute: typeof AdminOrdersReferenceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/products/import': {
       id: '/admin/products/import'
       path: '/admin/products/import'
@@ -346,6 +366,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProductPhotosRoute: ApiProductPhotosRoute,
   ProductsSlugRoute: ProductsSlugRoute,
   ShopSectionRoute: ShopSectionRoute,
+  AdminOrdersReferenceRoute: AdminOrdersReferenceRoute,
   AdminProductsImportRoute: AdminProductsImportRoute,
   AdminProductsNewRoute: AdminProductsNewRoute,
   AdminProductsPhotosRoute: AdminProductsPhotosRoute,
