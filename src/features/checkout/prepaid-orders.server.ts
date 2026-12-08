@@ -57,7 +57,7 @@ async function confirmCaptured(
   db: D1Database,
   orderId: string,
   paymentId: string,
-  event?: { provider: string; id: string },
+  receipt?: D1PreparedStatement,
 ) {
   const statements = [
     db
@@ -77,16 +77,7 @@ async function confirmCaptured(
       .bind(paymentId, orderId, orderId),
     db.prepare("SELECT status FROM payments WHERE order_id = ?").bind(orderId),
   ];
-  if (event) {
-    statements.push(
-      db
-        .prepare(
-          `INSERT INTO payment_events (provider, event_id, order_id, provider_payment_id)
-           VALUES (?, ?, ?, ?) ON CONFLICT (provider, event_id) DO NOTHING`,
-        )
-        .bind(event.provider, event.id, orderId, paymentId),
-    );
-  }
+  if (receipt) statements.push(receipt);
   const [, , saved] = await db.batch<{ status: PrepaidOrder["status"] }>(statements);
   return saved?.results[0]?.status === "paid";
 }
@@ -116,14 +107,25 @@ export async function recordCapturedPayment(
     .bind(capture.provider, capture.sessionId)
     .first<{ id: string; amount: number }>();
   if (!order) return;
+  const receipt = db
+    .prepare(
+      `INSERT INTO payment_events (provider, event_id, order_id, provider_payment_id, captured_amount_paise)
+       VALUES (?, ?, ?, ?, ?) ON CONFLICT (provider, event_id) DO NOTHING`,
+    )
+    .bind(capture.provider, capture.eventId, order.id, capture.paymentId, capture.amount);
   if (order.amount !== capture.amount) {
-    console.warn("Captured checkout payment does not match the order total");
+    await db.batch([
+      db
+        .prepare(
+          "UPDATE orders SET allocation_state = 'released' WHERE id = ? AND allocation_state = 'held'",
+        )
+        .bind(order.id),
+      db.prepare("UPDATE payments SET status = 'review' WHERE order_id = ?").bind(order.id),
+      receipt,
+    ]);
     return;
   }
-  await confirmCaptured(db, order.id, capture.paymentId, {
-    provider: capture.provider,
-    id: capture.eventId,
-  });
+  await confirmCaptured(db, order.id, capture.paymentId, receipt);
 }
 
 async function expireHold(db: D1Database, id: string) {
