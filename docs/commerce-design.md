@@ -4,15 +4,20 @@
 
 ## Ownership
 
-| Source           | Owns                                                                                                                                                                                      |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cloudflare D1    | Products, category assignments, sellable variants, prices, and stock. Add orders, delivery details, and payment records with checkout.                                                    |
-| Sanity           | Collection and category IDs, labels, and display order, plus editorial content. D1 products store the stable category ID. Renaming or reordering in Sanity preserves product assignments. |
-| Cloudflare R2    | Product media files. See the [media decision](decisions.md#product-media) for delivery and environment setup.                                                                             |
-| Payment provider | Processing prepaid payments. D1 holds provider references, amounts, and verified status.                                                                                                  |
-| Browser          | The current bag's variant IDs and quantities. The server confirms prices and availability at checkout.                                                                                    |
+| Where it lives             | Owns                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sanity Studio              | Editorial content. Manage collection and category identities, names, and display order here today. Put future homepage stories, editorial images, and campaign copy here.                                                                                                                                                                                                  |
+| Nuverel admin backed by D1 | Commerce records and rules. Products, product descriptions and gallery metadata, category assignments, variants, prices, stock, coupons, delivery coverage and charges, orders, payments, shipments, and returns belong in D1. The admin is the staff interface for these workflows. Delivery settings currently use D1 configuration until the admin editor is available. |
+| Storefront code            | Page composition, design tokens, validation, and interface messages such as button labels, checkout errors, and accessibility text. Keep the public brand and locale in the storefront configuration.                                                                                                                                                                      |
+| Deployment configuration   | Environment settings, provider credentials, and infrastructure bindings. Keep secrets in the configured secret store.                                                                                                                                                                                                                                                      |
 
-Verify category IDs when staff assign products. Before retiring a Sanity category, move its assigned products to another category. Keep catalog source selection at the server boundary and return only the data each storefront route needs.
+Give each value one editable home. If a page shows a price, stock status, coupon condition, delivery charge, or free-delivery minimum, render it from the same D1 rule checkout uses. Editorial content can reference commerce records by stable ID. Keep exact purchase conditions out of CMS copy that would need to be updated by hand when a rule changes.
+
+Sanity supplies the stable category ID and its presentation. Staff assign products to that ID in Nuverel admin. Renaming or reordering the category in Studio preserves its assignments. Check the ID on assignment and move products to another category before retiring it.
+
+R2 stores product media files. D1 owns their product assignment, alt text, and gallery order. The payment provider processes payments and supplies verified status. D1 keeps the order amounts and provider references. The browser stores the bag's variant IDs and quantities, which checkout validates against D1.
+
+Keep catalog source selection at the server boundary and return only the data each storefront route needs.
 
 ## Catalog and stock
 
