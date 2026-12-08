@@ -1,5 +1,6 @@
 import type { CheckoutItem, CheckoutRequest, CheckoutResult, CheckoutReview } from "./checkout";
 import { findDeliveryQuote } from "../delivery/delivery-quote.server";
+import type { OrderVerification } from "./order-verification.server";
 
 type OrderItem = CheckoutReview["items"][number] & { sku: string };
 type CatalogItem = Omit<OrderItem, "quantity"> & { stock: number };
@@ -67,6 +68,7 @@ async function prepareOrder(db: D1Database, pin: string, items: CheckoutItem[]) 
 export async function runCheckout(
   db: D1Database,
   request: CheckoutRequest,
+  verifyNewOrder: (token: string, submissionKey: string) => Promise<OrderVerification>,
 ): Promise<CheckoutResult> {
   const items = [...request.items].sort((first, second) => first.id.localeCompare(second.id));
   if (request.action === "review") {
@@ -95,6 +97,8 @@ export async function runCheckout(
   const order = await prepareOrder(db, address.pin, items);
   if (order.status !== "ready") return (await findSubmission()) ?? order;
   if (order.review.quote !== quote) return (await findSubmission()) ?? order.review;
+  const verification = await verifyNewOrder(request.verificationToken, key);
+  if (verification !== "verified") return (await findSubmission()) ?? { status: verification };
 
   const id = crypto.randomUUID();
   const reference = crypto.randomUUID().replaceAll("-", "").toUpperCase();

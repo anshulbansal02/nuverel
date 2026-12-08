@@ -2,14 +2,17 @@ import { env } from "cloudflare:workers";
 
 import { catalogDatabase } from "../catalog/catalog-environment.server";
 import { checkoutRequest, type CheckoutResult } from "./checkout";
+import { orderVerificationConfig, verifyOrder } from "./order-verification.server";
 import { runCheckout } from "./orders.server";
 
 function checkoutLimiter() {
   return Reflect.get(env, "CHECKOUT_RATE_LIMIT") as RateLimit | undefined;
 }
 
-export function isCheckoutAvailable() {
-  return Boolean(catalogDatabase() && checkoutLimiter());
+export function checkoutSiteKey() {
+  return catalogDatabase() && checkoutLimiter()
+    ? (orderVerificationConfig()?.siteKey ?? null)
+    : null;
 }
 
 async function readCheckoutBody(request: Request): Promise<unknown> {
@@ -38,7 +41,8 @@ function reply(result: CheckoutResult, status = 200) {
 export async function serveCheckout(request: Request) {
   const db = catalogDatabase();
   const limiter = checkoutLimiter();
-  if (!db || !limiter) return reply({ status: "unavailable" }, 503);
+  const verification = orderVerificationConfig();
+  if (!db || !limiter || !verification) return reply({ status: "unavailable" }, 503);
   if (request.headers.get("Origin") !== new URL(request.url).origin) {
     return reply({ status: "invalid" }, 403);
   }
@@ -51,7 +55,10 @@ export async function serveCheckout(request: Request) {
     if (!(await limiter.limit({ key })).success) return reply({ status: "rateLimited" }, 429);
     const input = checkoutRequest.safeParse(await readCheckoutBody(request));
     if (!input.success) return reply({ status: "invalid" }, 400);
-    return reply(await runCheckout(db, input.data));
+    const result = await runCheckout(db, input.data, (token, key) =>
+      verifyOrder(verification, request, token, key),
+    );
+    return reply(result, result.status === "challengeRequired" ? 403 : 200);
   } catch {
     console.error("Checkout request failed");
     return reply({ status: "unavailable" }, 503);

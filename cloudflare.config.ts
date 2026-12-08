@@ -14,6 +14,16 @@ export default defineConfig(({ mode }) => ({
         mode === "qa" || mode === "stock-local"
           ? { type: "rate-limit", namespace: "1003", simple: { limit: 15, period: 60 } }
           : undefined,
+      CHECKOUT_TURNSTILE_TEST:
+        (mode === "qa" || mode === "stock-local") && !process.env.CHECKOUT_TURNSTILE_SITE_KEY
+          ? { type: "text", value: "true" }
+          : undefined,
+      CHECKOUT_TURNSTILE_SITE_KEY: process.env.CHECKOUT_TURNSTILE_SITE_KEY
+        ? { type: "text", value: process.env.CHECKOUT_TURNSTILE_SITE_KEY }
+        : undefined,
+      CHECKOUT_TURNSTILE_SECRET: process.env.CHECKOUT_TURNSTILE_SITE_KEY
+        ? { type: "secret" }
+        : undefined,
       DELIVERY_RATE_LIMIT: {
         type: "rate-limit",
         namespace: mode === "production" ? "1002" : "1001",

@@ -2,14 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { BagContents } from "../features/bag/bag-contents";
 import { useBag } from "../features/bag/bag-state";
-import { loadCheckoutAvailability } from "../features/checkout/checkout-availability";
+import { loadCheckoutSiteKey } from "../features/checkout/checkout-availability";
 import { DeliveryCheck } from "../features/delivery/delivery-check";
 import { Link } from "../lib/ui/link";
 import { Page, PageTitle, Stack } from "../lib/ui/page";
 
 export const Route = createFileRoute("/bag")({
   head: () => ({ meta: [{ title: "Bag | Nuverel" }] }),
-  loader: () => loadCheckoutAvailability(),
+  loader: () => loadCheckoutSiteKey(),
   component: BagRoute,
 });
 
