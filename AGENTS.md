@@ -9,6 +9,7 @@ Read the [roadmap](docs/roadmap.md), [launch scope](docs/launch-scope.md), [deci
 - Target $0 in recurring technology costs. Surface provider limits and expected charges before making commitments.
 - Run `pnpm verify` and exercise changed behavior through its normal entry point. Use known inputs and report what was verified and any gaps.
 - Add automated tests only for a specific, important failure the existing checks would miss. Assert behavior that matters to shoppers or store operators.
+- Apply the [UI review rules](DESIGN.md#ui-review) to every changed screen and component, including admin. Use them during design and verify the changed surface before shipping.
 
 ## Code organization
 

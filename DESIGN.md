@@ -32,3 +32,18 @@ Clean editorial. Give product photography room and keep the controls quiet, fami
 - Confirm meaningful actions briefly and accessibly. Respect reduced motion and keep controls responsive during feedback. Give touch controls generous hit areas and make accidental changes easy to undo where practical.
 
 Use the [generic UI library](src/lib/ui/) and follow the [code organization rules](AGENTS.md#code-organization) for implementation.
+
+## UI review
+
+Apply these rules to shopper and admin UI. Review the changed screen and its loading, empty, error, and success states where applicable.
+
+- Give every visual treatment a job. Keep borders and motion only when they explain hierarchy, guide attention, or communicate a change. Use a flat brand color by default. Skip ambient glows, glass effects, and decorative scroll motion.
+- Use headings that stand on their own. Omit decorative eyebrow labels, section numbers, and technical-looking punctuation. Reserve monospace for actual terminal output and identifiers where it helps.
+- Write the words the shopper or store operator needs to act. Remove implementation details, project language, and internal state from visible copy unless the person needs that information to make a decision. Offer a plain next step if something goes wrong.
+- Use plain labels and specific product or editorial copy. Cut hype, slogans on task screens, repeated hints, and instructions embedded in disabled controls. Keep the action label stable.
+- Reserve badges for meaningful changes, exceptions, or states that affect a decision. Animate status only for real work in progress and respect reduced motion.
+- Use high-contrast neutrals and the established brand accent. Choose type, color, and spacing for fashion imagery and shopping tasks. Check that the result fits Nuverel on its own.
+- Establish hierarchy through spacing, type, and useful dividers. Keep the primary task prominent and secondary details compact. Avoid nested cards, decorative card tabs, and identical card grids where they hide priority.
+- Use Lucide icons at a consistent weight when they help people recognize an action. Keep emojis out of controls and headings.
+
+[LLM UI Smells & How to Avoid Them](https://gist.githubusercontent.com/birep/bb865b2799d3f86d55fde62d7911afbb/raw/3a763f1c06cd710e21c7d5966256ac6ac8809e2c/LLM_UI_SMELLS.md)
