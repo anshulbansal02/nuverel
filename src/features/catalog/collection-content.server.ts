@@ -1,6 +1,8 @@
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 
+import { mockCatalog } from "./mock-product";
+
 const settings = z.object({
   SANITY_PROJECT_ID: z.string().regex(/^[a-z0-9]+$/),
   SANITY_DATASET: z.string().regex(/^[a-z0-9_-]+$/),
@@ -24,8 +26,11 @@ const content = z.object({
 const query = '*[_id == "catalogNavigation"][0].sections[]{slug, label, categories[]{id, label}}';
 
 export async function readCollections(perspective?: "published") {
+  const projectId = Reflect.get(env, "SANITY_PROJECT_ID");
+  if (import.meta.env.DEV && projectId === "") return mockCatalog.sections;
+
   const config = settings.safeParse({
-    SANITY_PROJECT_ID: Reflect.get(env, "SANITY_PROJECT_ID"),
+    SANITY_PROJECT_ID: projectId,
     SANITY_DATASET: Reflect.get(env, "SANITY_DATASET"),
     SANITY_PREVIEW_TOKEN: Reflect.get(env, "SANITY_PREVIEW_TOKEN"),
   });

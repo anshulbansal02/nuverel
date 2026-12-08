@@ -28,6 +28,13 @@ export function ShopNavigation({ sections }: { sections: Catalog["sections"] }) 
 }
 
 export function ShopSectionCards({ catalog }: { catalog: Catalog }) {
+  if (!catalog.sections.length) {
+    return (
+      <Text>
+        <FormattedMessage {...catalogMessages.sectionsUnavailable} />
+      </Text>
+    );
+  }
   return (
     <CardGrid variant="sections">
       {catalog.sections.map((section) => {

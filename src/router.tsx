@@ -5,7 +5,7 @@ import { routeTree } from "./routeTree.gen";
 export function getRouter() {
   const router = createTanStackRouter({
     routeTree,
-    context: { catalog: mockCatalog },
+    context: { catalog: { sections: [], products: mockCatalog.products } },
     scrollRestoration: true,
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,

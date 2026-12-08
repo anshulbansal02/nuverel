@@ -13,7 +13,7 @@ export const Route = createRootRouteWithContext<{ catalog: Catalog }>()({
     const [sections, availability] = await Promise.all([loadCollections(), loadAvailability()]);
     const { catalog } = context;
     return {
-      sections: sections ?? catalog.sections,
+      sections: sections ?? [],
       products: availability
         ? catalog.products.map((product) => ({
             ...product,

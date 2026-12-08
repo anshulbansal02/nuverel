@@ -1,4 +1,6 @@
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@ui-sdk/react/field";
+import { FileInput, FileInputTrigger } from "@ui-sdk/react/file-input";
 import { Input } from "@ui-sdk/react/input";
 import {
   Select,
@@ -9,12 +11,77 @@ import {
   SelectValue,
 } from "@ui-sdk/react/select";
 import { Textarea } from "@ui-sdk/react/textarea";
-import { ChevronDownIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
+import { buttonVariants } from "./button";
 
 const control =
   "min-h-11 w-full rounded-sm border border-control bg-canvas px-3 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 disabled:text-disabled";
 const fieldLabel = "text-sm font-semibold";
+
+export function FileField({
+  label,
+  file,
+  accept,
+  maxSize,
+  disabled,
+  onFileChange,
+  onReject,
+}: {
+  label: string;
+  file: File | null;
+  accept: string;
+  maxSize: number;
+  disabled?: boolean;
+  onFileChange: (file: File | null) => void;
+  onReject: () => void;
+}) {
+  return (
+    <FileInput
+      accept={accept}
+      maxSize={maxSize}
+      disabled={disabled}
+      value={file ? [file] : []}
+      onValueChange={([selected]) => onFileChange(selected ?? null)}
+      onReject={onReject}
+    >
+      <div className="flex min-w-0 flex-wrap items-center gap-3">
+        <FileInputTrigger className={buttonVariants({ variant: "outline" })}>
+          {label}
+        </FileInputTrigger>
+        {file ? <span className="min-w-0 break-all text-sm text-muted">{file.name}</span> : null}
+      </div>
+    </FileInput>
+  );
+}
+
+export function CheckboxField({
+  label,
+  checked,
+  disabled,
+  onCheckedChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  return (
+    <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+      <Checkbox
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={(value) => onCheckedChange(value === true)}
+        className="grid size-5 shrink-0 place-items-center rounded-sm border border-control bg-canvas text-ink data-checked:border-selected data-checked:bg-selected data-checked:text-on-selected focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        <CheckboxIndicator>
+          <CheckIcon aria-hidden="true" className="size-4" />
+        </CheckboxIndicator>
+      </Checkbox>
+      {label}
+    </label>
+  );
+}
 
 export function Form(props: Omit<ComponentProps<"form">, "className" | "style">) {
   return <form {...props} className="flex flex-col gap-4" />;

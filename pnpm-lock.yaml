@@ -200,6 +200,9 @@ importers:
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
+      csv-parse:
+        specifier: 7.0.3
+        version: 7.0.3
       jose:
         specifier: 6.3.0
         version: 6.3.0
@@ -3684,6 +3687,9 @@ packages:
 
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
+
+  csv-parse@7.0.3:
+    resolution: {integrity: sha512-YFd3QM/yo17vH91L1IOZuvl09zM0zEEtdfTcOCKWcMdM++MNaQSyp09slXyFCLaPXvHstQFx/xC8myiFHSMUvw==}
 
   custom-media-element@1.4.7:
     resolution: {integrity: sha512-rNBpnzkTAWPhE3cSajteAvg9qfFTsTd0b6dt33y9Q0Pq8afMvxL7SbvxzbUCqIRk/raIJHbJrHheCPADdK9+Ww==}
@@ -9653,6 +9659,8 @@ snapshots:
   csstype@3.2.3: {}
 
   csstype@3.2.4: {}
+
+  csv-parse@7.0.3: {}
 
   custom-media-element@1.4.7: {}
 
