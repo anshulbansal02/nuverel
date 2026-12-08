@@ -6,7 +6,11 @@ import type {
   CheckoutReview,
 } from "./checkout";
 import { findDeliveryQuote } from "../delivery/delivery-quote.server";
-import { calculateDiscount, couponTermsQuery, readCoupon } from "./coupons.server";
+import {
+  calculateDiscount,
+  couponTermsQuery,
+  readCoupon,
+} from "../coupons/coupon-discounts.server";
 import type { OrderVerification } from "./order-verification.server";
 import type { PaymentProvider } from "./payment-provider.server";
 import { prepaidHoldSeconds, readPrepaidOrder } from "./prepaid-orders.server";

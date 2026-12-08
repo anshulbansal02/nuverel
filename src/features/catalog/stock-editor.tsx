@@ -6,6 +6,7 @@ import { Form, NumberField, SelectField } from "../../lib/ui/form";
 import { Link } from "../../lib/ui/link";
 import { Inline, Page, PageTitle, Stack } from "../../lib/ui/page";
 import { Text } from "../../lib/ui/text";
+import { couponMessages } from "../coupons/messages";
 import { catalogMessages } from "./messages";
 import { saveStock, type loadStock } from "./stock";
 import type { StockRow } from "./stock.server";
@@ -54,6 +55,9 @@ export function StockPage({ result }: { result: StockResult }) {
             <Inline>
               <Link to="/admin/orders" search={{}}>
                 {intl.formatMessage(messages.orders)}
+              </Link>
+              <Link to="/admin/coupons" search={{}}>
+                {intl.formatMessage(couponMessages.title)}
               </Link>
               <Link to="/admin/products/new">{intl.formatMessage(catalogMessages.addProduct)}</Link>
               <Link to="/admin/products/import">

@@ -8,6 +8,8 @@ export type CouponTerms = {
   snapshot: string;
 };
 
+export const countsAsRedemption = "o.allocation_state IN ('held', 'committed')";
+
 // The write checks the same rules during the order batch, after any competing write.
 export const couponTermsQuery = `SELECT c.code, c.kind, c.value,
     c.max_discount_paise AS maxDiscount, c.min_subtotal_paise AS minSubtotal,
@@ -19,11 +21,11 @@ export const couponTermsQuery = `SELECT c.code, c.kind, c.value,
     AND c.starts_at <= unixepoch() AND (c.ends_at IS NULL OR c.ends_at > unixepoch())
     AND (c.redemption_limit IS NULL OR c.redemption_limit > (
       SELECT count(*) FROM orders o WHERE o.coupon_code = input.code
-      AND o.allocation_state IN ('held', 'committed')
+      AND ${countsAsRedemption}
     ))
     AND (c.phone_limit IS NULL OR (input.phone IS NOT NULL AND c.phone_limit > (
       SELECT count(*) FROM orders o WHERE o.coupon_code = input.code
-      AND o.allocation_state IN ('held', 'committed') AND substr(o.phone, -10) = input.phone
+      AND ${countsAsRedemption} AND substr(o.phone, -10) = input.phone
     )))`;
 
 export function readCoupon(db: D1Database, code: string, phone?: string) {

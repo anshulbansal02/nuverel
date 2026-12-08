@@ -1,11 +1,11 @@
 import { z } from "zod";
 
+import { couponCodeMaxLength } from "../coupons/coupon-code";
 import { deliveryPinPattern } from "../delivery/delivery-quote";
 
 export const checkoutPath = "/api/checkout";
 export const checkoutVerificationAction = "place_order";
 export const checkoutPhonePattern = /^(?:\+91(?: |-)?)?[0-9]{10}$/;
-export const couponCodeMaxLength = 32;
 const coupon = z
   .string()
   .trim()
