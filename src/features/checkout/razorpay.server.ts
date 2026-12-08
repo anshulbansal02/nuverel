@@ -10,14 +10,27 @@ const order = z.object({
   amount: z.int().positive(),
   currency: z.literal("INR"),
 });
+const paymentId = z.string().regex(/^pay_[a-zA-Z0-9]+$/);
 const payment = z.object({
-  id: z.string().regex(/^pay_[a-zA-Z0-9]+$/),
+  id: paymentId,
   order_id: orderId,
   amount: z.int().positive(),
   currency: z.string(),
   status: z.string(),
   captured: z.boolean(),
   amount_refunded: z.int().nonnegative(),
+});
+const payments = z.object({ items: z.array(payment) });
+const refunds = z.object({
+  items: z.array(
+    z.object({
+      id: z.string().regex(/^rfnd_[a-zA-Z0-9]+$/),
+      payment_id: paymentId,
+      status: z.string(),
+      currency: z.string(),
+      amount: z.int().positive(),
+    }),
+  ),
 });
 
 export const razorpayCapture = payment.extend({
@@ -67,8 +80,7 @@ export function razorpayTestProvider(): PaymentProvider | null {
     "Content-Type": "application/json",
   };
   async function request(path: string, body?: object): Promise<unknown> {
-    const operation = body ? "create" : path.endsWith("/payments") ? "payments" : "lookup";
-    const response = await fetch(`https://api.razorpay.com/v1/orders${path}`, {
+    const response = await fetch(`https://api.razorpay.com/v1${path}`, {
       method: body ? "POST" : "GET",
       headers,
       body: body ? JSON.stringify(body) : undefined,
@@ -76,8 +88,8 @@ export function razorpayTestProvider(): PaymentProvider | null {
       redirect: "manual",
     });
     if (!response.ok) {
-      console.warn("Razorpay rejected a request", { operation, status: response.status });
-      throw new Error("Razorpay Orders request failed");
+      console.warn("Razorpay rejected a request", { status: response.status });
+      throw new Error("Razorpay request failed");
     }
     return response.json();
   }
@@ -88,12 +100,12 @@ export function razorpayTestProvider(): PaymentProvider | null {
     publicKey: key,
     async createSession({ reference, amountPaise }) {
       return mapOrder(
-        await request("", { amount: amountPaise, currency: "INR", receipt: reference }),
+        await request("/orders", { amount: amountPaise, currency: "INR", receipt: reference }),
       );
     },
     async findSession(reference) {
       const query = new URLSearchParams({ receipt: reference, count: "2" });
-      const result = z.object({ items: z.array(order) }).parse(await request(`?${query}`));
+      const result = z.object({ items: z.array(order) }).parse(await request(`/orders?${query}`));
       const matches = result.items.filter((entry) => entry.receipt === reference);
       if (matches.length > 1) throw new Error("Multiple Razorpay orders share a receipt");
       return matches[0] ? mapOrder(matches[0]) : null;
@@ -106,8 +118,9 @@ export function razorpayTestProvider(): PaymentProvider | null {
       );
     },
     async readPayment(sessionId, amountPaise) {
-      const response = await request(`/${orderId.parse(sessionId)}/payments`);
-      const { items } = z.object({ items: z.array(payment) }).parse(response);
+      const { items } = payments.parse(
+        await request(`/orders/${orderId.parse(sessionId)}/payments`),
+      );
       const captured = items.filter(
         (entry) => entry.order_id === sessionId && entry.captured && entry.status === "captured",
       );
@@ -132,6 +145,37 @@ export function razorpayTestProvider(): PaymentProvider | null {
         throw new Error("Razorpay captured payment needs reconciliation");
       }
       return { status: "captured", id: item.id };
+    },
+    async readFullRefund(target) {
+      const { items } = payments.parse(
+        await request(`/orders/${orderId.parse(target.sessionId)}/payments`),
+      );
+      const captures = items.filter(
+        (entry) => entry.captured || entry.status === "captured" || entry.status === "refunded",
+      );
+      const capture = captures[0];
+      if (
+        captures.length !== 1 ||
+        !capture ||
+        capture.id !== target.paymentId ||
+        capture.order_id !== target.sessionId ||
+        capture.currency !== "INR" ||
+        capture.amount !== target.amountPaise ||
+        capture.amount_refunded !== target.amountPaise
+      )
+        return null;
+
+      const { items: entries } = refunds.parse(
+        await request(`/payments/${paymentId.parse(capture.id)}/refunds`),
+      );
+      const refund = entries.find(
+        (entry) =>
+          entry.status === "processed" &&
+          entry.payment_id === capture.id &&
+          entry.currency === "INR" &&
+          entry.amount === capture.amount,
+      );
+      return refund ? { id: refund.id, amountPaise: refund.amount } : null;
     },
   };
 }

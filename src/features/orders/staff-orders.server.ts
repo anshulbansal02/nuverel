@@ -1,11 +1,22 @@
+import type { PaymentProvider } from "../checkout/payment-provider.server";
+
 const pageSize = 25;
-const paymentStatus = `CASE WHEN o.payment_method = 'cod' THEN 'cod' ELSE COALESCE(p.status, 'review') END`;
+const refundableReview = `p.status = 'review' AND o.allocation_state = 'released'
+  AND p.provider_session_id IS NOT NULL AND p.provider_payment_id IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM payment_events e WHERE e.order_id = o.id
+    AND (e.provider_payment_id <> p.provider_payment_id OR e.captured_amount_paise <> o.total_paise))`;
+const confirmedRefund = `EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id
+  AND r.provider = p.provider AND r.provider_payment_id = p.provider_payment_id
+  AND r.amount_paise = o.total_paise)`;
+const paymentStatus = `CASE WHEN o.payment_method = 'cod' THEN 'cod'
+  WHEN ${refundableReview} AND ${confirmedRefund} THEN 'refunded'
+  ELSE COALESCE(p.status, 'review') END`;
 
 type OrderSummary = {
   reference: string;
   createdAt: number;
   totalPaise: number;
-  payment: "cod" | "pending" | "paid" | "expired" | "review";
+  payment: "cod" | "pending" | "paid" | "expired" | "review" | "refunded";
 };
 
 export async function readOrders(db: D1Database, before: string | undefined) {
@@ -36,6 +47,7 @@ type OrderDetails = Pick<OrderSummary, "reference" | "totalPaise" | "payment"> &
   shippingPaise: number;
   couponCode: string | null;
   discountPaise: number;
+  canCheckRefund: 0 | 1;
 };
 
 type OrderItem = {
@@ -53,7 +65,8 @@ export async function readOrderDetails(db: D1Database, reference: string) {
       .prepare(`SELECT o.reference, o.recipient_name AS recipient, o.phone, o.address_line AS address,
       o.city, o.region, o.pin, o.shipping_paise AS shippingPaise,
       o.total_paise AS totalPaise, o.coupon_code AS couponCode, o.discount_paise AS discountPaise,
-      ${paymentStatus} AS payment
+      ${paymentStatus} AS payment,
+      CASE WHEN ${refundableReview} AND NOT ${confirmedRefund} THEN 1 ELSE 0 END AS canCheckRefund
       FROM orders o LEFT JOIN payments p ON p.order_id = o.id WHERE o.reference = ?`)
       .bind(reference),
     db
@@ -65,4 +78,41 @@ export async function readOrderDetails(db: D1Database, reference: string) {
   ]);
   const order = orders?.results[0] as OrderDetails | undefined;
   return order ? { ...order, items: items?.results as OrderItem[] } : undefined;
+}
+
+export async function reconcileOrderRefund(
+  db: D1Database,
+  provider: PaymentProvider,
+  reference: string,
+) {
+  const order = await db
+    .prepare(`SELECT p.provider_session_id AS sessionId,
+    p.provider_payment_id AS paymentId, o.total_paise AS amountPaise,
+    CASE WHEN ${confirmedRefund} THEN 1 ELSE 0 END AS refunded
+    FROM orders o JOIN payments p ON p.order_id = o.id
+    WHERE o.reference = ? AND p.provider = ? AND ${refundableReview}`)
+    .bind(reference, provider.id)
+    .first<{ sessionId: string; paymentId: string; amountPaise: number; refunded: number }>();
+  if (!order) return "unconfirmed";
+  if (order.refunded) return "refunded";
+
+  const refund = await provider.readFullRefund(order);
+  if (!refund) return "unconfirmed";
+
+  await db
+    .prepare(`INSERT INTO refunds (provider, provider_refund_id, order_id,
+    provider_payment_id, amount_paise)
+    SELECT p.provider, ?, o.id, p.provider_payment_id, o.total_paise
+    FROM orders o JOIN payments p ON p.order_id = o.id
+    WHERE o.reference = ? AND p.provider = ? AND p.provider_session_id = ?
+      AND p.provider_payment_id = ? AND o.total_paise = ? AND ${refundableReview}
+    ON CONFLICT (provider, provider_refund_id) DO NOTHING`)
+    .bind(refund.id, reference, provider.id, order.sessionId, order.paymentId, refund.amountPaise)
+    .run();
+  const confirmed = await db
+    .prepare(`SELECT 1 FROM orders o JOIN payments p ON p.order_id = o.id
+    WHERE o.reference = ? AND ${refundableReview} AND ${confirmedRefund}`)
+    .bind(reference)
+    .first();
+  return confirmed ? "refunded" : "unconfirmed";
 }

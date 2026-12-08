@@ -9,6 +9,7 @@ export const orderMessages = defineMessages({
   paid: { id: "orders.paid", defaultMessage: "Online · Paid" },
   expired: { id: "orders.expired", defaultMessage: "Online · Expired" },
   review: { id: "orders.review", defaultMessage: "Online · Needs review" },
+  refunded: { id: "orders.refunded", defaultMessage: "Online · Refunded" },
   forbidden: { id: "orders.forbidden", defaultMessage: "You need staff access to view orders." },
 });
 
