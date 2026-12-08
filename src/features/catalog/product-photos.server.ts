@@ -203,6 +203,14 @@ export async function storeProductPhoto(request: Request) {
 export async function serveProductPhoto(request: Request) {
   if (!(await canManageCatalog(request)))
     return new Response(null, { status: 403, headers: privateHeaders });
+  return servePhoto(request, "draft");
+}
+
+export function serveStorefrontPhoto(request: Request) {
+  return servePhoto(request, "published");
+}
+
+async function servePhoto(request: Request, status: "draft" | "published") {
   const db = catalogDatabase();
   const bucket = productMediaBucket();
   if (!db || !bucket) return new Response(null, { status: 503, headers: privateHeaders });
@@ -218,8 +226,13 @@ export async function serveProductPhoto(request: Request) {
   if (!id.success || !width.success)
     return new Response(null, { status: 404, headers: privateHeaders });
   const key = await db
-    .prepare("SELECT object_key FROM product_media_variants WHERE media_id = ? AND width = ?")
-    .bind(id.data, width.data)
+    .prepare(
+      `SELECT v.object_key FROM product_media_variants v
+       JOIN product_media m ON m.id = v.media_id
+       JOIN products p ON p.id = m.product_id
+       WHERE v.media_id = ? AND v.width = ? AND p.status = ?`,
+    )
+    .bind(id.data, width.data, status)
     .first<string>("object_key");
   const object = key ? await bucket.get(key) : null;
   if (!object) return new Response(null, { status: 404, headers: privateHeaders });

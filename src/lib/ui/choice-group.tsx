@@ -11,7 +11,7 @@ export function ChoiceGroup({
   disabled,
 }: {
   label: string;
-  options: readonly { label: string; disabled: boolean }[];
+  options: readonly { label: string; value?: string; disabled: boolean }[];
   disabledLabel?: string;
   note?: string;
   value?: string | null;
@@ -29,8 +29,8 @@ export function ChoiceGroup({
       >
         {options.map((option) => (
           <Radio
-            key={option.label}
-            value={option.label}
+            key={option.value ?? option.label}
+            value={option.value ?? option.label}
             disabled={option.disabled}
             className="inline-flex min-h-12 min-w-12 cursor-pointer items-center justify-center rounded-sm border border-control px-4 text-sm font-medium enabled:hover:border-selected focus-visible:outline-2 focus-visible:outline-offset-2 data-checked:border-selected data-checked:bg-selected data-checked:text-on-selected data-disabled:cursor-not-allowed data-disabled:border-line data-disabled:text-disabled data-disabled:line-through"
           >

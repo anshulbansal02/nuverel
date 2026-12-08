@@ -7,17 +7,21 @@ export type ProductPhoto = {
 };
 
 export type ProductSize = { id: string; label: string; stock: number };
+export type ProductColour = {
+  id: string;
+  label: string;
+  priceInRupees: number;
+  sizes: ProductSize[];
+};
 
 export type Product = {
   slug: string;
   name: string;
   categoryId: string;
   sample?: boolean;
-  priceInRupees: number;
-  color: string;
   description: string;
   photos: [ProductPhoto, ...ProductPhoto[]];
-  sizes: ProductSize[];
+  colours: [ProductColour, ...ProductColour[]];
 };
 
 export type Category = { id: string; label: string };

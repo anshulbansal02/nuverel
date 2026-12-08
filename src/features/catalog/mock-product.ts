@@ -19,17 +19,24 @@ function photo(
 
 export const mockCatalog: Catalog = {
   sections: fixture.sections,
-  products: fixture.products.map(({ photos, ...product }): Product => {
+  products: fixture.products.map(({ photos, color, priceInRupees, ...product }): Product => {
     const [cover, ...gallery] = photos;
     if (!cover) throw new Error(`Missing sample photo for ${product.slug}`);
 
     return {
       ...product,
       photos: [photo(product.slug, cover), ...gallery.map((image) => photo(product.slug, image))],
-      sizes: fixture.sizes.map((size) => ({
-        ...size,
-        id: `${product.slug}:${product.color}:${size.label}`,
-      })),
+      colours: [
+        {
+          id: `${product.slug}:${color}`,
+          label: color,
+          priceInRupees,
+          sizes: fixture.sizes.map((size) => ({
+            ...size,
+            id: `${product.slug}:${color}:${size.label}`,
+          })),
+        },
+      ],
     };
   }),
 };

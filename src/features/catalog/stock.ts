@@ -3,12 +3,7 @@ import { setResponseHeader, setResponseStatus } from "@tanstack/react-start/serv
 import { z } from "zod";
 
 import { canManageCatalog, catalogDatabase } from "./catalog-environment.server";
-import { readAvailability, readStock, updateStock } from "./stock.server";
-
-export const loadAvailability = createServerFn({ method: "GET" }).handler(async () => {
-  setResponseHeader("Cache-Control", "no-store");
-  return readAvailability();
-});
+import { readStock, updateStock } from "./stock.server";
 
 export const loadStock = createServerFn({ method: "GET" }).handler(async () => {
   setResponseHeader("Cache-Control", "no-store");

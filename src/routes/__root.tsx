@@ -3,24 +3,15 @@ import { IntlProvider } from "react-intl";
 
 import type { Catalog } from "../features/catalog/catalog";
 import { loadCollections } from "../features/catalog/collection-content";
-import { loadAvailability } from "../features/catalog/stock";
+import { loadPublishedCatalog } from "../features/catalog/product-publishing";
 import { storefrontLocale } from "../lib/i18n";
 import appCss from "../styles.css?url";
 import { StoreShell } from "../ui/store-shell";
 
 export const Route = createRootRouteWithContext<{ catalog: Catalog }>()({
   loader: async ({ context }) => {
-    const [sections, availability] = await Promise.all([loadCollections(), loadAvailability()]);
-    const { catalog } = context;
-    return {
-      sections: sections ?? [],
-      products: availability
-        ? catalog.products.map((product) => ({
-            ...product,
-            sizes: product.sizes.map((size) => ({ ...size, stock: availability[size.id] ?? 0 })),
-          }))
-        : catalog.products,
-    };
+    const [sections, products] = await Promise.all([loadCollections(), loadPublishedCatalog()]);
+    return { sections: sections ?? [], products: products ?? context.catalog.products };
   },
   headers: () => ({ "Cache-Control": "no-store" }),
   head: () => ({

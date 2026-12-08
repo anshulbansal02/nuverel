@@ -52,7 +52,13 @@ Verify a two-variant draft through the admin, its absence from the storefront, a
 
 In **Products & stock**, open **Product photos**, choose a draft, and attach a JPEG, PNG, or WebP with an image description. The browser resizes one photo at a time. The server checks staff access, the upload origin, byte limits, and WebP dimensions before writing to private R2. D1 links the saved copies to the draft. An upload ID prevents retries from adding a second photo, and the preview uses the same staff access check.
 
-Verify one upload produces the expected sizes, a repeat of the same upload keeps one gallery entry, and a signed-out request cannot read a preview or upload a file. The first slice appends photos in upload order. Cover selection, reordering, and public delivery follow.
+Verify one upload produces the expected sizes, a repeat of the same upload keeps one gallery entry, and a signed-out request cannot read a preview or upload a file. The gallery uses upload order and shares its photos across colours.
+
+### Product publishing
+
+In **Product photos**, choose a draft with a saved photo and select **Publish product**. The server requires a published category and at least one active size and colour. The storefront then reads the product, its effective colour prices, available sizes, and stock from the catalog database. In environments with a catalog database, a listing needs a published product, an active variant, and a gallery. Local development without the database uses sample data.
+
+The storefront photo route checks publication before delivering a resized copy from private R2. Draft previews require staff access. Verify that the draft page and its storefront photo URL return 404 before publishing, then check the rendered price, photo, and two colour and size combinations with different stock.
 
 ### Running the stock workflow
 
