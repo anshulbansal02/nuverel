@@ -1,0 +1,22 @@
+export type PaymentSession = {
+  id: string;
+  reference: string;
+  amountPaise: number;
+};
+
+export type PaymentProof = {
+  orderId: string;
+  paymentId: string;
+  signature: string;
+};
+
+export type PaymentState = { status: "unpaid" | "pending" } | { status: "captured"; id: string };
+
+export type PaymentProvider = {
+  id: string;
+  publicKey: string;
+  createSession: (order: { reference: string; amountPaise: number }) => Promise<PaymentSession>;
+  findSession: (reference: string) => Promise<PaymentSession | null>;
+  verifyProof: (proof: PaymentProof) => Promise<boolean>;
+  readPayment: (sessionId: string, amountPaise: number) => Promise<PaymentState>;
+};

@@ -1,4 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { checkoutSiteKey } from "./checkout-http.server";
+import { checkoutConfiguration } from "./checkout-http.server";
 
-export const loadCheckoutSiteKey = createServerFn({ method: "GET" }).handler(checkoutSiteKey);
+export const loadCheckoutConfiguration = createServerFn({ method: "GET" }).handler(
+  checkoutConfiguration,
+);

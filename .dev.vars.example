@@ -3,3 +3,7 @@ SANITY_PREVIEW_TOKEN=
 
 # Optional. Use with a sandbox CHECKOUT_TURNSTILE_SITE_KEY in stock-local mode.
 CHECKOUT_TURNSTILE_SECRET=
+
+# Optional. Use only in stock-local mode with NUVEREL_RAZORPAY_TEST=true.
+RAZORPAY_TEST_KEY_ID=
+RAZORPAY_TEST_KEY_SECRET=
