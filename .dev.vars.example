@@ -1,2 +1,5 @@
 # Optional. Use only with the cms-preview local mode.
 SANITY_PREVIEW_TOKEN=
+
+# Optional. Use with a sandbox CHECKOUT_TURNSTILE_SITE_KEY in stock-local mode.
+CHECKOUT_TURNSTILE_SECRET=

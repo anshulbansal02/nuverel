@@ -25,7 +25,10 @@ Set up the baseline checks at bootstrap. Verify features against observable acce
 
 ## Environment configuration
 
-- Use the same code and build commands locally, in QA, and in production. Supply deploy-specific endpoints and resource bindings through the environment. Validate them where server code connects to the service. Keep credentials in runtime secrets and use separate resources for QA and production. [Twelve-Factor Config](https://www.12factor.net/config) · [Dev/prod parity](https://www.12factor.net/dev-prod-parity)
+- Use the same source and build pipeline locally, in QA, and in production. Supply environment-specific IDs, endpoints, and bindings through `cloudflare.config.ts` and deployment environment variables. Use separate resources and credentials per environment. Validate required values at the server boundary and keep the feature unavailable when its configuration is missing or invalid. [Twelve-Factor Config](https://www.12factor.net/config) · [Dev/prod parity](https://www.12factor.net/dev-prod-parity)
+- Use Cloudflare Worker secrets for hosted runtime credentials. Install each value on the exact Worker for its environment and read it from `cloudflare:workers` in server-only modules. QA already uses this for `SANITY_PREVIEW_TOKEN`. Expose only intentionally public values to the browser, such as the Turnstile site key. [Cloudflare Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+- Keep source credentials in 1Password. If local development needs a real sandbox credential, use the ignored `.dev.vars` file. Commit only empty examples and public test fixtures. Use separate test credentials for QA and live credentials for production.
+- Keep GitHub Actions secrets for CI jobs that actually require credentials. PR verification runs with read-only repository access and no deployment credentials. Use a narrowly scoped deployment identity if deployment moves to CI. Secret scanning and push protection are enabled for the public repository. [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) · [Push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection)
 
 ## Design
 
