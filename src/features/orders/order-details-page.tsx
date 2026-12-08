@@ -1,10 +1,13 @@
+import { useRouter } from "@tanstack/react-router";
+import { useState } from "react";
 import { defineMessages, useIntl } from "react-intl";
 
+import { Button } from "../../lib/ui/button";
 import { Link } from "../../lib/ui/link";
 import { Page, PageTitle, Stack } from "../../lib/ui/page";
 import { RecordList, RecordListItem } from "../../lib/ui/record-list";
 import { Text } from "../../lib/ui/text";
-import type { loadOrderDetails } from "./load-orders";
+import { checkOrderRefund, type loadOrderDetails } from "./load-orders";
 import { orderLabel, orderMessages } from "./messages";
 
 const messages = {
@@ -16,6 +19,18 @@ const messages = {
     ready: { id: "orders.fulfillment.ready", defaultMessage: "Awaiting fulfillment" },
     hold: { id: "orders.fulfillment.hold", defaultMessage: "On hold for payment review" },
     closed: { id: "orders.fulfillment.closed", defaultMessage: "Closed after payment expired" },
+    refundClosed: { id: "orders.fulfillment.refunded", defaultMessage: "Closed after refund" },
+    refundCheck: { id: "orders.refund.check", defaultMessage: "Check refund status" },
+    refundChecking: { id: "orders.refund.checking", defaultMessage: "Checking refund status" },
+    refundUnconfirmed: {
+      id: "orders.refund.unconfirmed",
+      defaultMessage:
+        "A full refund could not be confirmed. Check the payment in your payment dashboard.",
+    },
+    refundError: {
+      id: "orders.refund.error",
+      defaultMessage: "Couldn’t check the refund. Try again.",
+    },
     delivery: { id: "orders.details.delivery", defaultMessage: "Delivery address" },
     recipient: { id: "orders.details.recipient", defaultMessage: "Recipient" },
     address: { id: "orders.details.address", defaultMessage: "Address" },
@@ -43,11 +58,45 @@ const fulfillmentLabels = {
   paid: messages.ready,
   expired: messages.closed,
   review: messages.hold,
+  refunded: messages.refundClosed,
 };
 
 export const orderDetailsTitle = messages.details;
 
 type OrderResult = Awaited<ReturnType<typeof loadOrderDetails>> | { status: "loading" };
+
+function RefundCheck({ reference }: { reference: string }) {
+  const intl = useIntl();
+  const router = useRouter();
+  const [feedback, setFeedback] = useState<"refundUnconfirmed" | "refundError" | "forbidden">();
+
+  async function check() {
+    setFeedback(undefined);
+    try {
+      const result = await checkOrderRefund({ data: reference });
+      if (result === "refunded") await router.invalidate();
+      else if (result === "unconfirmed") setFeedback("refundUnconfirmed");
+      else setFeedback(result === "forbidden" ? "forbidden" : "refundError");
+    } catch {
+      setFeedback("refundError");
+    }
+  }
+
+  return (
+    <Stack>
+      <div>
+        <Button
+          variant="outline"
+          onClick={check}
+          pendingAnnouncement={intl.formatMessage(messages.refundChecking)}
+        >
+          {intl.formatMessage(messages.refundCheck)}
+        </Button>
+      </div>
+      <output>{feedback ? intl.formatMessage(messages[feedback]) : null}</output>
+    </Stack>
+  );
+}
 
 export function OrderDetailsPage({ result }: { result: OrderResult }) {
   const intl = useIntl();
@@ -65,56 +114,61 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
           </Link>
         </div>
         {result.status === "ready" ? (
-          <RecordList>
-            <RecordListItem
-              title={intl.formatMessage(orderLabel, { reference: result.order.reference })}
-              fields={[
-                { label: msg("payment"), value: msg(result.order.payment) },
-                {
-                  label: msg("fulfillment"),
-                  value: intl.formatMessage(fulfillmentLabels[result.order.payment]),
-                },
-                { label: msg("shipping"), value: money(result.order.shippingPaise) },
-                ...(result.order.couponCode
-                  ? [
-                      { label: msg("coupon"), value: result.order.couponCode },
-                      { label: msg("discount"), value: money(result.order.discountPaise) },
-                    ]
-                  : []),
-                { label: msg("total"), value: money(result.order.totalPaise) },
-              ]}
-            />
-            <RecordListItem
-              title={msg("delivery")}
-              fields={[
-                { label: msg("recipient"), value: result.order.recipient },
-                {
-                  label: msg("address"),
-                  value: (
-                    <>
-                      {result.order.address}
-                      <br />
-                      {result.order.city}, {result.order.region} {result.order.pin}
-                    </>
-                  ),
-                },
-                { label: msg("phone"), value: result.order.phone },
-              ]}
-            />
-            {result.order.items.map((item) => (
+          <>
+            {result.order.canCheckRefund === 1 ? (
+              <RefundCheck key={result.order.reference} reference={result.order.reference} />
+            ) : null}
+            <RecordList>
               <RecordListItem
-                key={item.sku}
-                title={item.name}
+                title={intl.formatMessage(orderLabel, { reference: result.order.reference })}
                 fields={[
-                  { label: msg("sku"), value: item.sku },
-                  { label: msg("colour"), value: item.colour },
-                  { label: msg("size"), value: item.size },
-                  { label: msg("quantity"), value: intl.formatNumber(item.quantity) },
-                  { label: msg("unitPrice"), value: money(item.unitPricePaise) },
+                  { label: msg("payment"), value: msg(result.order.payment) },
+                  {
+                    label: msg("fulfillment"),
+                    value: intl.formatMessage(fulfillmentLabels[result.order.payment]),
+                  },
+                  { label: msg("shipping"), value: money(result.order.shippingPaise) },
+                  ...(result.order.couponCode
+                    ? [
+                        { label: msg("coupon"), value: result.order.couponCode },
+                        { label: msg("discount"), value: money(result.order.discountPaise) },
+                      ]
+                    : []),
+                  { label: msg("total"), value: money(result.order.totalPaise) },
                 ]}
               />
-            ))}
-          </RecordList>
+              <RecordListItem
+                title={msg("delivery")}
+                fields={[
+                  { label: msg("recipient"), value: result.order.recipient },
+                  {
+                    label: msg("address"),
+                    value: (
+                      <>
+                        {result.order.address}
+                        <br />
+                        {result.order.city}, {result.order.region} {result.order.pin}
+                      </>
+                    ),
+                  },
+                  { label: msg("phone"), value: result.order.phone },
+                ]}
+              />
+              {result.order.items.map((item) => (
+                <RecordListItem
+                  key={item.sku}
+                  title={item.name}
+                  fields={[
+                    { label: msg("sku"), value: item.sku },
+                    { label: msg("colour"), value: item.colour },
+                    { label: msg("size"), value: item.size },
+                    { label: msg("quantity"), value: intl.formatNumber(item.quantity) },
+                    { label: msg("unitPrice"), value: money(item.unitPricePaise) },
+                  ]}
+                />
+              ))}
+            </RecordList>
+          </>
         ) : result.status === "loading" ? (
           <output>{msg("loading")}</output>
         ) : (

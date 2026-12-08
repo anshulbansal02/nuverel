@@ -4,7 +4,8 @@ import { z } from "zod";
 
 import { catalogDatabase } from "../../config/runtime.server";
 import { canAccessStaff } from "../../lib/staff-access.server";
-import { readOrderDetails, readOrders } from "./staff-orders.server";
+import { razorpayTestProvider } from "../checkout/razorpay.server";
+import { readOrderDetails, readOrders, reconcileOrderRefund } from "./staff-orders.server";
 
 const reference = z.string().regex(/^[A-F0-9]{32}$/);
 
@@ -59,4 +60,25 @@ export const loadOrderDetails = createServerFn({ method: "GET" })
     }
     setResponseStatus(503);
     return { status: "unavailable" } as const;
+  });
+
+export const checkOrderRefund = createServerFn({ method: "POST" })
+  .validator(reference)
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    if (!(await canAccessStaff())) {
+      setResponseStatus(403);
+      return "forbidden" as const;
+    }
+
+    const db = catalogDatabase();
+    const provider = razorpayTestProvider();
+    if (db && provider) {
+      try {
+        return await reconcileOrderRefund(db, provider, data);
+      } catch {
+        console.error("Could not check staff order refund");
+      }
+    }
+    return "error" as const;
   });

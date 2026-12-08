@@ -20,4 +20,9 @@ export type PaymentProvider = {
   findSession: (reference: string) => Promise<PaymentSession | null>;
   verifyProof: (proof: PaymentProof) => Promise<boolean>;
   readPayment: (sessionId: string, amountPaise: number) => Promise<PaymentState>;
+  readFullRefund: (payment: {
+    sessionId: string;
+    paymentId: string;
+    amountPaise: number;
+  }) => Promise<{ id: string; amountPaise: number } | null>;
 };
