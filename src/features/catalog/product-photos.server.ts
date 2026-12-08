@@ -7,7 +7,7 @@ import {
   productMediaBucket,
   runtimeConfig,
 } from "../../config/runtime.server";
-import { canManageCatalog } from "./catalog-environment.server";
+import { canAccessStaff } from "../../lib/staff-access.server";
 import {
   photoWidths,
   productPhotoAltLimit,
@@ -116,7 +116,7 @@ function uploadResponse(status: PhotoUploadStatus, code: number) {
 }
 
 export async function storeProductPhoto(request: Request) {
-  if (!(await canManageCatalog(request))) return uploadResponse("forbidden", 403);
+  if (!(await canAccessStaff(request))) return uploadResponse("forbidden", 403);
   if (request.headers.get("Origin") !== new URL(request.url).origin) {
     return uploadResponse("forbidden", 403);
   }
@@ -202,7 +202,7 @@ export async function storeProductPhoto(request: Request) {
 }
 
 export async function serveProductPhoto(request: Request) {
-  if (!(await canManageCatalog(request)))
+  if (!(await canAccessStaff(request)))
     return new Response(null, { status: 403, headers: privateHeaders });
   return servePhoto(request, "draft");
 }

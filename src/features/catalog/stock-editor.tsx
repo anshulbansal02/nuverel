@@ -12,6 +12,7 @@ import type { StockRow } from "./stock.server";
 
 const messages = defineMessages({
   title: { id: "stock.title", defaultMessage: "Products & stock" },
+  orders: { id: "stock.orders", defaultMessage: "Orders" },
   variant: { id: "stock.variant", defaultMessage: "Product variant" },
   quantity: { id: "stock.quantity", defaultMessage: "Available units" },
   save: { id: "stock.save", defaultMessage: "Save stock" },
@@ -51,6 +52,9 @@ export function StockPage({ result }: { result: StockResult }) {
         {result.status === "ready" ? (
           <>
             <Inline>
+              <Link to="/admin/orders" search={{}}>
+                {intl.formatMessage(messages.orders)}
+              </Link>
               <Link to="/admin/products/new">{intl.formatMessage(catalogMessages.addProduct)}</Link>
               <Link to="/admin/products/import">
                 {intl.formatMessage(catalogMessages.importProducts)}

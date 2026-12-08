@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BagRouteImport } from './routes/bag'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
 import { Route as AdminStockRouteImport } from './routes/admin.stock'
 import { Route as ApiCheckoutRouteImport } from './routes/api.checkout'
 import { Route as ApiDeliveryQuoteRouteImport } from './routes/api.delivery-quote'
@@ -37,6 +38,11 @@ const BagRoute = BagRouteImport.update({
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminOrdersRoute = AdminOrdersRouteImport.update({
+  id: '/admin/orders',
+  path: '/admin/orders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminStockRoute = AdminStockRouteImport.update({
@@ -99,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/checkout': typeof CheckoutRoute
+  '/admin/orders': typeof AdminOrdersRoute
   '/admin/stock': typeof AdminStockRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/delivery-quote': typeof ApiDeliveryQuoteRoute
@@ -115,6 +122,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/checkout': typeof CheckoutRoute
+  '/admin/orders': typeof AdminOrdersRoute
   '/admin/stock': typeof AdminStockRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/delivery-quote': typeof ApiDeliveryQuoteRoute
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/checkout': typeof CheckoutRoute
+  '/admin/orders': typeof AdminOrdersRoute
   '/admin/stock': typeof AdminStockRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/delivery-quote': typeof ApiDeliveryQuoteRoute
@@ -150,6 +159,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bag'
     | '/checkout'
+    | '/admin/orders'
     | '/admin/stock'
     | '/api/checkout'
     | '/api/delivery-quote'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bag'
     | '/checkout'
+    | '/admin/orders'
     | '/admin/stock'
     | '/api/checkout'
     | '/api/delivery-quote'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bag'
     | '/checkout'
+    | '/admin/orders'
     | '/admin/stock'
     | '/api/checkout'
     | '/api/delivery-quote'
@@ -199,6 +211,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BagRoute: typeof BagRoute
   CheckoutRoute: typeof CheckoutRoute
+  AdminOrdersRoute: typeof AdminOrdersRoute
   AdminStockRoute: typeof AdminStockRoute
   ApiCheckoutRoute: typeof ApiCheckoutRoute
   ApiDeliveryQuoteRoute: typeof ApiDeliveryQuoteRoute
@@ -233,6 +246,13 @@ declare module '@tanstack/react-router' {
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/orders': {
+      id: '/admin/orders'
+      path: '/admin/orders'
+      fullPath: '/admin/orders'
+      preLoaderRoute: typeof AdminOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/stock': {
@@ -319,6 +339,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BagRoute: BagRoute,
   CheckoutRoute: CheckoutRoute,
+  AdminOrdersRoute: AdminOrdersRoute,
   AdminStockRoute: AdminStockRoute,
   ApiCheckoutRoute: ApiCheckoutRoute,
   ApiDeliveryQuoteRoute: ApiDeliveryQuoteRoute,

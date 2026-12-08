@@ -2,13 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
 
 import { catalogDatabase } from "../../config/runtime.server";
-import { canManageCatalog } from "./catalog-environment.server";
+import { canAccessStaff } from "../../lib/staff-access.server";
 import { validateProductDraft, type ProductDraftInput } from "./product-draft-schema";
 import { insertProductDraft, readDraftCategories } from "./product-draft.server";
 
 export const loadProductDraftForm = createServerFn({ method: "GET" }).handler(async () => {
   setResponseHeader("Cache-Control", "no-store");
-  if (!(await canManageCatalog())) {
+  if (!(await canAccessStaff())) {
     setResponseStatus(403);
     return { status: "forbidden" } as const;
   }
@@ -21,7 +21,7 @@ export const loadProductDraftForm = createServerFn({ method: "GET" }).handler(as
 export const createProductDraft = createServerFn({ method: "POST" })
   .validator((input: ProductDraftInput) => validateProductDraft(input))
   .handler(async ({ data }) => {
-    if (!(await canManageCatalog())) {
+    if (!(await canAccessStaff())) {
       setResponseStatus(403);
       return { status: "forbidden" } as const;
     }

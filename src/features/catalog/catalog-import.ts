@@ -3,7 +3,7 @@ import { setResponseHeader, setResponseStatus } from "@tanstack/react-start/serv
 import { z } from "zod";
 
 import { catalogDatabase } from "../../config/runtime.server";
-import { canManageCatalog } from "./catalog-environment.server";
+import { canAccessStaff } from "../../lib/staff-access.server";
 import { catalogCsvLimits } from "./catalog-csv";
 import { parseCatalogCsv } from "./catalog-csv.server";
 import { planCatalogImport, saveCatalogImport } from "./catalog-import.server";
@@ -22,7 +22,7 @@ export const runCatalogImport = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "no-store");
-    if (!(await canManageCatalog())) {
+    if (!(await canAccessStaff())) {
       setResponseStatus(403);
       return { status: "forbidden" } as const;
     }
