@@ -29,14 +29,13 @@ Use Tailwind's built-in utilities for all storefront styling and Vercel UI SDK a
 ## Storefront content and locale
 
 - Set the public brand name and locale in [the storefront configuration](../config/storefront.json). The header, page titles, payment overlay, and Studio read the same brand name. Deploy the storefront and Studio after a branding change. Deployment resource names and browser storage keys keep their existing identities.
-- Catalog data owns product membership, category labels, slugs, publication, and display order. Use the same typed catalog model with fixture data locally and published data when connected. Keep shopper-facing composition in code so editorial edits use the established design system.
-- Use Sanity for public editorial content such as collection names and order and homepage copy. The storefront reads its sections and categories from Sanity, and admin forms validate published category IDs. Keep offline sample data in `fixtures/catalog.json`.
+- Follow the [ownership rules](commerce-design.md#ownership) for storefront data and configuration. Use the same typed catalog model with fixture data locally and published data when connected. Keep offline sample data in `fixtures/catalog.json`.
 - Sanity manages collection names and order first. This publishing workflow uses the published and draft views of one document so staff can preview the same edit they publish. Other QA test data stays separate from production. [Sanity pricing](https://www.sanity.io/pricing) · [Content perspectives](https://www.sanity.io/docs/content-lake/perspectives)
 - Start with English (India), `en-IN`. Use stable, feature-scoped message IDs for UI labels, errors and accessibility text. Use React Intl for messages and ICU plurals, and standard Intl formatting for currency and dates. CMS fields own editable copy by locale. Add other locale catalogs and language navigation when there is a translation to publish. [React Intl](https://formatjs.github.io/docs/react-intl/)
 
 ## Commerce data
 
-- Use Cloudflare D1 for launch. A private Nuverel admin manages product records, variants, prices, and stock. D1 also owns orders, shipping details, payment references, and payment status when checkout is added. The payment provider handles payment details. [D1 limits](https://developers.cloudflare.com/d1/platform/limits/)
+- Use Cloudflare D1 for launch. See which records belong in the private admin and D1 in the [ownership rules](commerce-design.md#ownership). [D1 limits](https://developers.cloudflare.com/d1/platform/limits/)
 - Use separate D1 databases for QA and production, with the same migrations applied to local, QA, and production databases.
 - Follow the [commerce data design](commerce-design.md) for schema and write rules.
 
