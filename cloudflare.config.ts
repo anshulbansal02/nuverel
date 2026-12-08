@@ -7,7 +7,7 @@ export default defineConfig(({ mode }) => ({
     name: mode === "production" ? "nuverel" : "nuverel-qa",
     compatibilityDate: "2026-12-06",
     entrypoint: "@tanstack/react-start/server-entry",
-    workersDev: true,
+    workersDev: mode !== "production",
     previewUrls: false,
     env: {
       CHECKOUT_RATE_LIMIT:
@@ -18,6 +18,11 @@ export default defineConfig(({ mode }) => ({
         type: "rate-limit",
         namespace: mode === "production" ? "1002" : "1001",
         simple: { limit: 20, period: 60 },
+      },
+      PRODUCT_PHOTO_RATE_LIMIT: {
+        type: "rate-limit",
+        namespace: mode === "production" ? "1005" : "1004",
+        simple: { limit: 240, period: 60 },
       },
       PRODUCT_MEDIA:
         mode === "stock-local"

@@ -206,7 +206,21 @@ export async function serveProductPhoto(request: Request) {
   return servePhoto(request, "draft");
 }
 
-export function serveStorefrontPhoto(request: Request) {
+export async function serveStorefrontPhoto(request: Request) {
+  const limiter = Reflect.get(env, "PRODUCT_PHOTO_RATE_LIMIT") as RateLimit | undefined;
+  if (!limiter) return new Response(null, { status: 503, headers: privateHeaders });
+
+  try {
+    const key = request.headers.get("CF-Connecting-IP") || "unknown";
+    if (!(await limiter.limit({ key })).success) {
+      return new Response(null, {
+        status: 429,
+        headers: { ...privateHeaders, "Retry-After": "60" },
+      });
+    }
+  } catch {
+    return new Response(null, { status: 503, headers: privateHeaders });
+  }
   return servePhoto(request, "published");
 }
 
