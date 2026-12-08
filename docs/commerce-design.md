@@ -8,7 +8,7 @@
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Cloudflare D1    | Products, category assignments, sellable variants, prices, and stock. Add orders, delivery details, and payment records with checkout.                                                    |
 | Sanity           | Collection and category IDs, labels, and display order, plus editorial content. D1 products store the stable category ID. Renaming or reordering in Sanity preserves product assignments. |
-| Media service    | Production photos and videos. D1 stores references, accessible descriptions, and gallery order.                                                                                           |
+| Cloudflare R2    | Product media files. See the [media decision](decisions.md#product-media) for delivery and environment setup.                                                                             |
 | Payment provider | Processing prepaid payments. D1 holds provider references, amounts, and verified status.                                                                                                  |
 | Browser          | The current bag's variant IDs and quantities. The server confirms prices and availability at checkout.                                                                                    |
 
