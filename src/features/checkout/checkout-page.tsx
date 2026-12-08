@@ -100,6 +100,8 @@ const messages = defineMessages({
     defaultMessage: "We don’t deliver to this PIN code yet.",
   },
 });
+
+export const checkoutTitle = messages.checkout;
 const unavailableItems = defineMessage<{ items: string }>({
   id: "checkout.itemsUnavailable",
   defaultMessage: "The requested quantity is unavailable for {items}. Review your bag.",

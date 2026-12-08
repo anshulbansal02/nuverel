@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { storefrontPageTitle } from "../config/branding";
 import { loadOrders, orderListSearch } from "../features/orders/load-orders";
 import { OrdersPage, OrdersPending, ordersTitle } from "../features/orders/orders-page";
 
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/admin/orders")({
   headers: () => ({ "Cache-Control": "private, no-store" }),
   head: () => ({
     meta: [
-      { title: `${ordersTitle.defaultMessage} | Nuverel` },
+      { title: storefrontPageTitle(ordersTitle.defaultMessage) },
       { name: "robots", content: "noindex" },
     ],
   }),

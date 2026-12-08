@@ -28,6 +28,8 @@ Use Tailwind's built-in utilities for all storefront styling and Vercel UI SDK a
 
 ## Storefront content and locale
 
+- Set the public brand name and locale in [the storefront configuration](../config/storefront.json). The header, page titles, payment overlay, and Studio read the same brand name. Deploy the storefront and Studio after a branding change. Deployment resource names and browser storage keys keep their existing identities.
+
 - Catalog data owns product membership, category labels, slugs, publication, and display order. Use the same typed catalog model with fixture data locally and published data when connected. Keep shopper-facing composition in code so editorial edits use the established design system.
 - Use Sanity for public editorial content such as collection names and order and homepage copy. The storefront reads its sections and categories from Sanity, and admin forms validate published category IDs. Keep offline sample data in `fixtures/catalog.json`.
 - Sanity manages collection names and order first. This publishing workflow uses the published and draft views of one document so staff can preview the same edit they publish. Other QA test data stays separate from production. [Sanity pricing](https://www.sanity.io/pricing) · [Content perspectives](https://www.sanity.io/docs/content-lake/perspectives)

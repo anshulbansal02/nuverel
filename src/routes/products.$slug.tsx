@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { FormattedMessage } from "react-intl";
 
+import { storefrontPageTitle } from "../config/branding";
 import { getProductCategory } from "../features/catalog/catalog";
 import { catalogMessages } from "../features/catalog/messages";
 import { ProductDetails } from "../features/catalog/product";
@@ -18,7 +19,9 @@ export const Route = createFileRoute("/products/$slug")({
   head: ({ loaderData }) => ({
     meta: [
       {
-        title: `${loaderData?.product.name ?? catalogMessages.productUnavailable.defaultMessage} | Nuverel`,
+        title: storefrontPageTitle(
+          loaderData?.product.name ?? catalogMessages.productUnavailable.defaultMessage,
+        ),
       },
     ],
   }),

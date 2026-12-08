@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { storefrontName } from "../config/branding";
 import { BagProvider } from "../features/bag/bag-state";
 import type { Catalog } from "../features/catalog/catalog";
 import { ShopNavigation } from "../features/catalog/catalog-browse";
@@ -14,7 +15,7 @@ export function StoreShell({ catalog, children }: { catalog: Catalog; children: 
       <SiteFrame
         header={
           <Link to="/" variant="wordmark">
-            Nuverel
+            {storefrontName}
           </Link>
         }
         navigation={<ShopNavigation sections={catalog.sections} />}

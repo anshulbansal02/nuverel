@@ -1,6 +1,7 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { IntlProvider } from "react-intl";
 
+import { storefrontName } from "../config/branding";
 import { loadCollections } from "../features/catalog/collection-content";
 import { loadPublishedCatalog } from "../features/catalog/product-publishing";
 import { storefrontLocale } from "../lib/i18n";
@@ -23,7 +24,7 @@ export const Route = createRootRoute({
         content: "width=device-width, initial-scale=1",
       },
       {
-        title: "Nuverel",
+        title: storefrontName,
       },
     ],
     links: [

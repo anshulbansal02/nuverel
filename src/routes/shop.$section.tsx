@@ -1,6 +1,7 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { FormattedMessage } from "react-intl";
 
+import { storefrontPageTitle } from "../config/branding";
 import { getSectionProducts } from "../features/catalog/catalog";
 import { SectionContents } from "../features/catalog/catalog-browse";
 import { catalogMessages } from "../features/catalog/messages";
@@ -20,7 +21,9 @@ export const Route = createFileRoute("/shop/$section")({
   head: ({ loaderData }) => ({
     meta: [
       {
-        title: `${loaderData?.section.label ?? catalogMessages.unavailableSection.defaultMessage} | Nuverel`,
+        title: storefrontPageTitle(
+          loaderData?.section.label ?? catalogMessages.unavailableSection.defaultMessage,
+        ),
       },
     ],
   }),
