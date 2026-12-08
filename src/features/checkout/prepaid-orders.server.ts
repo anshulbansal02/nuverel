@@ -174,23 +174,29 @@ export async function readPrepaidOrder(
   if (order.status === "review") return review;
 
   const expired = order.expiresAt <= Math.floor(Date.now() / 1000);
-  let sessionId = order.sessionId;
-  if (proof && (proof.orderId !== sessionId || !(await provider.verifyProof(proof)))) {
+  if (proof && (proof.orderId !== order.sessionId || !(await provider.verifyProof(proof)))) {
     return { status: "invalid" };
   }
-  if (!sessionId && !expired) sessionId = await createPaymentSession(db, provider, order);
-  if (sessionId) {
-    const payment = await provider.readPayment(sessionId, order.amountPaise);
-    if (payment.status === "captured") {
-      return (await confirmCaptured(db, order.id, payment.id)) ? placed : review;
-    }
-    if (payment.status === "pending" && !expired) return { status: "paymentPending" };
-  }
-  if (expired) {
+  if (expired && order.status === "pending") {
     const status = await expireHold(db, order.id);
     if (status === "paid") return placed;
-    return status === "review" ? review : { status: "paymentExpired" };
+    if (status === "review") return review;
   }
+  const sessionId =
+    order.sessionId ?? (expired ? null : await createPaymentSession(db, provider, order));
+  if (sessionId) {
+    const payment = await provider
+      .readPayment(sessionId, order.amountPaise)
+      .catch((error: unknown) => {
+        if (!expired) throw error;
+        return null;
+      });
+    if (payment?.status === "captured") {
+      return (await confirmCaptured(db, order.id, payment.id)) ? placed : review;
+    }
+    if (payment?.status === "pending" && !expired) return { status: "paymentPending" };
+  }
+  if (expired) return { status: "paymentExpired" };
   if (proof || !sessionId) return { status: "paymentPending" };
   return {
     status: "paymentReady",
@@ -201,20 +207,13 @@ export async function readPrepaidOrder(
   };
 }
 
-export async function reconcileExpiredHolds(db: D1Database, provider: PaymentProvider) {
+export async function releaseExpiredHolds(db: D1Database) {
   const { results } = await db
     .prepare(
-      `SELECT o.submission_key AS key
-     FROM orders o JOIN payments p ON p.order_id = o.id
-     WHERE o.allocation_state = 'held' AND o.hold_expires_at <= unixepoch() AND p.provider = ?
-     ORDER BY o.hold_expires_at LIMIT 10`,
+      `SELECT id FROM orders
+     WHERE allocation_state = 'held' AND hold_expires_at <= unixepoch()
+     ORDER BY hold_expires_at, id LIMIT 10`,
     )
-    .bind(provider.id)
-    .all<{ key: string }>();
-  const checks = await Promise.allSettled(
-    results.map(({ key }) => readPrepaidOrder(db, provider, key)),
-  );
-  if (checks.some((result) => result.status === "rejected")) {
-    console.warn("One or more expired checkout holds need reconciliation");
-  }
+    .all<{ id: string }>();
+  await Promise.all(results.map(({ id }) => expireHold(db, id)));
 }
