@@ -2,6 +2,13 @@ allowBuilds:
   esbuild: true
   lightningcss: true
   workerd: true
+overrides:
+  "@oclif/core>minimatch": 11.0.10
+  "@vercel/frameworks>js-yaml": 3.15.3
+  "@vercel/frameworks>smol-toml": 1.9.1
+  "skills>tar": 8.1.4
+  "styled-components>postcss": 8.5.34
+  "ws@>=8.0.0 <8.23.0": 8.23.1
 minimumReleaseAgeExclude:
   - "@tanstack/react-router@1.171.0"
   - "@tanstack/react-start-client@1.168.46"

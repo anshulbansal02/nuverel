@@ -114,3 +114,9 @@ Before implementing checkout, agree on reservation length, late payment handling
 Confirm COD immediately after the order commits. A D1 batch saves the order and its items. Database triggers check the accepted shipping fee and allocate each item at its accepted price. The order is unpaid. Staff dispatch and payment collection follow later.
 
 Order notifications are a separate feature. Compare email, SMS, and WhatsApp using launch volumes and actual provider costs. Send notifications after the order commits and give failed deliveries their own retry path.
+
+### Razorpay Test Mode
+
+- Checkout owns the amount, stock hold, order state, and confirmation. Keep Razorpay authentication, order creation, and verification in a server-side adapter. The browser uses Razorpay Standard Checkout with a public key and provider order reference. Keep provider responses out of the order domain. [Razorpay Standard Checkout](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/)
+- Reserve stock in D1 before creating the provider order. Use the Nuverel reference to reconcile uncertain responses. Confirm only after the server verifies the provider payment is captured for the saved order, amount, and currency. Deduplicate callbacks and webhook events. [Razorpay order API](https://razorpay.com/docs/api/orders/create/) · [Razorpay webhook verification](https://razorpay.com/docs/webhooks/validate-test/)
+- Finish the expiry policy before exposing prepaid checkout. Release expired stock once and send any successful payment that arrives after release to reconciliation before fulfillment. Verify this policy in private QA with test keys.
