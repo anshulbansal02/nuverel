@@ -30,6 +30,25 @@ Set up the baseline checks at bootstrap. Verify features against observable acce
 - Keep source credentials in 1Password. If local development needs a real sandbox credential, use the ignored `.dev.vars` file. Commit only empty examples and public test fixtures. Use separate test credentials for QA and live credentials for production.
 - Keep GitHub Actions secrets for CI jobs that actually require credentials. PR verification runs with read-only repository access and no deployment credentials. Use a narrowly scoped deployment identity if deployment moves to CI. Secret scanning and push protection are enabled for the public repository. [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) · [Push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection)
 
+## Twelve-Factor App
+
+Apply these conventions when adding features and reviewing releases. [The Twelve-Factor App](https://12factor.net/)
+
+| Factor              | Nuverel convention                                                                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codebase            | Keep one Git repository and deploy the same application to separate environments.                                                               |
+| Dependencies        | Declare dependencies and pin the lockfile. Install with pnpm in local development and CI.                                                       |
+| Config              | Follow [environment configuration](#environment-configuration). Keep deployment values and credentials outside application code.                |
+| Backing services    | Connect D1, R2, Sanity, payments, and shipping through bindings or small server-side adapters.                                                  |
+| Build, release, run | Build a deployable Worker, release it with that environment's bindings, and run the deployed version. Record the deployed version for rollback. |
+| Processes           | Keep Worker requests stateless. Store durable commerce data in D1 and persist media in R2.                                                      |
+| Port binding        | Keep HTTP as the app entry point. Cloudflare supplies the hosted listener and Vite supplies the local development port.                         |
+| Concurrency         | Let Workers scale request handling. Use database constraints and atomic writes for concurrent commerce changes.                                 |
+| Disposability       | Bound external request times. Make writes safe to retry after an interruption and verify recovery through the normal entry point.               |
+| Dev/prod parity     | Use the same application, migrations, and verification pipeline. Use isolated data and provider test credentials in QA.                         |
+| Logs                | Send operational events to Workers Logs. Keep credentials, contact details, and payment payloads out of logs.                                   |
+| Admin processes     | Run migrations and maintenance as one-off commands from the same repository, targeting an explicit environment.                                 |
+
 ## Design
 
 With the first shopper-facing feature, agree on the brand direction and capture it in `DESIGN.md`. Keep typography, color, spacing, photography, and interaction patterns consistent. Review the finished screen on a phone using realistic product names, prices, and images.
