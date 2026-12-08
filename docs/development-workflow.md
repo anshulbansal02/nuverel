@@ -49,6 +49,21 @@ Apply these conventions when adding features and reviewing releases. [The Twelve
 | Logs                | Send operational events to Workers Logs. Keep credentials, contact details, and payment payloads out of logs.                                   |
 | Admin processes     | Run migrations and maintenance as one-off commands from the same repository, targeting an explicit environment.                                 |
 
+## Public launch security review
+
+Record the results against the release candidate before opening public checkout. Private QA and its test credentials stay isolated from live traffic.
+
+| Area                         | Verify before launch                                                                                                                                                                                                               |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Access                       | Check the public hostname, admin authorization, and direct URLs. Confirm QA and R2 stay private, and the default production Worker address and previews stay disabled.                                                             |
+| Public requests              | Exercise hosted rate limits, request bounds, and the real Turnstile widget with its exact hostname and action. Check that failed verification leaves orders and stock unchanged.                                                   |
+| Payments                     | Verify captured payments against the saved order, amount, and currency. Exercise invalid signatures, duplicate and delayed events, and expiry races. Use test credentials for QA.                                                  |
+| Credentials and dependencies | Check GitHub secret scanning and push protection, scan reachable Git history, and review dependency advisories in the storefront and Studio.                                                                                       |
+| Cost                         | Check shared R2 usage, confirm Workers Free, verify the edge rule ahead of checkout, and set a budget alert. Rehearse stopping media requests if usage spikes. Follow the [spend controls](decisions.md#public-traffic-and-spend). |
+| Recovery                     | Run the signed-in hosted checkout and staff workflows. Rehearse deployment rollback and review what data is returned, logged, or sent to providers.                                                                                |
+
+Private QA Access, R2 privacy, repository push protection, and local rate limiting have been checked. The dependency scan reported zero known advisories after applying the patched versions. The live Turnstile widget, public hostname rules, billing usage and budget alert, and signed-in hosted release checks remain open.
+
 ## Design
 
 With the first shopper-facing feature, agree on the brand direction and capture it in `DESIGN.md`. Keep typography, color, spacing, photography, and interaction patterns consistent. Review the finished screen on a phone using realistic product names, prices, and images.
