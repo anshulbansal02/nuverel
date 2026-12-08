@@ -17,6 +17,7 @@ import {
   checkoutPhonePattern,
   checkoutResume,
   checkoutVerificationAction,
+  couponCodeMaxLength,
   type CheckoutAddress,
   type CheckoutItem,
   type CheckoutMethod,
@@ -76,7 +77,13 @@ const messages = defineMessages({
   region: { id: "checkout.region", defaultMessage: "State or union territory" },
   pin: { id: "checkout.pin", defaultMessage: "PIN code" },
   review: { id: "checkout.review", defaultMessage: "Review order" },
-  edit: { id: "checkout.edit", defaultMessage: "Edit delivery address" },
+  edit: { id: "checkout.edit", defaultMessage: "Edit checkout" },
+  coupon: { id: "checkout.coupon", defaultMessage: "Coupon code (optional)" },
+  couponUnavailable: {
+    id: "checkout.couponUnavailable",
+    defaultMessage:
+      "This coupon can’t be used for your order. Check the code or remove it to continue.",
+  },
   place: { id: "checkout.place", defaultMessage: "Place order" },
   retry: { id: "checkout.retry", defaultMessage: "Check order status" },
   reviewing: { id: "checkout.reviewing", defaultMessage: "Checking your order…" },
@@ -141,6 +148,10 @@ const subtotalText = defineMessage<{ amount: string }>({
 const shippingText = defineMessage<{ amount: string }>({
   id: "checkout.shipping",
   defaultMessage: "Shipping {amount}",
+});
+const couponSavingsText = defineMessage<{ code: string; amount: string }>({
+  id: "checkout.couponSavings",
+  defaultMessage: "Coupon {code}: −{amount}",
 });
 const lineText = defineMessage<{
   name: string;
@@ -322,18 +333,20 @@ export function CheckoutPage({
       pin: read("pin"),
     };
     const items = bag.lines.map(({ size, quantity }) => ({ id: size.id, quantity }));
+    const coupon = String(data.get("coupon") ?? "").trim() || undefined;
     const request: Extract<CheckoutRequest, { action: "place" | "review" }> =
       review && verificationToken
         ? {
             action: "place",
             items,
             method,
+            coupon: review.coupon?.code,
             address,
             quote: review.quote,
             key: retryKey ?? crypto.randomUUID(),
             verificationToken,
           }
-        : { action: "review", items, pin: address.pin, method };
+        : { action: "review", items, pin: address.pin, phone: address.phone, method, coupon };
     if (review && request.action === "review") {
       setFeedback(msg("challengeRequired"));
       return;
@@ -534,6 +547,14 @@ export function CheckoutPage({
                   maxLength={6}
                   readOnly={readOnly}
                 />
+                <TextField
+                  name="coupon"
+                  label={msg("coupon")}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  maxLength={couponCodeMaxLength}
+                  readOnly={readOnly}
+                />
                 {review ? (
                   <Stack>
                     <ul>
@@ -554,10 +575,18 @@ export function CheckoutPage({
                     <Text>
                       {intl.formatMessage(shippingText, { amount: money(review.shipping) })}
                     </Text>
+                    {review.coupon ? (
+                      <Text>
+                        {intl.formatMessage(couponSavingsText, {
+                          code: review.coupon.code,
+                          amount: money(review.coupon.discount),
+                        })}
+                      </Text>
+                    ) : null}
                     <Text>{msg(method === "prepaid" ? "prepaid" : "payment")}</Text>
                     <Text variant="strong">
                       {intl.formatMessage(method === "prepaid" ? payText : dueText, {
-                        amount: money(review.subtotal + review.shipping),
+                        amount: money(review.total),
                       })}
                     </Text>
                   </Stack>

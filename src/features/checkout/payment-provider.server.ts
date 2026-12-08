@@ -15,6 +15,7 @@ export type PaymentState = { status: "unpaid" | "pending" } | { status: "capture
 export type PaymentProvider = {
   id: string;
   publicKey: string;
+  minimumAmountPaise: number;
   createSession: (order: { reference: string; amountPaise: number }) => Promise<PaymentSession>;
   findSession: (reference: string) => Promise<PaymentSession | null>;
   verifyProof: (proof: PaymentProof) => Promise<boolean>;

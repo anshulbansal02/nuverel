@@ -84,6 +84,7 @@ export function razorpayTestProvider(): PaymentProvider | null {
 
   return {
     id: "razorpay",
+    minimumAmountPaise: 100,
     publicKey: key,
     async createSession({ reference, amountPaise }) {
       return mapOrder(

@@ -10,7 +10,7 @@ type OrderSummary = {
 
 export async function readOrders(db: D1Database, before: string | undefined) {
   const query = `SELECT o.reference, unixepoch(o.created_at) AS createdAt,
-       o.subtotal_paise + o.shipping_paise AS totalPaise,
+       o.total_paise AS totalPaise,
        ${paymentStatus} AS payment
     FROM orders o LEFT JOIN payments p ON p.order_id = o.id
     ${before ? "WHERE (o.created_at, o.reference) < (SELECT created_at, reference FROM orders WHERE reference = ?)" : ""}
@@ -34,6 +34,8 @@ type OrderDetails = Pick<OrderSummary, "reference" | "totalPaise" | "payment"> &
   region: string;
   pin: string;
   shippingPaise: number;
+  couponCode: string | null;
+  discountPaise: number;
 };
 
 type OrderItem = {
@@ -50,7 +52,8 @@ export async function readOrderDetails(db: D1Database, reference: string) {
     db
       .prepare(`SELECT o.reference, o.recipient_name AS recipient, o.phone, o.address_line AS address,
       o.city, o.region, o.pin, o.shipping_paise AS shippingPaise,
-      o.subtotal_paise + o.shipping_paise AS totalPaise, ${paymentStatus} AS payment
+      o.total_paise AS totalPaise, o.coupon_code AS couponCode, o.discount_paise AS discountPaise,
+      ${paymentStatus} AS payment
       FROM orders o LEFT JOIN payments p ON p.order_id = o.id WHERE o.reference = ?`)
       .bind(reference),
     db
