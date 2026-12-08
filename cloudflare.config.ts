@@ -22,6 +22,12 @@ export default defineConfig(({ mode }) => ({
         (mode === "qa" || mode === "stock-local") && process.env.NUVEREL_RAZORPAY_TEST === "true"
           ? { type: "secret" }
           : undefined,
+      RAZORPAY_TEST_WEBHOOK_SECRET:
+        (mode === "qa" || mode === "stock-local") &&
+        process.env.NUVEREL_RAZORPAY_TEST === "true" &&
+        process.env.NUVEREL_RAZORPAY_WEBHOOKS === "true"
+          ? { type: "secret" }
+          : undefined,
       CHECKOUT_RATE_LIMIT:
         mode === "qa" || mode === "stock-local"
           ? { type: "rate-limit", namespace: "1003", simple: { limit: 15, period: 60 } }

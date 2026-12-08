@@ -33,6 +33,11 @@ export const runtimeConfig = {
   get razorpayTest() {
     return { key: binding("RAZORPAY_TEST_KEY_ID"), secret: binding("RAZORPAY_TEST_KEY_SECRET") };
   },
+  get razorpayTestWebhookSecret() {
+    return import.meta.env.MODE === "qa" || import.meta.env.MODE === "stock-local"
+      ? binding("RAZORPAY_TEST_WEBHOOK_SECRET")
+      : undefined;
+  },
   get turnstile() {
     return {
       test: binding("CHECKOUT_TURNSTILE_TEST") === "true",
