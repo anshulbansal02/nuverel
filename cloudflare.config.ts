@@ -10,6 +10,12 @@ export default defineConfig(({ mode }) => ({
     workersDev: true,
     previewUrls: false,
     env: {
+      PRODUCT_MEDIA:
+        mode === "stock-local"
+          ? { type: "r2", name: "nuverel-media-local" }
+          : mode === "qa" && process.env.NUVEREL_MEDIA_BUCKET
+            ? { type: "r2", name: process.env.NUVEREL_MEDIA_BUCKET }
+            : undefined,
       CATALOG_DB:
         mode === "stock-local"
           ? { type: "d1", id: "00000000-0000-4000-8000-000000000001" }

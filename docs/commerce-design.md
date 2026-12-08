@@ -47,6 +47,12 @@ Verify one QA change from positive stock to zero and back through the admin and 
 
 Verify a two-variant draft through the admin, its absence from the storefront, and rejection of a duplicate SKU without saving any part of that draft.
 
+### Draft product photos
+
+In **Products & stock**, open **Product photos**, choose a draft, and attach a JPEG, PNG, or WebP with an image description. The browser resizes one photo at a time. The server checks staff access, the upload origin, byte limits, and WebP dimensions before writing to private R2. D1 links the saved copies to the draft. An upload ID prevents retries from adding a second photo, and the preview uses the same staff access check.
+
+Verify one upload produces the expected sizes, a repeat of the same upload keeps one gallery entry, and a signed-out request cannot read a preview or upload a file. The first slice appends photos in upload order. Cover selection, reordering, and public delivery follow.
+
 ### Running the stock workflow
 
 Apply the migration and load sample data using the pinned Node and pnpm versions. Seeding inserts new rows and preserves stock already saved.
@@ -60,7 +66,7 @@ pnpm dev --mode stock-local
 
 Open `http://localhost:3000/admin/stock`. Only the loopback development server in `stock-local` mode allows stock edits without an Access token.
 
-For QA, use the UUID of `nuverel-catalog-qa` and run the same migration and seed commands without `--local`. Set `NUVEREL_CATALOG_DB_ID` to that UUID, `CATALOG_ACCESS_ISSUER` to the Cloudflare Access team URL, and `CATALOG_ACCESS_AUDIENCE` to the private QA application's audience when running `pnpm deploy:qa`. These are deployment identifiers. The QA database stays separate from development and any future production database.
+For QA, use the UUID of `nuverel-catalog-qa` and run the same migration and seed commands without `--local`. Set `NUVEREL_CATALOG_DB_ID` to that UUID, `CATALOG_ACCESS_ISSUER` to the Cloudflare Access team URL, `CATALOG_ACCESS_AUDIENCE` to the private QA application's audience, and `NUVEREL_MEDIA_BUCKET` to the [private QA bucket](decisions.md#product-media) when running `pnpm deploy:qa`. These are deployment identifiers. The QA database stays separate from development and any future production database.
 
 ## Checkout and orders
 

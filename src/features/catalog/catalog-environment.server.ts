@@ -10,20 +10,20 @@ const accessConfig = z.object({
 
 let accessKeys: ReturnType<typeof createRemoteJWKSet> | undefined;
 
-export function isLocalCatalog() {
+function isLocalCatalog(request: Request) {
   if (!import.meta.env.DEV || import.meta.env.MODE !== "stock-local") return false;
-  const { hostname } = new URL(getRequest().url);
+  const { hostname } = new URL(request.url);
   return hostname === "localhost" || hostname === "127.0.0.1";
 }
 
-export async function canManageCatalog() {
-  if (isLocalCatalog()) return true;
+export async function canManageCatalog(request = getRequest()) {
+  if (isLocalCatalog(request)) return true;
 
   const config = accessConfig.safeParse({
     issuer: Reflect.get(env, "CATALOG_ACCESS_ISSUER"),
     audience: Reflect.get(env, "CATALOG_ACCESS_AUDIENCE"),
   });
-  const token = getRequest().headers.get("Cf-Access-Jwt-Assertion");
+  const token = request.headers.get("Cf-Access-Jwt-Assertion");
   if (!config.success || !token) return false;
 
   const { issuer, audience } = config.data;

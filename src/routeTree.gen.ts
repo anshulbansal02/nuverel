@@ -16,6 +16,8 @@ import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
 import { Route as ShopSectionRouteImport } from './routes/shop.$section'
 import { Route as AdminProductsImportRouteImport } from './routes/admin.products.import'
 import { Route as AdminProductsNewRouteImport } from './routes/admin.products.new'
+import { Route as AdminProductsPhotosRouteImport } from './routes/admin.products.photos'
+import { Route as ApiAdminProductPhotosRouteImport } from './routes/api.admin.product-photos'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,6 +54,16 @@ const AdminProductsNewRoute = AdminProductsNewRouteImport.update({
   path: '/admin/products/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminProductsPhotosRoute = AdminProductsPhotosRouteImport.update({
+  id: '/admin/products/photos',
+  path: '/admin/products/photos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminProductPhotosRoute = ApiAdminProductPhotosRouteImport.update({
+  id: '/api/admin/product-photos',
+  path: '/api/admin/product-photos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,6 +73,8 @@ export interface FileRoutesByFullPath {
   '/shop/$section': typeof ShopSectionRoute
   '/admin/products/import': typeof AdminProductsImportRoute
   '/admin/products/new': typeof AdminProductsNewRoute
+  '/admin/products/photos': typeof AdminProductsPhotosRoute
+  '/api/admin/product-photos': typeof ApiAdminProductPhotosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,6 +84,8 @@ export interface FileRoutesByTo {
   '/shop/$section': typeof ShopSectionRoute
   '/admin/products/import': typeof AdminProductsImportRoute
   '/admin/products/new': typeof AdminProductsNewRoute
+  '/admin/products/photos': typeof AdminProductsPhotosRoute
+  '/api/admin/product-photos': typeof ApiAdminProductPhotosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +96,8 @@ export interface FileRoutesById {
   '/shop/$section': typeof ShopSectionRoute
   '/admin/products/import': typeof AdminProductsImportRoute
   '/admin/products/new': typeof AdminProductsNewRoute
+  '/admin/products/photos': typeof AdminProductsPhotosRoute
+  '/api/admin/product-photos': typeof ApiAdminProductPhotosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +109,8 @@ export interface FileRouteTypes {
     | '/shop/$section'
     | '/admin/products/import'
     | '/admin/products/new'
+    | '/admin/products/photos'
+    | '/api/admin/product-photos'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,6 +120,8 @@ export interface FileRouteTypes {
     | '/shop/$section'
     | '/admin/products/import'
     | '/admin/products/new'
+    | '/admin/products/photos'
+    | '/api/admin/product-photos'
   id:
     | '__root__'
     | '/'
@@ -109,6 +131,8 @@ export interface FileRouteTypes {
     | '/shop/$section'
     | '/admin/products/import'
     | '/admin/products/new'
+    | '/admin/products/photos'
+    | '/api/admin/product-photos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,6 +143,8 @@ export interface RootRouteChildren {
   ShopSectionRoute: typeof ShopSectionRoute
   AdminProductsImportRoute: typeof AdminProductsImportRoute
   AdminProductsNewRoute: typeof AdminProductsNewRoute
+  AdminProductsPhotosRoute: typeof AdminProductsPhotosRoute
+  ApiAdminProductPhotosRoute: typeof ApiAdminProductPhotosRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -172,6 +198,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProductsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/products/photos': {
+      id: '/admin/products/photos'
+      path: '/admin/products/photos'
+      fullPath: '/admin/products/photos'
+      preLoaderRoute: typeof AdminProductsPhotosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/product-photos': {
+      id: '/api/admin/product-photos'
+      path: '/api/admin/product-photos'
+      fullPath: '/api/admin/product-photos'
+      preLoaderRoute: typeof ApiAdminProductPhotosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -183,6 +223,8 @@ const rootRouteChildren: RootRouteChildren = {
   ShopSectionRoute: ShopSectionRoute,
   AdminProductsImportRoute: AdminProductsImportRoute,
   AdminProductsNewRoute: AdminProductsNewRoute,
+  AdminProductsPhotosRoute: AdminProductsPhotosRoute,
+  ApiAdminProductPhotosRoute: ApiAdminProductPhotosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
