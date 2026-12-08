@@ -37,14 +37,12 @@ export async function verifyOrder(
   config: NonNullable<ReturnType<typeof orderVerificationConfig>>,
   request: Request,
   token: string,
-  submissionKey: string,
 ): Promise<OrderVerification> {
   if (config.test && token !== "XXXX.DUMMY.TOKEN.XXXX") return "challengeRequired";
 
   const body = new URLSearchParams({
     secret: config.secret,
     response: token,
-    idempotency_key: submissionKey,
   });
   const ip = clientIp(request);
   if (ip) body.set("remoteip", ip);
