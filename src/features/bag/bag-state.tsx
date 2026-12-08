@@ -1,10 +1,10 @@
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
 
-import type { Catalog, Product, ProductSize } from "../catalog/catalog";
+import type { Catalog, Product, ProductColour, ProductSize } from "../catalog/catalog";
 
 const storageKey = "nuverel:bag:v1";
 type Quantities = Record<string, number>;
-type BagLine = { product: Product; size: ProductSize; quantity: number };
+type BagLine = { product: Product; colour: ProductColour; size: ProductSize; quantity: number };
 
 function decodeBag(snapshot: string): Quantities {
   try {
@@ -68,10 +68,12 @@ export function BagProvider({ catalog, children }: { catalog: Catalog; children:
   const snapshot = useSyncExternalStore<string | null>(storage.subscribe, storage.read, () => null);
   const saved = snapshot === null ? {} : decodeBag(snapshot);
   const lines = catalog.products.flatMap((product) =>
-    product.sizes.flatMap((size) => {
-      const quantity = Math.min(saved[size.id] ?? 0, size.stock);
-      return quantity > 0 ? [{ product, size, quantity }] : [];
-    }),
+    product.colours.flatMap((colour) =>
+      colour.sizes.flatMap((size) => {
+        const quantity = Math.min(saved[size.id] ?? 0, size.stock);
+        return quantity > 0 ? [{ product, colour, size, quantity }] : [];
+      }),
+    ),
   );
   const quantities: Quantities = Object.fromEntries(
     lines.map(({ size, quantity }) => [size.id, quantity]),
@@ -79,7 +81,7 @@ export function BagProvider({ catalog, children }: { catalog: Catalog; children:
 
   function changeQuantity(id: string, change: number) {
     const size = catalog.products
-      .flatMap((product) => product.sizes)
+      .flatMap((product) => product.colours.flatMap((colour) => colour.sizes))
       .find((variant) => variant.id === id);
     if (!size?.stock) return false;
 

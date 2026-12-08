@@ -1,4 +1,4 @@
-import { FormattedMessage, useIntl } from "react-intl";
+import { defineMessage, FormattedMessage, useIntl } from "react-intl";
 
 import { PortraitImage } from "../../lib/ui/image";
 import { Link } from "../../lib/ui/link";
@@ -7,6 +7,11 @@ import { Text } from "../../lib/ui/text";
 import { getSectionProducts, type Catalog, type Product, type ShopSection } from "./catalog";
 import { catalogMessages } from "./messages";
 import { rupees } from "./price";
+
+const fromPrice = defineMessage<{ price: string }>({
+  id: "catalog.fromPrice",
+  defaultMessage: "From {price}",
+});
 
 export function ShopNavigation({ sections }: { sections: Catalog["sections"] }) {
   const intl = useIntl();
@@ -105,26 +110,36 @@ export function SectionContents({
         </Text>
       ) : (
         <CardGrid>
-          {products.map((product, index) => (
-            <li key={product.slug}>
-              <Link to="/products/$slug" params={{ slug: product.slug }} variant="card">
-                <PortraitImage
-                  src={product.photos[0].src}
-                  srcSet={product.photos[0].srcSet}
-                  alt=""
-                  loading={index === 0 ? "eager" : "lazy"}
-                  sizes="(min-width: 80rem) 24rem, (min-width: 48rem) 33vw, 50vw"
-                />
-                <Text variant="strong">{product.name}</Text>
-              </Link>
-              <Text variant="detail">{rupees.format(product.priceInRupees)}</Text>
-              {product.sample && (
-                <Text variant="label">
-                  <FormattedMessage {...catalogMessages.sample} />
+          {products.map((product, index) => {
+            const firstPrice = product.colours[0].priceInRupees;
+            const price = rupees.format(
+              Math.min(...product.colours.map(({ priceInRupees }) => priceInRupees)),
+            );
+            return (
+              <li key={product.slug}>
+                <Link to="/products/$slug" params={{ slug: product.slug }} variant="card">
+                  <PortraitImage
+                    src={product.photos[0].src}
+                    srcSet={product.photos[0].srcSet}
+                    alt=""
+                    loading={index === 0 ? "eager" : "lazy"}
+                    sizes="(min-width: 80rem) 24rem, (min-width: 48rem) 33vw, 50vw"
+                  />
+                  <Text variant="strong">{product.name}</Text>
+                </Link>
+                <Text variant="detail">
+                  {product.colours.some(({ priceInRupees }) => priceInRupees !== firstPrice)
+                    ? intl.formatMessage(fromPrice, { price })
+                    : price}
                 </Text>
-              )}
-            </li>
-          ))}
+                {product.sample && (
+                  <Text variant="label">
+                    <FormattedMessage {...catalogMessages.sample} />
+                  </Text>
+                )}
+              </li>
+            );
+          })}
         </CardGrid>
       )}
     </Stack>

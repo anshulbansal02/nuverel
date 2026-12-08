@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "../../lib/ui/button";
 import { ChoiceGroup } from "../../lib/ui/choice-group";
@@ -18,9 +18,12 @@ export function ProductDetails({
   product: Product;
   categoryLink?: ReactNode;
 }) {
+  const intl = useIntl();
+  const [colourId, setColourId] = useState(product.colours[0].id);
   const [size, setSize] = useState<string | null>(null);
   const [confirmedQuantity, setConfirmedQuantity] = useState<number | null>(null);
-  const selected = product.sizes.find(({ label }) => label === size);
+  const colour = product.colours.find(({ id }) => id === colourId) ?? product.colours[0];
+  const selected = colour.sizes.find(({ label }) => label === size);
   const { quantities, ready, changeQuantity } = useBag();
   const quantity = selected ? (quantities[selected.id] ?? 0) : 0;
   const atLimit = selected && quantity >= selected.stock;
@@ -46,15 +49,36 @@ export function ProductDetails({
               <FormattedMessage {...catalogMessages.sample} />
             </Text>
           )}
-          <Text variant="price">{rupees.format(product.priceInRupees)}</Text>
+          <Text variant="price">{rupees.format(colour.priceInRupees)}</Text>
           <Text>{product.description}</Text>
-          <Text variant="detail">
-            <strong>Colour</strong> {product.color}
-          </Text>
+          {product.colours.length === 1 ? (
+            <Text variant="detail">
+              <strong>
+                <FormattedMessage {...catalogMessages.colour} />
+              </strong>{" "}
+              {colour.label}
+            </Text>
+          ) : null}
         </Stack>
+        {product.colours.length > 1 ? (
+          <ChoiceGroup
+            label={intl.formatMessage(catalogMessages.colour)}
+            options={product.colours.map(({ id, label }) => ({
+              value: id,
+              label,
+              disabled: false,
+            }))}
+            value={colour.id}
+            onValueChange={(value) => {
+              setColourId(value ?? product.colours[0].id);
+              setSize(null);
+              setConfirmedQuantity(null);
+            }}
+          />
+        ) : null}
         <ChoiceGroup
           label="Select size"
-          options={product.sizes.map(({ label, stock }) => ({ label, disabled: stock === 0 }))}
+          options={colour.sizes.map(({ label, stock }) => ({ label, disabled: stock === 0 }))}
           disabledLabel="sold out"
           value={size}
           onValueChange={(value) => {

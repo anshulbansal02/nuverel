@@ -11,7 +11,7 @@ import { useBag } from "./bag-state";
 export function BagContents({ onOpenProduct }: { onOpenProduct?: () => void }) {
   const { lines, ready, changeQuantity, remove } = useBag();
   const total = lines.reduce(
-    (sum, { product, quantity }) => sum + quantity * product.priceInRupees,
+    (sum, { colour, quantity }) => sum + quantity * colour.priceInRupees,
     0,
   );
 
@@ -21,17 +21,17 @@ export function BagContents({ onOpenProduct }: { onOpenProduct?: () => void }) {
   return (
     <Stack>
       <MediaList>
-        {lines.map(({ product, size: { id, label, stock }, quantity }) => {
-          const variantName = `${product.name}, ${product.color}, size ${label}`;
+        {lines.map(({ product, colour, size: { id, label, stock }, quantity }) => {
+          const variantName = `${product.name}, ${colour.label}, size ${label}`;
           return (
             <MediaListItem key={id} thumbnail={{ src: product.photos[0].thumbnail, alt: "" }}>
               <Link to="/products/$slug" params={{ slug: product.slug }} onClick={onOpenProduct}>
                 {product.name}
               </Link>
               <Text variant="detail">
-                {product.color} · {label}
+                {colour.label} · {label}
               </Text>
-              <Text variant="strong">{rupees.format(product.priceInRupees * quantity)}</Text>
+              <Text variant="strong">{rupees.format(colour.priceInRupees * quantity)}</Text>
               <Inline>
                 <Button
                   variant="outline"

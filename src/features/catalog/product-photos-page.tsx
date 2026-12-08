@@ -14,9 +14,11 @@ import {
   productPhotoAltLimit,
   productPhotoEndpoint,
   productPhotoSourceBytes,
+  productPhotoUrl,
   type PhotoUploadStatus,
   type ProductPhotoRecord,
 } from "./product-photos";
+import { publishProductDraft } from "./product-publishing";
 import { resizeProductPhoto } from "./resize-product-photo";
 
 const messages = defineMessages({
@@ -61,6 +63,20 @@ const messages = defineMessages({
   retry: {
     id: "photos.retry",
     defaultMessage: "We couldn't confirm the upload. You can retry it.",
+  },
+  publish: { id: "photos.publish", defaultMessage: "Publish product" },
+  publishing: { id: "photos.publishing", defaultMessage: "Publishing…" },
+  incomplete: {
+    id: "photos.incomplete",
+    defaultMessage: "Add a photo and an active size and colour before publishing.",
+  },
+  invalidCategory: {
+    id: "photos.invalidCategory",
+    defaultMessage: "Publish this product’s category before publishing the product.",
+  },
+  publishUnavailable: {
+    id: "photos.publishUnavailable",
+    defaultMessage: "We couldn't confirm publication. You can try again.",
   },
 });
 
@@ -124,7 +140,11 @@ function PhotoForm({ productId, photos }: { productId: string; photos: ProductPh
   const router = useRouter();
   const [upload, setUpload] = useState<Upload>();
   const [pending, setPending] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const [feedback, setFeedback] = useState<PhotoUploadStatus | "resizeError" | "retry">();
+  const [publishFeedback, setPublishFeedback] = useState<
+    "incomplete" | "forbidden" | "invalidCategory" | "notDraft" | "publishUnavailable"
+  >();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -164,10 +184,28 @@ function PhotoForm({ productId, photos }: { productId: string; photos: ProductPh
     }
   }
 
+  async function publish() {
+    setPublishing(true);
+    setPublishFeedback(undefined);
+    try {
+      const result = await publishProductDraft({ data: { productId } });
+      if (result.status === "published") {
+        await router.invalidate();
+        await router.navigate({ to: "/products/$slug", params: { slug: result.slug } });
+      } else {
+        setPublishFeedback(result.status === "unavailable" ? "publishUnavailable" : result.status);
+      }
+    } catch {
+      setPublishFeedback("publishUnavailable");
+    } finally {
+      setPublishing(false);
+    }
+  }
+
   return (
     <Stack>
       <Form onSubmit={submit}>
-        <FormSection legend={intl.formatMessage(messages.upload)} disabled={pending}>
+        <FormSection legend={intl.formatMessage(messages.upload)} disabled={pending || publishing}>
           <FileField
             label={intl.formatMessage(messages.chooseFile)}
             file={upload?.file ?? null}
@@ -202,8 +240,7 @@ function PhotoForm({ productId, photos }: { productId: string; photos: ProductPh
         {photos.length ? (
           <CardGrid variant="sections">
             {photos.map(({ id, alt, variants }) => {
-              const url = (width: number) =>
-                `${productPhotoEndpoint}?id=${encodeURIComponent(id)}&width=${width}`;
+              const url = (width: number) => productPhotoUrl(productPhotoEndpoint, id, width);
               return (
                 <li key={id}>
                   <PortraitImage
@@ -221,6 +258,14 @@ function PhotoForm({ productId, photos }: { productId: string; photos: ProductPh
           <Text>{intl.formatMessage(messages.emptyPhotos)}</Text>
         )}
       </section>
+      {photos.length ? (
+        <Inline>
+          <Button disabled={pending || publishing} onClick={publish}>
+            {intl.formatMessage(publishing ? messages.publishing : messages.publish)}
+          </Button>
+          <output>{publishFeedback ? intl.formatMessage(messages[publishFeedback]) : null}</output>
+        </Inline>
+      ) : null}
     </Stack>
   );
 }

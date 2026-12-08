@@ -1,5 +1,3 @@
-import { catalogDatabase } from "./catalog-environment.server";
-
 export type StockRow = {
   id: string;
   sku: string;
@@ -9,22 +7,6 @@ export type StockRow = {
   quantity: number;
   version: number;
 };
-
-export async function readAvailability() {
-  const db = catalogDatabase();
-  if (!db) return null;
-
-  const { results } = await db
-    .prepare(
-      `SELECT v.id, v.stock_available AS quantity
-       FROM product_variants AS v
-       JOIN product_colors AS c ON c.id = v.color_id
-       JOIN products AS p ON p.id = c.product_id
-       WHERE p.status = 'published' AND c.active = 1 AND v.active = 1`,
-    )
-    .all<{ id: string; quantity: number }>();
-  return Object.fromEntries(results.map(({ id, quantity }) => [id, quantity]));
-}
 
 export async function readStock(db: D1Database) {
   const { results } = await db

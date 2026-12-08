@@ -32,3 +32,7 @@ Clean editorial. Give product photography room and keep the controls quiet, fami
 - Confirm meaningful actions briefly and accessibly. Respect reduced motion and keep controls responsive during feedback. Give touch controls generous hit areas and make accidental changes easy to undo where practical.
 
 Use the [generic UI library](src/lib/ui/) and follow the [code organization rules](AGENTS.md#code-organization) for implementation.
+
+## UI review
+
+Read and apply the full [LLM UI Smells & How to Avoid Them](docs/LLM_UI_SMELLS.md) guide when designing and reviewing shopper or admin UI. Review the changed screen and its loading, empty, error, and success states where applicable. [Pinned source](https://gist.githubusercontent.com/birep/bb865b2799d3f86d55fde62d7911afbb/raw/3a763f1c06cd710e21c7d5966256ac6ac8809e2c/LLM_UI_SMELLS.md)
