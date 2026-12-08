@@ -75,6 +75,14 @@ Open `http://localhost:3000/admin/stock`. Only the loopback development server i
 
 For QA, use the UUID of `nuverel-catalog-qa` and run the same migration and seed commands without `--local`. Set `NUVEREL_CATALOG_DB_ID` to that UUID, `CATALOG_ACCESS_ISSUER` to the Cloudflare Access team URL, `CATALOG_ACCESS_AUDIENCE` to the private QA application's audience, and `NUVEREL_MEDIA_BUCKET` to the [private QA bucket](decisions.md#product-media) when running `pnpm deploy:qa`. These are deployment identifiers. The QA database stays separate from development and any future production database.
 
+## Delivery quotes
+
+The bag can look up a six-digit Indian PIN code in D1. A row in `delivery_pins` makes the PIN serviceable and points to a `delivery_zones` row. A zone owns its delivery fee in INR paise and whether it allows COD. A missing PIN is unsupported. Checkout will read this same data to validate delivery and store the accepted fee on the order.
+
+The lookup accepts only a PIN and returns the fee and eligible payment modes. It checks the Cloudflare rate limit before reading D1. The limit starts at 20 lookups per minute per client IP per Cloudflare location, with a shared fallback if the IP is missing. The platform applies this limit approximately. A throttled client receives HTTP 429 and a retry time. [Cloudflare rate limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
+
+Apply the delivery migration and run [the delivery fixture](../fixtures/delivery-qa.sql) in local or private QA D1 using the CLI. Check `110001` for ₹49 with COD, `560001` for ₹99 prepaid only, and `999999` for unsupported delivery. Also check malformed input and confirm repeated requests eventually return 429. Load confirmed coverage and fees before launch. Staff-managed delivery rules can follow when we know how often they change.
+
 ## Checkout and orders
 
 Use `payments` for the launch. Shopify’s order transactions represent distinct operations such as authorizing, capturing, voiding, and refunding. If we need to record separate authorization and capture operations or settle payments in parts, introduce `payment_transactions` under a payment. Webhook receipts remain in `payment_events`. [Shopify order transactions](https://shopify.dev/docs/api/admin-graphql/latest/objects/OrderTransaction)

@@ -114,7 +114,15 @@ export function TextField({
   ...props
 }: Pick<
   ComponentProps<typeof Input>,
-  "name" | "required" | "maxLength" | "pattern" | "inputMode" | "autoComplete" | "autoCapitalize"
+  | "name"
+  | "required"
+  | "maxLength"
+  | "pattern"
+  | "inputMode"
+  | "autoComplete"
+  | "autoCapitalize"
+  | "readOnly"
+  | "onValueChange"
 > & { label: string; description?: string }) {
   return (
     <Field className="grid min-w-0 gap-2">
