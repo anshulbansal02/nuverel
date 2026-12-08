@@ -11,13 +11,13 @@ import { Link } from "../../lib/ui/link";
 import { Inline, Page, PageTitle, Stack } from "../../lib/ui/page";
 import { Text } from "../../lib/ui/text";
 import { useBag } from "../bag/bag-state";
+import { couponCodeMaxLength } from "../coupons/coupon-code";
 import { deliveryPinPattern } from "../delivery/delivery-quote";
 import {
   checkoutPath,
   checkoutPhonePattern,
   checkoutResume,
   checkoutVerificationAction,
-  couponCodeMaxLength,
   type CheckoutAddress,
   type CheckoutItem,
   type CheckoutMethod,

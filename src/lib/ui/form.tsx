@@ -115,6 +115,7 @@ export function TextField({
 }: Pick<
   ComponentProps<typeof Input>,
   | "name"
+  | "type"
   | "required"
   | "maxLength"
   | "pattern"

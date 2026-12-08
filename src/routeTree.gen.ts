@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BagRouteImport } from './routes/bag'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as AdminCouponsRouteImport } from './routes/admin.coupons'
 import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
 import { Route as AdminStockRouteImport } from './routes/admin.stock'
 import { Route as ApiCheckoutRouteImport } from './routes/api.checkout'
@@ -19,6 +20,7 @@ import { Route as ApiDeliveryQuoteRouteImport } from './routes/api.delivery-quot
 import { Route as ApiProductPhotosRouteImport } from './routes/api.product-photos'
 import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
 import { Route as ShopSectionRouteImport } from './routes/shop.$section'
+import { Route as AdminCouponsNewRouteImport } from './routes/admin.coupons_.new'
 import { Route as AdminOrdersReferenceRouteImport } from './routes/admin.orders_.$reference'
 import { Route as AdminProductsImportRouteImport } from './routes/admin.products.import'
 import { Route as AdminProductsNewRouteImport } from './routes/admin.products.new'
@@ -39,6 +41,11 @@ const BagRoute = BagRouteImport.update({
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminCouponsRoute = AdminCouponsRouteImport.update({
+  id: '/admin/coupons',
+  path: '/admin/coupons',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminOrdersRoute = AdminOrdersRouteImport.update({
@@ -76,6 +83,11 @@ const ShopSectionRoute = ShopSectionRouteImport.update({
   path: '/shop/$section',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminCouponsNewRoute = AdminCouponsNewRouteImport.update({
+  id: '/admin/coupons_/new',
+  path: '/admin/coupons/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminOrdersReferenceRoute = AdminOrdersReferenceRouteImport.update({
   id: '/admin/orders_/$reference',
   path: '/admin/orders/$reference',
@@ -111,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/checkout': typeof CheckoutRoute
+  '/admin/coupons': typeof AdminCouponsRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/stock': typeof AdminStockRoute
   '/api/checkout': typeof ApiCheckoutRoute
@@ -118,6 +131,7 @@ export interface FileRoutesByFullPath {
   '/api/product-photos': typeof ApiProductPhotosRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
+  '/admin/coupons/new': typeof AdminCouponsNewRoute
   '/admin/orders/$reference': typeof AdminOrdersReferenceRoute
   '/admin/products/import': typeof AdminProductsImportRoute
   '/admin/products/new': typeof AdminProductsNewRoute
@@ -129,6 +143,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/checkout': typeof CheckoutRoute
+  '/admin/coupons': typeof AdminCouponsRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/stock': typeof AdminStockRoute
   '/api/checkout': typeof ApiCheckoutRoute
@@ -136,6 +151,7 @@ export interface FileRoutesByTo {
   '/api/product-photos': typeof ApiProductPhotosRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
+  '/admin/coupons/new': typeof AdminCouponsNewRoute
   '/admin/orders/$reference': typeof AdminOrdersReferenceRoute
   '/admin/products/import': typeof AdminProductsImportRoute
   '/admin/products/new': typeof AdminProductsNewRoute
@@ -148,6 +164,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/checkout': typeof CheckoutRoute
+  '/admin/coupons': typeof AdminCouponsRoute
   '/admin/orders': typeof AdminOrdersRoute
   '/admin/stock': typeof AdminStockRoute
   '/api/checkout': typeof ApiCheckoutRoute
@@ -155,6 +172,7 @@ export interface FileRoutesById {
   '/api/product-photos': typeof ApiProductPhotosRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
+  '/admin/coupons_/new': typeof AdminCouponsNewRoute
   '/admin/orders_/$reference': typeof AdminOrdersReferenceRoute
   '/admin/products/import': typeof AdminProductsImportRoute
   '/admin/products/new': typeof AdminProductsNewRoute
@@ -168,6 +186,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bag'
     | '/checkout'
+    | '/admin/coupons'
     | '/admin/orders'
     | '/admin/stock'
     | '/api/checkout'
@@ -175,6 +194,7 @@ export interface FileRouteTypes {
     | '/api/product-photos'
     | '/products/$slug'
     | '/shop/$section'
+    | '/admin/coupons/new'
     | '/admin/orders/$reference'
     | '/admin/products/import'
     | '/admin/products/new'
@@ -186,6 +206,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bag'
     | '/checkout'
+    | '/admin/coupons'
     | '/admin/orders'
     | '/admin/stock'
     | '/api/checkout'
@@ -193,6 +214,7 @@ export interface FileRouteTypes {
     | '/api/product-photos'
     | '/products/$slug'
     | '/shop/$section'
+    | '/admin/coupons/new'
     | '/admin/orders/$reference'
     | '/admin/products/import'
     | '/admin/products/new'
@@ -204,6 +226,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bag'
     | '/checkout'
+    | '/admin/coupons'
     | '/admin/orders'
     | '/admin/stock'
     | '/api/checkout'
@@ -211,6 +234,7 @@ export interface FileRouteTypes {
     | '/api/product-photos'
     | '/products/$slug'
     | '/shop/$section'
+    | '/admin/coupons_/new'
     | '/admin/orders_/$reference'
     | '/admin/products/import'
     | '/admin/products/new'
@@ -223,6 +247,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BagRoute: typeof BagRoute
   CheckoutRoute: typeof CheckoutRoute
+  AdminCouponsRoute: typeof AdminCouponsRoute
   AdminOrdersRoute: typeof AdminOrdersRoute
   AdminStockRoute: typeof AdminStockRoute
   ApiCheckoutRoute: typeof ApiCheckoutRoute
@@ -230,6 +255,7 @@ export interface RootRouteChildren {
   ApiProductPhotosRoute: typeof ApiProductPhotosRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
   ShopSectionRoute: typeof ShopSectionRoute
+  AdminCouponsNewRoute: typeof AdminCouponsNewRoute
   AdminOrdersReferenceRoute: typeof AdminOrdersReferenceRoute
   AdminProductsImportRoute: typeof AdminProductsImportRoute
   AdminProductsNewRoute: typeof AdminProductsNewRoute
@@ -259,6 +285,13 @@ declare module '@tanstack/react-router' {
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/coupons': {
+      id: '/admin/coupons'
+      path: '/admin/coupons'
+      fullPath: '/admin/coupons'
+      preLoaderRoute: typeof AdminCouponsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/orders': {
@@ -310,6 +343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopSectionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/coupons_/new': {
+      id: '/admin/coupons_/new'
+      path: '/admin/coupons/new'
+      fullPath: '/admin/coupons/new'
+      preLoaderRoute: typeof AdminCouponsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/orders_/$reference': {
       id: '/admin/orders_/$reference'
       path: '/admin/orders/$reference'
@@ -359,6 +399,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BagRoute: BagRoute,
   CheckoutRoute: CheckoutRoute,
+  AdminCouponsRoute: AdminCouponsRoute,
   AdminOrdersRoute: AdminOrdersRoute,
   AdminStockRoute: AdminStockRoute,
   ApiCheckoutRoute: ApiCheckoutRoute,
@@ -366,6 +407,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProductPhotosRoute: ApiProductPhotosRoute,
   ProductsSlugRoute: ProductsSlugRoute,
   ShopSectionRoute: ShopSectionRoute,
+  AdminCouponsNewRoute: AdminCouponsNewRoute,
   AdminOrdersReferenceRoute: AdminOrdersReferenceRoute,
   AdminProductsImportRoute: AdminProductsImportRoute,
   AdminProductsNewRoute: AdminProductsNewRoute,
