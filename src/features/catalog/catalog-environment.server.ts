@@ -1,7 +1,8 @@
 import { getRequest } from "@tanstack/react-start/server";
-import { env } from "cloudflare:workers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { z } from "zod";
+
+import { runtimeConfig } from "../../config/runtime.server";
 
 const accessConfig = z.object({
   issuer: z.string().regex(/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/),
@@ -19,10 +20,7 @@ function isLocalCatalog(request: Request) {
 export async function canManageCatalog(request = getRequest()) {
   if (isLocalCatalog(request)) return true;
 
-  const config = accessConfig.safeParse({
-    issuer: Reflect.get(env, "CATALOG_ACCESS_ISSUER"),
-    audience: Reflect.get(env, "CATALOG_ACCESS_AUDIENCE"),
-  });
+  const config = accessConfig.safeParse(runtimeConfig.catalogAccess);
   const token = request.headers.get("Cf-Access-Jwt-Assertion");
   if (!config.success || !token) return false;
 
@@ -39,8 +37,4 @@ export async function canManageCatalog(request = getRequest()) {
   } catch {
     return false;
   }
-}
-
-export function catalogDatabase() {
-  return Reflect.get(env, "CATALOG_DB") as D1Database | undefined;
 }

@@ -15,6 +15,7 @@ Read the [roadmap](docs/roadmap.md), [launch scope](docs/launch-scope.md), [deci
 
 - `src/routes/` owns URLs, route metadata, loading, and page composition. Keep reusable component definitions out of route files.
 - `src/features/<feature>/` owns domain rules, data access, and workflows. Keep compositions used by one feature or a few related pages at that scope.
+- `src/config/runtime.server.ts` owns server configuration and hosting bindings. See [environment configuration](docs/development-workflow.md#environment-configuration).
 - `src/ui/` owns storefront components shared across unrelated pages. These can compose generic primitives and use feature data.
 - `src/lib/ui/` owns domain-free primitives and their variants. Keep this layer independent of features, shared storefront UI, and routes. Add a primitive when a design calls for it. Check the [UI SDK Sink](https://ui-sdk.dev/sink) and the component docs for a suitable primitive before building interaction code.
 - Before using UI SDK, follow the project `ui-sdk` skill when available and read `node_modules/@ui-sdk/react/docs/llms.txt` and the installed component docs. For a new primitive, also find the relevant sections of `node_modules/@ui-sdk/react/docs/core.md` and read `node_modules/@ui-sdk/react/docs/rendering.md`.

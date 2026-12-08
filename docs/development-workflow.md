@@ -1,9 +1,10 @@
 # Development workflow
 
-1. Pick the next feature from the [roadmap](roadmap.md). Codex asks one focused question at a time and suggests options when a choice matters.
-2. Before coding, agree on what the shopper or store owner can do, what happens in the relevant error or empty states, and how to verify it through the normal entry point. Record agreed behavior in [launch scope](launch-scope.md) and technical choices in [decisions](decisions.md) as needed.
-3. Codex implements the feature in a small change and runs the relevant checks. For a customer-facing change, verify the flow through the storefront.
-4. For feature work, open a pull request and wait for `Checks` to pass before merging to `main`. Codex reports the result and handles deployment within the agreed scope. Then we pick the next feature.
+1. Pick one slice from the [roadmap](roadmap.md). Agree on what the shopper or store owner can do, the important failure states, and how to verify the result. Ask one focused question when a product choice is open. Record lasting decisions in the existing docs.
+2. Branch from current `main` and open one small PR against `main`. Keep the PR in draft while implementation or verification is in progress. Finish the current PR before starting a dependent feature.
+3. Run `pnpm verify` and exercise the behavior through its normal entry point with known inputs. Review the diff against the agreed behavior and repo rules. Record the evidence and remaining gaps in the PR. [Verification bookmark](https://x.com/addyosmani/status/2111604705340326393)
+4. Mark the PR ready once the agreed checks pass. Keep it current with `main`, wait for GitHub's required `verify` check, and merge the verified head within the agreed scope. Surface anything that needs a product decision or release approval before proceeding. Confirm the merge before starting the next slice.
+5. Treat deployment as a separate step. Verify in private QA when the change needs hosted evidence. The public release uses the [launch checks below](#public-launch-security-review).
 
 ## Verification harness
 
@@ -26,7 +27,8 @@ Set up the baseline checks at bootstrap. Verify features against observable acce
 ## Environment configuration
 
 - Use the same source and build pipeline locally, in QA, and in production. Supply environment-specific IDs, endpoints, and bindings through `cloudflare.config.ts` and deployment environment variables. Use separate resources and credentials per environment. Validate required values at the server boundary and keep the feature unavailable when its configuration is missing or invalid. [Twelve-Factor Config](https://www.12factor.net/config) · [Dev/prod parity](https://www.12factor.net/dev-prod-parity)
-- Use Cloudflare Worker secrets for hosted runtime credentials. Install each value on the exact Worker for its environment and read it from `cloudflare:workers` in server-only modules. QA already uses this for `SANITY_PREVIEW_TOKEN`. Expose only intentionally public values to the browser, such as the Turnstile site key. [Cloudflare Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+- Read server configuration and runtime bindings through [`src/config/runtime.server.ts`](../src/config/runtime.server.ts). That module owns the Workers import and maps binding names to what features need. Features validate the settings and keep provider behavior in their own modules. D1 queries and R2 storage still use their native APIs. A host change needs replacements for those services and the Worker entry point. [Workers bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/)
+- Use Cloudflare Worker secrets for hosted runtime credentials. Install each value on the exact Worker for its environment. Expose only intentionally public values to the browser, such as the Turnstile site key. [Cloudflare Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
 - Keep source credentials in 1Password. If local development needs a real sandbox credential, use the ignored `.dev.vars` file. Commit only empty examples and public test fixtures. Use separate test credentials for QA and live credentials for production.
 - Keep GitHub Actions secrets for CI jobs that actually require credentials. PR verification runs with read-only repository access and no deployment credentials. Use a narrowly scoped deployment identity if deployment moves to CI. Secret scanning and push protection are enabled for the public repository. [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) · [Push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection)
 

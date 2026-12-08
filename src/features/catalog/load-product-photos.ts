@@ -2,8 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import { canManageCatalog, catalogDatabase } from "./catalog-environment.server";
-import { productMediaBucket, readDraftProducts, readProductPhotos } from "./product-photos.server";
+import { catalogDatabase, productMediaBucket } from "../../config/runtime.server";
+import { canManageCatalog } from "./catalog-environment.server";
+import { readDraftProducts, readProductPhotos } from "./product-photos.server";
 
 export const loadProductPhotos = createServerFn({ method: "GET" })
   .validator(z.object({ product: z.string().max(128).optional() }))

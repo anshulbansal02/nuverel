@@ -1,6 +1,6 @@
-import { env } from "cloudflare:workers";
 import { z } from "zod";
 
+import { runtimeConfig } from "../../config/runtime.server";
 import type { PaymentProvider, PaymentSession } from "./payment-provider.server";
 
 const orderId = z.string().regex(/^order_[a-zA-Z0-9]+$/);
@@ -26,8 +26,7 @@ function mapOrder(value: unknown): PaymentSession {
 }
 
 export function razorpayTestProvider(): PaymentProvider | null {
-  const key: unknown = Reflect.get(env, "RAZORPAY_TEST_KEY_ID");
-  const secret: unknown = Reflect.get(env, "RAZORPAY_TEST_KEY_SECRET");
+  const { key, secret } = runtimeConfig.razorpayTest;
   if (
     typeof key !== "string" ||
     !key.startsWith("rzp_test_") ||

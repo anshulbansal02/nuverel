@@ -21,6 +21,12 @@
         "eslint/no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "cloudflare:workers",
+                "message": "Read runtime bindings through src/config/runtime.server.ts."
+              }
+            ],
             "patterns": [
               {
                 "group": ["@ui-sdk/*", "@ui-sdk/*/**"],

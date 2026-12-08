@@ -1,6 +1,4 @@
-import { env } from "cloudflare:workers";
-
-import { catalogDatabase } from "../catalog/catalog-environment.server";
+import { catalogDatabase, clientIp, runtimeConfig } from "../../config/runtime.server";
 import { deliveryPinPattern, type DeliveryQuote } from "./delivery-quote";
 
 export async function findDeliveryQuote(db: D1Database, pin: string): Promise<DeliveryQuote> {
@@ -25,12 +23,12 @@ function respond(quote: DeliveryQuote, status = 200) {
 }
 
 export async function serveDeliveryQuote(request: Request) {
-  const limiter = Reflect.get(env, "DELIVERY_RATE_LIMIT") as RateLimit | undefined;
+  const limiter = runtimeConfig.deliveryLimiter;
   const db = catalogDatabase();
   if (!limiter || !db) return respond({ status: "unavailable" }, 503);
 
   try {
-    const key = request.headers.get("CF-Connecting-IP") || "unknown";
+    const key = clientIp(request) || "unknown";
     const { success } = await limiter.limit({ key });
     if (!success) return respond({ status: "rateLimited" }, 429);
 

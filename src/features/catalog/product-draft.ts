@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
 
-import { canManageCatalog, catalogDatabase } from "./catalog-environment.server";
+import { catalogDatabase } from "../../config/runtime.server";
+import { canManageCatalog } from "./catalog-environment.server";
 import { validateProductDraft, type ProductDraftInput } from "./product-draft-schema";
 import { insertProductDraft, readDraftCategories } from "./product-draft.server";
 
