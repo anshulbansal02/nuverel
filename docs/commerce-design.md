@@ -103,3 +103,14 @@ Use `payments` for the launch. Shopify’s order transactions represent distinct
 - Verify a race for the last unit, a multi-item checkout with one unavailable line, duplicate submissions and callbacks, and reservation expiry. Exercise these with isolated QA data and sandbox payment responses.
 
 Before implementing checkout, agree on reservation length, late payment handling, restocking after cancellation or return, COD eligibility, and fulfillment statuses. Keep shopper contact details out of public responses and application logs. Use the same migrations across local, QA, and production with separate databases. [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/)
+
+### First COD checkout in private QA
+
+- Use guest checkout with a name, phone number, and delivery address. Show the item subtotal, shipping fee, and total due at delivery before the shopper selects **Place order**. Use the existing bag and PIN code coverage.
+- On submit, validate and limit the request, check the PIN code and COD eligibility again, and read prices and stock from D1. If a price or fee changed, show the updated total for review and preserve the address. If an item sold out, identify the affected item and keep the rest of the bag intact.
+- Create the order, record its items and fee, and deduct stock in one database operation. A retry with the same submission key returns the original order reference. A changed checkout requires a fresh submission. Show confirmation only after the write succeeds and keep confirmation details scoped to that checkout.
+- Verify one accepted COD order, one prepaid-only PIN, a price or shipping fee change, a retry after a lost response, and two checkouts competing for the last unit. Confirm that a failed checkout leaves no order or partial stock change.
+
+Confirm COD immediately after the order commits. A D1 batch saves the order and its items. Database triggers check the accepted shipping fee and allocate each item at its accepted price. The order is unpaid. Staff dispatch and payment collection follow later.
+
+Order notifications are a separate feature. Compare email, SMS, and WhatsApp using launch volumes and actual provider costs. Send notifications after the order commits and give failed deliveries their own retry path.

@@ -61,6 +61,7 @@ const BagContext = createContext<{
   ready: boolean;
   changeQuantity: (id: string, change: number) => boolean;
   remove: (id: string) => void;
+  removePurchased: (items: { id: string; quantity: number }[]) => void;
 } | null>(null);
 
 export function BagProvider({ catalog, children }: { catalog: Catalog; children: ReactNode }) {
@@ -102,9 +103,26 @@ export function BagProvider({ catalog, children }: { catalog: Catalog; children:
     storage.write(current);
   }
 
+  function removePurchased(items: { id: string; quantity: number }[]) {
+    const current = decodeBag(storage.read());
+    for (const { id, quantity } of items) {
+      const remaining = (current[id] ?? 0) - quantity;
+      if (remaining > 0) current[id] = remaining;
+      else delete current[id];
+    }
+    storage.write(current);
+  }
+
   return (
     <BagContext.Provider
-      value={{ quantities, lines, ready: snapshot !== null, changeQuantity, remove }}
+      value={{
+        quantities,
+        lines,
+        ready: snapshot !== null,
+        changeQuantity,
+        remove,
+        removePurchased,
+      }}
     >
       {children}
     </BagContext.Provider>
