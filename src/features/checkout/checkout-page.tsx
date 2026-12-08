@@ -15,14 +15,14 @@ import { deliveryPinPattern } from "../delivery/delivery-quote";
 import {
   checkoutPath,
   checkoutPhonePattern,
+  checkoutResume,
   checkoutVerificationAction,
-  paymentResume,
   type CheckoutAddress,
+  type CheckoutItem,
   type CheckoutMethod,
   type CheckoutRequest,
   type CheckoutResult,
   type CheckoutReview,
-  type PaymentResume,
 } from "./checkout";
 
 const messages = defineMessages({
@@ -36,6 +36,14 @@ const messages = defineMessages({
     id: "checkout.retryNeeded",
     defaultMessage: "We couldn’t confirm your order. Try again to check its status.",
   },
+  recover: {
+    id: "checkout.recover",
+    defaultMessage: "Check whether your order went through before placing another.",
+  },
+  orderNotFound: {
+    id: "checkout.orderNotFound",
+    defaultMessage: "We haven’t found your order yet. You can continue checkout here.",
+  },
   deliveryUnavailable: {
     id: "checkout.deliveryUnavailable",
     defaultMessage: "Cash on delivery isn’t available for this PIN code.",
@@ -46,7 +54,7 @@ const messages = defineMessages({
   },
   keyConflict: {
     id: "checkout.keyConflict",
-    defaultMessage: "This checkout has changed. Review your order again.",
+    defaultMessage: "An order may already exist. Check its status to continue.",
   },
   rateLimited: { id: "checkout.rateLimited", defaultMessage: "Wait a minute and try again." },
   changed: {
@@ -82,7 +90,6 @@ const messages = defineMessages({
     defaultMessage: "Razorpay securely handles your payment details.",
   },
   continueToPayment: { id: "checkout.continueToPayment", defaultMessage: "Continue to payment" },
-  checkPayment: { id: "checkout.checkPayment", defaultMessage: "Check payment status" },
   paymentPending: {
     id: "checkout.paymentPending",
     defaultMessage: "Your payment is pending. Check its status before trying again.",
@@ -146,7 +153,6 @@ const lineText = defineMessage<{
   defaultMessage: "{name} · {colour} · {size} · Qty {quantity} · {price}",
 });
 
-type Submission = Extract<CheckoutRequest, { action: "place" }>;
 type ReadyPayment = Extract<CheckoutResult, { status: "paymentReady" }>;
 const openRazorpayCheckout = createClientOnlyFn(async (session: ReadyPayment) => {
   const checkout = await import("./razorpay-checkout.client");
@@ -168,21 +174,21 @@ function subscribeStoredAttempt(listener: () => void) {
   return () => window.removeEventListener(resumeChanged, listener);
 }
 
-function decodeStoredAttempt(snapshot: string | null) {
+function decodeStoredKey(snapshot: string | null) {
   try {
-    const result = paymentResume.safeParse(JSON.parse(snapshot ?? "null"));
-    return result.success ? result.data : undefined;
+    const result = checkoutResume.safeParse(JSON.parse(snapshot ?? "null"));
+    return result.success ? result.data.key : undefined;
   } catch {
     return undefined;
   }
 }
 
-function storePaymentAttempt(attempt?: PaymentResume) {
+function storeCheckoutKey(key?: string) {
   try {
-    if (attempt) sessionStorage.setItem(resumeStorageKey, JSON.stringify(attempt));
+    if (key) sessionStorage.setItem(resumeStorageKey, JSON.stringify({ key }));
     else sessionStorage.removeItem(resumeStorageKey);
   } catch {
-    // Payment can still be checked in the current checkout.
+    // Recovery is limited to this page if session storage is blocked.
   }
   window.dispatchEvent(new Event(resumeChanged));
 }
@@ -192,6 +198,7 @@ async function sendCheckout(request: CheckoutRequest): Promise<CheckoutResult> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(request),
+    signal: AbortSignal.timeout(15_000),
   });
   return response.json();
 }
@@ -211,16 +218,17 @@ export function CheckoutPage({
   const router = useRouter();
   const bag = useBag();
   const [review, setReview] = useState<CheckoutReview>();
-  const [locked, setLocked] = useState<Submission>();
+  const [locked, setLocked] = useState(false);
   const [placed, setPlaced] = useState<Extract<CheckoutResult, { status: "placed" }>>();
   const [feedback, setFeedback] = useState("");
   const [pending, setPending] = useState(false);
   const [verificationToken, setVerificationToken] = useState<string>();
   const [method, setMethod] = useState<CheckoutMethod>("cod");
-  const [activeAttempt, setActiveAttempt] = useState<PaymentResume>();
+  const [activeKey, setActiveKey] = useState<string>();
+  const [retryKey, setRetryKey] = useState<string>();
   const storedAttempt = useSyncExternalStore(subscribeStoredAttempt, readStoredAttempt, () => null);
-  const paymentAttempt =
-    activeAttempt ?? (prepaidAvailable ? decodeStoredAttempt(storedAttempt) : undefined);
+  const attemptKey = activeKey ?? decodeStoredKey(storedAttempt);
+  const recovering = attemptKey && !locked && retryKey !== attemptKey;
   const [paymentSession, setPaymentSession] = useState<ReadyPayment>();
   const [paymentFinished, setPaymentFinished] = useState(false);
   const msg = (key: keyof typeof messages) => intl.formatMessage(messages[key]);
@@ -234,50 +242,63 @@ export function CheckoutPage({
 
   function finishOrder(
     result: Extract<CheckoutResult, { status: "placed" }>,
-    items: PaymentResume["items"],
+    items: CheckoutItem[],
   ) {
-    if (result.method === "prepaid") storePaymentAttempt();
-    setPlaced(result);
     bag.removePurchased(items);
+    storeCheckoutKey();
+    setPlaced(result);
     void router.invalidate();
   }
 
-  async function checkPayment(open = false) {
-    if (!paymentAttempt || pending) return;
+  async function checkOrder(open = false) {
+    if (!attemptKey || pending) return;
     setPending(true);
-    setFeedback("");
+    setFeedback(msg("reviewing"));
     try {
       const proof = open && paymentSession ? await openRazorpayCheckout(paymentSession) : null;
       if (proof) setPaymentSession(undefined);
       const result = await sendCheckout({
-        action: "paymentStatus",
-        key: paymentAttempt.key,
+        action: "orderStatus",
+        key: attemptKey,
         proof: proof ?? undefined,
       });
       if (result.status === "placed") {
-        finishOrder(result, paymentAttempt.items);
-      } else if (result.status === "paymentReady") {
-        setPaymentSession(result);
-      } else if (
-        result.status === "paymentExpired" ||
-        (!proof && result.status === "invalid") ||
-        result.status === "paymentReview"
-      ) {
+        finishOrder(result, result.items ?? []);
+      } else if (result.status === "orderNotFound") {
         setPaymentSession(undefined);
-        setActiveAttempt(paymentAttempt);
+        setRetryKey(attemptKey);
+        setLocked(false);
+        setFeedback(msg(result.status));
+      } else if (result.status === "paymentReady") {
+        setLocked(false);
+        setPaymentSession(result);
+        setFeedback("");
+      } else if (result.status === "paymentExpired" || result.status === "paymentReview") {
+        setPaymentSession(undefined);
+        setActiveKey(attemptKey);
+        setLocked(false);
         setPaymentFinished(true);
-        if (result.status !== "paymentReview") storePaymentAttempt();
+        if (result.status === "paymentExpired") storeCheckoutKey();
         setFeedback(
           result.status === "paymentReview"
             ? intl.formatMessage(paymentReviewText, { reference: result.reference })
             : msg("paymentExpired"),
         );
       } else {
-        if (result.status === "paymentPending") setPaymentSession(undefined);
-        setFeedback(msg(result.status === "paymentPending" ? result.status : "paymentUnavailable"));
+        if (result.status === "paymentPending") {
+          setLocked(false);
+          setPaymentSession(undefined);
+        }
+        setFeedback(
+          msg(
+            result.status === "paymentPending" || result.status === "rateLimited"
+              ? result.status
+              : "retryNeeded",
+          ),
+        );
       }
     } catch {
-      setFeedback(msg("paymentUnavailable"));
+      setFeedback(msg(open ? "paymentUnavailable" : "retryNeeded"));
     } finally {
       setPending(false);
     }
@@ -286,6 +307,10 @@ export function CheckoutPage({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
+    if (locked) {
+      await checkOrder();
+      return;
+    }
     const data = new FormData(event.currentTarget);
     const read = (field: keyof CheckoutAddress) => String(data.get(field) ?? "");
     const address = {
@@ -298,18 +323,17 @@ export function CheckoutPage({
     };
     const items = bag.lines.map(({ size, quantity }) => ({ id: size.id, quantity }));
     const request: Extract<CheckoutRequest, { action: "place" | "review" }> =
-      locked ??
-      (review && verificationToken
+      review && verificationToken
         ? {
             action: "place",
             items,
             method,
             address,
             quote: review.quote,
-            key: crypto.randomUUID(),
+            key: retryKey ?? crypto.randomUUID(),
             verificationToken,
           }
-        : { action: "review", items, pin: address.pin, method });
+        : { action: "review", items, pin: address.pin, method };
     if (review && request.action === "review") {
       setFeedback(msg("challengeRequired"));
       return;
@@ -317,7 +341,10 @@ export function CheckoutPage({
     const placing = request.action === "place";
     if (placing) {
       setVerificationToken(undefined);
-      setLocked(request);
+      setLocked(true);
+      setActiveKey(request.key);
+      setRetryKey(undefined);
+      storeCheckoutKey(request.key);
     }
     setPending(true);
     setFeedback(msg(placing ? "placing" : "reviewing"));
@@ -328,31 +355,27 @@ export function CheckoutPage({
         finishOrder(result, request.items);
         return;
       }
-      if (result.status === "paymentReview") {
-        if (request.action !== "place") {
-          setFeedback(msg("paymentUnavailable"));
-          return;
-        }
-        const attempt = { key: request.key, items: request.items };
-        storePaymentAttempt(attempt);
-        setActiveAttempt(attempt);
+      if (result.status === "paymentReview" || result.status === "paymentExpired") {
+        if (result.status === "paymentExpired") storeCheckoutKey();
+        setLocked(false);
         setPaymentFinished(true);
-        setFeedback(intl.formatMessage(paymentReviewText, { reference: result.reference }));
+        setFeedback(
+          result.status === "paymentReview"
+            ? intl.formatMessage(paymentReviewText, { reference: result.reference })
+            : msg(result.status),
+        );
         return;
       }
-      if (request.action === "place" && request.method === "prepaid") {
-        if (result.status === "paymentReady" || result.status === "paymentPending") {
-          const attempt = { key: request.key, items: request.items };
-          storePaymentAttempt(attempt);
-          setActiveAttempt(attempt);
-          if (result.status === "paymentReady") setPaymentSession(result);
-          setFeedback(result.status === "paymentPending" ? msg("paymentPending") : "");
-          return;
-        }
-        if (result.status !== "unavailable" && result.status !== "rateLimited")
-          storePaymentAttempt();
+      if (result.status === "paymentReady" || result.status === "paymentPending") {
+        setLocked(false);
+        if (result.status === "paymentReady") setPaymentSession(result);
+        setFeedback(result.status === "paymentPending" ? msg(result.status) : "");
+        return;
       }
-      if (result.status !== "unavailable" && result.status !== "rateLimited") setLocked(undefined);
+      if (placing && result.status !== "unavailable" && result.status !== "rateLimited") {
+        setLocked(false);
+        if (result.status !== "keyConflict") setRetryKey(request.key);
+      }
       if (result.status === "reviewed") {
         setReview(result);
         setFeedback(placing ? msg("changed") : "");
@@ -374,15 +397,13 @@ export function CheckoutPage({
         )
           setReview(undefined);
         setFeedback(
-          result.status === "paymentReady"
-            ? msg("paymentUnavailable")
-            : msg(
-                placing && result.status === "unavailable"
-                  ? "retryNeeded"
-                  : method === "prepaid" && result.status === "deliveryUnavailable"
-                    ? "prepaidDeliveryUnavailable"
-                    : result.status,
-              ),
+          msg(
+            placing && result.status === "unavailable"
+              ? "retryNeeded"
+              : method === "prepaid" && result.status === "deliveryUnavailable"
+                ? "prepaidDeliveryUnavailable"
+                : result.status,
+          ),
         );
       }
     } catch {
@@ -412,7 +433,7 @@ export function CheckoutPage({
         ) : (
           <>
             <Link to="/bag">{msg("back")}</Link>
-            {paymentAttempt ? (
+            {recovering ? (
               <Stack>
                 {paymentSession ? (
                   <Stack>
@@ -425,20 +446,22 @@ export function CheckoutPage({
                 {!paymentFinished ? (
                   <Inline>
                     {paymentSession ? (
-                      <Button disabled={pending} onClick={() => checkPayment(true)}>
+                      <Button disabled={pending} onClick={() => checkOrder(true)}>
                         {msg("openPayment")}
                       </Button>
                     ) : null}
                     <Button
                       variant={paymentSession ? "outline" : "primary"}
                       disabled={pending}
-                      onClick={() => checkPayment()}
+                      onClick={() => checkOrder()}
                     >
-                      {msg("checkPayment")}
+                      {msg("retry")}
                     </Button>
                   </Inline>
                 ) : null}
-                <output>{feedback}</output>
+                <output>
+                  {feedback || (!paymentSession && !paymentFinished ? msg("recover") : "")}
+                </output>
               </Stack>
             ) : siteKey && (bag.lines.length > 0 || locked) ? (
               <Form onSubmit={submit}>

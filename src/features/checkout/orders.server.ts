@@ -79,16 +79,41 @@ async function prepareOrder(
   return { status: "ready", review, available } as const;
 }
 
+async function readOrderStatus(
+  db: D1Database,
+  request: Extract<CheckoutRequest, { action: "orderStatus" | "paymentStatus" }>,
+  provider: PaymentProvider | null,
+): Promise<CheckoutResult> {
+  const order = await db
+    .prepare(
+      `SELECT id, reference, payment_method AS method, subtotal_paise + shipping_paise AS due
+       FROM orders WHERE submission_key = ?`,
+    )
+    .bind(request.key)
+    .first<{ id: string; reference: string; method: CheckoutMethod; due: number }>();
+  if (!order) return { status: request.action === "paymentStatus" ? "invalid" : "orderNotFound" };
+  const result =
+    order.method === "cod"
+      ? ({ status: "placed", reference: order.reference, due: order.due, method: "cod" } as const)
+      : provider
+        ? await readPrepaidOrder(db, provider, request.key, request.proof)
+        : ({ status: "unavailable" } as const);
+  if (result.status !== "placed") return result;
+  const { results: items } = await db
+    .prepare("SELECT variant_id AS id, quantity FROM order_items WHERE order_id = ?")
+    .bind(order.id)
+    .all<CheckoutItem>();
+  return { ...result, items };
+}
+
 export async function runCheckout(
   db: D1Database,
   request: CheckoutRequest,
-  verifyNewOrder: (token: string, submissionKey: string) => Promise<OrderVerification>,
+  verifyNewOrder: (token: string) => Promise<OrderVerification>,
   provider: PaymentProvider | null,
 ): Promise<CheckoutResult> {
-  if (request.action === "paymentStatus") {
-    return provider
-      ? readPrepaidOrder(db, provider, request.key, request.proof)
-      : { status: "unavailable" };
+  if (request.action !== "place" && request.action !== "review") {
+    return readOrderStatus(db, request, provider);
   }
 
   const prepaid = request.method === "prepaid";
@@ -126,7 +151,7 @@ export async function runCheckout(
   const order = await prepareOrder(db, address.pin, items, request.method);
   if (order.status !== "ready") return (await findSubmission()) ?? order;
   if (order.review.quote !== quote) return (await findSubmission()) ?? order.review;
-  const verification = await verifyNewOrder(request.verificationToken, key);
+  const verification = await verifyNewOrder(request.verificationToken);
   if (verification !== "verified") return (await findSubmission()) ?? { status: verification };
 
   const id = crypto.randomUUID();

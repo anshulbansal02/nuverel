@@ -32,7 +32,7 @@ export const checkoutRequest = z.discriminatedUnion("action", [
     }),
   }),
   z.object({
-    action: z.literal("paymentStatus"),
+    action: z.literal(["orderStatus", "paymentStatus"]),
     key: z.uuid(),
     proof: z
       .object({
@@ -55,8 +55,7 @@ export type CheckoutSubmission = Extract<CheckoutRequest, { action: "place" }>;
 export type CheckoutItem = CheckoutSubmission["items"][number];
 export type CheckoutAddress = CheckoutSubmission["address"];
 export type CheckoutMethod = CheckoutSubmission["method"];
-export const paymentResume = z.object({ key: z.uuid(), items });
-export type PaymentResume = z.infer<typeof paymentResume>;
+export const checkoutResume = z.object({ key: z.uuid() });
 
 export type CheckoutReview = {
   status: "reviewed";
@@ -75,7 +74,13 @@ export type CheckoutReview = {
 
 export type CheckoutResult =
   | CheckoutReview
-  | { status: "placed"; reference: string; due: number; method?: CheckoutMethod }
+  | {
+      status: "placed";
+      reference: string;
+      due: number;
+      method?: CheckoutMethod;
+      items?: CheckoutItem[];
+    }
   | {
       status: "paymentReady";
       publicKey: string;
@@ -94,5 +99,6 @@ export type CheckoutResult =
         | "keyConflict"
         | "challengeRequired"
         | "paymentPending"
+        | "orderNotFound"
         | "paymentExpired";
     };

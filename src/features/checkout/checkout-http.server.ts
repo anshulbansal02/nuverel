@@ -42,7 +42,7 @@ export async function serveCheckout(request: Request) {
     const result = await runCheckout(
       db,
       input.data,
-      (token, key) => verifyOrder(verification, request, token, key),
+      (token) => verifyOrder(verification, request, token),
       razorpayTestProvider(),
     );
     return reply(result, result.status === "challengeRequired" ? 403 : 200);
