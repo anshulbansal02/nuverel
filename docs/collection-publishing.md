@@ -7,7 +7,7 @@ Review the draft on the private QA storefront. **Publish** in Studio makes the n
 ## Environments
 
 - Use `SANITY_PROJECT_ID` and `SANITY_DATASET` as server-side Worker bindings. The project linked to the Studio and the dataset are recorded in [studio/project.ts](../studio/project.ts).
-- Production reads Sanity’s live API using the published perspective. It uses the seeded catalog navigation if the CMS is unavailable.
+- Production reads Sanity’s live API using the published perspective. If Sanity is unavailable, the shop shows a collections unavailable message. Direct product links remain usable when catalog storage is available.
 - The hosted QA storefront requires staff sign-in. The `SANITY_PREVIEW_TOKEN` Worker secret is a read-only Sanity token for the draft view of the same document. Keep the Worker Access policy enabled when deploying QA. Other QA test data stays separate. [Cloudflare Worker Access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) · [Sanity perspectives](https://www.sanity.io/docs/content-lake/perspectives)
 - Local development uses fixtures by default. Run `pnpm dev --mode cms-published` to verify published navigation. For local drafts, copy [.dev.vars.example](../.dev.vars.example) to `.dev.vars.cms-preview`, supply the read-only token, and run `pnpm dev --mode cms-preview`. Set `SANITY_DATASET=qa` on either command to use the isolated test dataset.
 

@@ -10,8 +10,9 @@ import { Page, PageTitle, Stack } from "../lib/ui/page";
 export const Route = createFileRoute("/shop/$section")({
   validateSearch: (search): { category?: string } =>
     typeof search.category === "string" ? { category: search.category } : {},
-  loader: async ({ params, context, parentMatchPromise }) => {
-    const catalog = (await parentMatchPromise).loaderData ?? context.catalog;
+  loader: async ({ params, parentMatchPromise }) => {
+    const catalog = (await parentMatchPromise).loaderData;
+    if (!catalog) throw notFound();
     const section = catalog.sections.find(({ slug }) => slug === params.section);
     if (!section) throw notFound();
     return { section, products: getSectionProducts(catalog, section) };

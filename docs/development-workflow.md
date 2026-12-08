@@ -19,7 +19,7 @@ Set up the baseline checks at bootstrap. Verify features against observable acce
 
 ## Commerce data
 
-- For each feature, record which source owns its data and where business rules are enforced. Inject fixtures at the app entry through the same domain types the feature consumes. The router supplies the catalog to routes and the bag. [Agent workflow bookmark](https://x.com/mikeldking/status/2076724129185866076)
+- For each feature, record which source owns its data and where business rules are enforced. Select fixtures only in local server loaders. Pass the same domain types to routes and components in every environment. The router supplies the catalog to routes and the bag. [Agent workflow bookmark](https://x.com/mikeldking/status/2076724129185866076)
 - When connecting real catalog, bag, or checkout data, let the shopper select a variant and quantity. Calculate trusted prices and enforce stock limits on the server using the variant's record. Cover sold-out stock and stock that changes between selection and purchase when those flows exist. [Data integrity bookmark](https://x.com/straceX/status/2098821728243773741)
 - Allocate real stock atomically so two shoppers cannot buy the same last unit. Read confirmed orders and purchase availability from authoritative state. Keep transactions short, acquire multiple locks in a consistent order, and call external providers outside the transaction.
 - Make order submissions and payment callbacks idempotent. Bound waits and safe retries. Define how pending payments resolve and when unused reservations expire. Verify concurrent last-unit purchases and duplicate payment events with known inputs when real checkout is introduced.

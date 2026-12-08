@@ -43,7 +43,12 @@
         "eslint/no-restricted-imports": [
           "error",
           {
+            "paths": ["@ui-sdk/react", "@ui-sdk/core"],
             "patterns": [
+              {
+                "group": ["@ui-sdk/core/internal", "@ui-sdk/core/internal/**"],
+                "message": "Use a documented UI SDK entry point."
+              },
               {
                 "group": ["**/features/**", "**/routes/**", "**/src/ui/**", "../../ui/**"],
                 "message": "Generic UI must stay independent of storefront routes, features, and shared UI."

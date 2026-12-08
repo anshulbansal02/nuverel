@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { defineMessage, defineMessages, FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "../../lib/ui/button";
 import { ChoiceGroup } from "../../lib/ui/choice-group";
@@ -10,6 +10,21 @@ import { useBag } from "../bag/bag-state";
 import type { Product } from "./catalog";
 import { catalogMessages } from "./messages";
 import { rupees } from "./price";
+
+const messages = defineMessages({
+  photos: { id: "product.photos", defaultMessage: "Product photos" },
+  choosePhoto: { id: "product.choosePhoto", defaultMessage: "Choose a photo" },
+  size: { id: "product.size", defaultMessage: "Select size" },
+  soldOut: { id: "product.soldOut", defaultMessage: "sold out" },
+  add: { id: "product.add", defaultMessage: "Add to bag" },
+  added: { id: "product.added", defaultMessage: "Added to bag" },
+  stockLimit: { id: "product.stockLimit", defaultMessage: "Stock limit reached" },
+});
+
+const inBag = defineMessage<{ count: number }>({
+  id: "product.inBag",
+  defaultMessage: "{count, number} in bag",
+});
 
 export function ProductDetails({
   product,
@@ -33,7 +48,8 @@ export function ProductDetails({
       <MediaLayout
         media={
           <ImageGallery
-            label="Product photos"
+            label={intl.formatMessage(messages.photos)}
+            indicatorLabel={intl.formatMessage(messages.choosePhoto)}
             photos={product.photos}
             width={640}
             height={960}
@@ -77,9 +93,9 @@ export function ProductDetails({
           />
         ) : null}
         <ChoiceGroup
-          label="Select size"
+          label={intl.formatMessage(messages.size)}
           options={colour.sizes.map(({ label, stock }) => ({ label, disabled: stock === 0 }))}
-          disabledLabel="sold out"
+          disabledLabel={intl.formatMessage(messages.soldOut)}
           value={size}
           onValueChange={(value) => {
             setSize(value);
@@ -97,14 +113,22 @@ export function ProductDetails({
               }
             }}
           >
-            Add to bag
+            <FormattedMessage {...messages.add} />
           </Button>
           {selected && ready && (
             <Text variant="detail">
-              {quantity} in bag{atLimit ? " · Stock limit reached" : ""}
+              {intl.formatMessage(inBag, { count: quantity })}
+              {atLimit && (
+                <>
+                  {" "}
+                  · <FormattedMessage {...messages.stockLimit} />
+                </>
+              )}
             </Text>
           )}
-          <output>{confirmedQuantity === quantity ? "Added to bag" : ""}</output>
+          <output>
+            {confirmedQuantity === quantity && <FormattedMessage {...messages.added} />}
+          </output>
         </Inline>
       </MediaLayout>
     </Page>

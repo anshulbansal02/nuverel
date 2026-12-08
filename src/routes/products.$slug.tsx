@@ -8,8 +8,9 @@ import { Link } from "../lib/ui/link";
 import { Page, PageTitle, Stack } from "../lib/ui/page";
 
 export const Route = createFileRoute("/products/$slug")({
-  loader: async ({ params, context, parentMatchPromise }) => {
-    const catalog = (await parentMatchPromise).loaderData ?? context.catalog;
+  loader: async ({ params, parentMatchPromise }) => {
+    const catalog = (await parentMatchPromise).loaderData;
+    if (!catalog) throw notFound();
     const product = catalog.products.find(({ slug }) => slug === params.slug);
     if (!product) throw notFound();
     return { product, category: getProductCategory(catalog, product) };

@@ -1,17 +1,16 @@
-import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { IntlProvider } from "react-intl";
 
-import type { Catalog } from "../features/catalog/catalog";
 import { loadCollections } from "../features/catalog/collection-content";
 import { loadPublishedCatalog } from "../features/catalog/product-publishing";
 import { storefrontLocale } from "../lib/i18n";
 import appCss from "../styles.css?url";
 import { StoreShell } from "../ui/store-shell";
 
-export const Route = createRootRouteWithContext<{ catalog: Catalog }>()({
-  loader: async ({ context }) => {
+export const Route = createRootRoute({
+  loader: async () => {
     const [sections, products] = await Promise.all([loadCollections(), loadPublishedCatalog()]);
-    return { sections: sections ?? [], products: products ?? context.catalog.products };
+    return { sections: sections ?? [], products };
   },
   headers: () => ({ "Cache-Control": "no-store" }),
   head: () => ({

@@ -20,12 +20,14 @@ export type GalleryPhoto = {
 
 export function ImageGallery({
   label,
+  indicatorLabel,
   photos,
   sizes,
   width,
   height,
 }: {
   label: string;
+  indicatorLabel: string;
   photos: [GalleryPhoto, ...GalleryPhoto[]];
   sizes: string;
   width: number;
@@ -79,14 +81,14 @@ export function ImageGallery({
           </p>
         </div>
         <CarouselIndicatorGroup
-          aria-label="Choose a photo"
+          aria-label={indicatorLabel}
           className="grid grid-cols-4 gap-2 @lg:order-first @lg:w-18 @lg:shrink-0 @lg:grid-cols-1 @lg:content-start"
         >
           {photos.map((photo, index) => (
             <CarouselIndicator
               key={photo.src}
               page={index + 1}
-              aria-label={`Show ${photo.label.toLowerCase()} photo`}
+              aria-label={photo.label}
               className="w-full rounded-sm border border-line p-0.5 hover:border-disabled focus-visible:outline-2 focus-visible:outline-offset-2 data-selected:border-selected"
             >
               <img
