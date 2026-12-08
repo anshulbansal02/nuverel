@@ -6,6 +6,7 @@ import type {
   CheckoutReview,
 } from "./checkout";
 import { findDeliveryQuote } from "../delivery/delivery-quote.server";
+import { shippingChargePaise } from "../delivery/delivery-quote";
 import {
   calculateDiscount,
   couponTermsQuery,
@@ -51,9 +52,9 @@ async function prepareOrder(
       .all<CatalogItem>(),
     code ? readCoupon(db, code, phone) : null,
   ]);
-  if (delivery.status !== "available" || (method === "cod" && !delivery.allowsCod)) {
-    return { status: "deliveryUnavailable" } as const;
-  }
+  if (delivery.status === "unavailable") return { status: "unavailable" } as const;
+  if (delivery.status !== "available") return { status: "deliveryUnavailable" } as const;
+  if (method === "cod" && !delivery.allowsCod) return { status: "codUnavailable" } as const;
 
   const catalog = new Map(results.map((item) => [item.id, item]));
   const available: OrderItem[] = [];
@@ -69,13 +70,14 @@ async function prepareOrder(
   }
   if (unavailable.length) return { status: "itemsUnavailable", items: unavailable } as const;
 
-  const shipping = delivery.feePaise;
   const subtotal = available.reduce((sum, { price, quantity }) => sum + price * quantity, 0);
   const savings = coupon ? calculateDiscount(coupon, available) : null;
-  const total = subtotal + shipping - (savings?.discount ?? 0);
-  if (code && (!savings || total < minimumAmountPaise)) {
-    return { status: "couponUnavailable" } as const;
-  }
+  const merchandise = subtotal - (savings?.discount ?? 0);
+  const shipping = shippingChargePaise(delivery, merchandise);
+  const total = merchandise + shipping;
+  if (code && !savings) return { status: "couponUnavailable" } as const;
+  if (total < minimumAmountPaise)
+    return { status: code ? "couponUnavailable" : "paymentMinimum" } as const;
   const promotion = coupon && savings ? { terms: coupon, ...savings } : undefined;
   const quote = await hash([
     pin,

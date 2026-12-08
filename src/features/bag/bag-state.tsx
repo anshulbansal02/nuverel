@@ -58,6 +58,7 @@ function createBagStorage() {
 const BagContext = createContext<{
   quantities: Quantities;
   lines: BagLine[];
+  subtotalPaise: number;
   ready: boolean;
   changeQuantity: (id: string, change: number) => boolean;
   remove: (id: string) => void;
@@ -118,6 +119,10 @@ export function BagProvider({ catalog, children }: { catalog: Catalog; children:
       value={{
         quantities,
         lines,
+        subtotalPaise: lines.reduce(
+          (sum, { colour, quantity }) => sum + Math.round(colour.priceInRupees * 100) * quantity,
+          0,
+        ),
         ready: snapshot !== null,
         changeQuantity,
         remove,

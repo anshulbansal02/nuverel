@@ -1,19 +1,39 @@
 import { catalogDatabase, clientIp, runtimeConfig } from "../../config/runtime.server";
-import { deliveryPinPattern, type DeliveryQuote } from "./delivery-quote";
+import { deliveryPinPattern, type DeliveryQuote, type ShippingPolicy } from "./delivery-quote";
+
+const shippingFields =
+  "s.flat_fee_paise AS feePaise, s.free_shipping_minimum_paise AS freeShippingMinimumPaise";
+
+export function readShippingPolicy(db: D1Database) {
+  return db
+    .prepare(`SELECT ${shippingFields} FROM shipping_policies s WHERE s.id = 1`)
+    .first<ShippingPolicy>();
+}
 
 export async function findDeliveryQuote(db: D1Database, pin: string): Promise<DeliveryQuote> {
   if (!deliveryPinPattern.test(pin)) return { status: "invalid" };
 
   const zone = await db
     .prepare(
-      `SELECT z.fee_paise AS feePaise, z.allows_cod AS allowsCod
-       FROM delivery_pins p JOIN delivery_zones z ON z.id = p.zone_id WHERE p.pin = ?`,
+      `SELECT ${shippingFields}, z.allows_cod AS allowsCod
+       FROM delivery_pins p JOIN delivery_zones z ON z.id = p.zone_id
+       LEFT JOIN shipping_policies s ON s.id = 1 WHERE p.pin = ?`,
     )
     .bind(pin)
-    .first<{ feePaise: number; allowsCod: number }>();
-  return zone
-    ? { status: "available", feePaise: zone.feePaise, allowsCod: zone.allowsCod === 1 }
-    : { status: "unsupported" };
+    .first<{
+      feePaise: number | null;
+      freeShippingMinimumPaise: number | null;
+      allowsCod: number;
+    }>();
+  if (!zone) return { status: "unsupported" };
+  if (zone.feePaise === null || zone.freeShippingMinimumPaise === null)
+    return { status: "unavailable" };
+  return {
+    status: "available",
+    feePaise: zone.feePaise,
+    freeShippingMinimumPaise: zone.freeShippingMinimumPaise,
+    allowsCod: zone.allowsCod === 1,
+  };
 }
 
 function respond(quote: DeliveryQuote, status = 200) {
@@ -34,7 +54,10 @@ export async function serveDeliveryQuote(request: Request) {
 
     const pin = new URL(request.url).searchParams.get("pin") ?? "";
     const quote = await findDeliveryQuote(db, pin);
-    return respond(quote, quote.status === "invalid" ? 400 : 200);
+    return respond(
+      quote,
+      quote.status === "invalid" ? 400 : quote.status === "unavailable" ? 503 : 200,
+    );
   } catch {
     console.error("Delivery quote failed");
     return respond({ status: "unavailable" }, 503);

@@ -115,6 +115,8 @@ export type CheckoutResult =
         | "unavailable"
         | "rateLimited"
         | "deliveryUnavailable"
+        | "codUnavailable"
+        | "paymentMinimum"
         | "couponUnavailable"
         | "keyConflict"
         | "challengeRequired"
