@@ -1,3 +1,4 @@
+import { Turnstile } from "@marsidev/react-turnstile";
 import { useRouter } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { defineMessage, defineMessages, useIntl } from "react-intl";
@@ -12,6 +13,7 @@ import { deliveryPinPattern } from "../delivery/delivery-quote";
 import {
   checkoutPath,
   checkoutPhonePattern,
+  checkoutVerificationAction,
   type CheckoutAddress,
   type CheckoutRequest,
   type CheckoutResult,
@@ -45,6 +47,10 @@ const messages = defineMessages({
   changed: {
     id: "checkout.changed",
     defaultMessage: "Your order has changed. Review it before placing your order.",
+  },
+  challengeRequired: {
+    id: "checkout.challengeRequired",
+    defaultMessage: "Complete the security check and try placing your order again.",
   },
   empty: { id: "checkout.empty", defaultMessage: "Your bag is empty." },
   loading: { id: "checkout.loading", defaultMessage: "Loading your bag…" },
@@ -101,7 +107,7 @@ function focusConfirmation(output: HTMLOutputElement | null) {
   output?.focus();
 }
 
-export function CheckoutPage({ available }: { available: boolean }) {
+export function CheckoutPage({ siteKey }: { siteKey: string | null }) {
   const intl = useIntl();
   const router = useRouter();
   const bag = useBag();
@@ -110,6 +116,7 @@ export function CheckoutPage({ available }: { available: boolean }) {
   const [placed, setPlaced] = useState<Extract<CheckoutResult, { status: "placed" }>>();
   const [feedback, setFeedback] = useState("");
   const [pending, setPending] = useState(false);
+  const [verificationToken, setVerificationToken] = useState<string>();
   const msg = (key: keyof typeof messages) => intl.formatMessage(messages[key]);
   const money = (paise: number) =>
     intl.formatNumber(paise / 100, {
@@ -135,11 +142,25 @@ export function CheckoutPage({ available }: { available: boolean }) {
     const items = bag.lines.map(({ size, quantity }) => ({ id: size.id, quantity }));
     const request: CheckoutRequest =
       locked ??
-      (review
-        ? { action: "place", items, address, quote: review.quote, key: crypto.randomUUID() }
+      (review && verificationToken
+        ? {
+            action: "place",
+            items,
+            address,
+            quote: review.quote,
+            key: crypto.randomUUID(),
+            verificationToken,
+          }
         : { action: "review", items, pin: address.pin });
+    if (review && request.action === "review") {
+      setFeedback(msg("challengeRequired"));
+      return;
+    }
     const placing = request.action === "place";
-    if (placing) setLocked(request);
+    if (placing) {
+      setVerificationToken(undefined);
+      setLocked(request);
+    }
     setPending(true);
     setFeedback(msg(placing ? "placing" : "reviewing"));
 
@@ -171,7 +192,11 @@ export function CheckoutPage({ available }: { available: boolean }) {
           }),
         );
       } else {
-        if (result.status !== "unavailable" && result.status !== "rateLimited")
+        if (
+          result.status !== "unavailable" &&
+          result.status !== "rateLimited" &&
+          result.status !== "challengeRequired"
+        )
           setReview(undefined);
         setFeedback(
           msg(placing && result.status === "unavailable" ? "retryNeeded" : result.status),
@@ -200,7 +225,7 @@ export function CheckoutPage({ available }: { available: boolean }) {
         ) : (
           <>
             <Link to="/bag">{msg("back")}</Link>
-            {available && (bag.lines.length > 0 || locked) ? (
+            {siteKey && (bag.lines.length > 0 || locked) ? (
               <Form onSubmit={submit}>
                 <TextField
                   name="name"
@@ -284,6 +309,19 @@ export function CheckoutPage({ available }: { available: boolean }) {
                     </Text>
                   </Stack>
                 ) : null}
+                {review && !locked ? (
+                  <Turnstile
+                    siteKey={siteKey}
+                    options={{
+                      action: checkoutVerificationAction,
+                      appearance: "interaction-only",
+                      size: "compact",
+                    }}
+                    onSuccess={setVerificationToken}
+                    onExpire={() => setVerificationToken(undefined)}
+                    onError={() => setVerificationToken(undefined)}
+                  />
+                ) : null}
                 <output>{feedback}</output>
                 <Inline>
                   {review && !locked && !pending ? (
@@ -293,6 +331,7 @@ export function CheckoutPage({ available }: { available: boolean }) {
                       onClick={() => {
                         setReview(undefined);
                         setFeedback("");
+                        setVerificationToken(undefined);
                       }}
                     >
                       {msg("edit")}
@@ -304,7 +343,7 @@ export function CheckoutPage({ available }: { available: boolean }) {
                 </Inline>
               </Form>
             ) : (
-              <Text>{msg(!available ? "unavailable" : bag.ready ? "empty" : "loading")}</Text>
+              <Text>{msg(!siteKey ? "unavailable" : bag.ready ? "empty" : "loading")}</Text>
             )}
           </>
         )}

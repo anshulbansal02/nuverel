@@ -3,6 +3,7 @@ import { z } from "zod";
 import { deliveryPinPattern } from "../delivery/delivery-quote";
 
 export const checkoutPath = "/api/checkout";
+export const checkoutVerificationAction = "place_order";
 export const checkoutPhonePattern = /^(?:\+91(?: |-)?)?[0-9]{10}$/;
 const pin = z.string().trim().regex(deliveryPinPattern);
 const items = z
@@ -17,6 +18,7 @@ export const checkoutRequest = z.discriminatedUnion("action", [
     action: z.literal("place"),
     items,
     key: z.uuid(),
+    verificationToken: z.string().min(1).max(2048),
     quote: z.string().regex(/^[a-f0-9]{64}$/),
     address: z.object({
       name: z.string().trim().min(1).max(100),
@@ -52,4 +54,12 @@ export type CheckoutResult =
   | CheckoutReview
   | { status: "placed"; reference: string; due: number }
   | { status: "itemsUnavailable"; items: string[] }
-  | { status: "invalid" | "unavailable" | "rateLimited" | "deliveryUnavailable" | "keyConflict" };
+  | {
+      status:
+        | "invalid"
+        | "unavailable"
+        | "rateLimited"
+        | "deliveryUnavailable"
+        | "keyConflict"
+        | "challengeRequired";
+    };

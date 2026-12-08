@@ -25,7 +25,29 @@ Set up the baseline checks at bootstrap. Verify features against observable acce
 
 ## Environment configuration
 
-- Use the same code and build commands locally, in QA, and in production. Supply deploy-specific endpoints and resource bindings through the environment. Validate them where server code connects to the service. Keep credentials in runtime secrets and use separate resources for QA and production. [Twelve-Factor Config](https://www.12factor.net/config) · [Dev/prod parity](https://www.12factor.net/dev-prod-parity)
+- Use the same source and build pipeline locally, in QA, and in production. Supply environment-specific IDs, endpoints, and bindings through `cloudflare.config.ts` and deployment environment variables. Use separate resources and credentials per environment. Validate required values at the server boundary and keep the feature unavailable when its configuration is missing or invalid. [Twelve-Factor Config](https://www.12factor.net/config) · [Dev/prod parity](https://www.12factor.net/dev-prod-parity)
+- Use Cloudflare Worker secrets for hosted runtime credentials. Install each value on the exact Worker for its environment and read it from `cloudflare:workers` in server-only modules. QA already uses this for `SANITY_PREVIEW_TOKEN`. Expose only intentionally public values to the browser, such as the Turnstile site key. [Cloudflare Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
+- Keep source credentials in 1Password. If local development needs a real sandbox credential, use the ignored `.dev.vars` file. Commit only empty examples and public test fixtures. Use separate test credentials for QA and live credentials for production.
+- Keep GitHub Actions secrets for CI jobs that actually require credentials. PR verification runs with read-only repository access and no deployment credentials. Use a narrowly scoped deployment identity if deployment moves to CI. Secret scanning and push protection are enabled for the public repository. [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) · [Push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection)
+
+## Twelve-Factor App
+
+Apply these conventions when adding features and reviewing releases. [The Twelve-Factor App](https://12factor.net/)
+
+| Factor              | Nuverel convention                                                                                                                              |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codebase            | Keep one Git repository and deploy the same application to separate environments.                                                               |
+| Dependencies        | Declare dependencies and pin the lockfile. Install with pnpm in local development and CI.                                                       |
+| Config              | Follow [environment configuration](#environment-configuration). Keep deployment values and credentials outside application code.                |
+| Backing services    | Connect D1, R2, Sanity, payments, and shipping through bindings or small server-side adapters.                                                  |
+| Build, release, run | Build a deployable Worker, release it with that environment's bindings, and run the deployed version. Record the deployed version for rollback. |
+| Processes           | Keep Worker requests stateless. Store durable commerce data in D1 and persist media in R2.                                                      |
+| Port binding        | Keep HTTP as the app entry point. Cloudflare supplies the hosted listener and Vite supplies the local development port.                         |
+| Concurrency         | Let Workers scale request handling. Use database constraints and atomic writes for concurrent commerce changes.                                 |
+| Disposability       | Bound external request times. Make writes safe to retry after an interruption and verify recovery through the normal entry point.               |
+| Dev/prod parity     | Use the same application, migrations, and verification pipeline. Use isolated data and provider test credentials in QA.                         |
+| Logs                | Send operational events to Workers Logs. Keep credentials, contact details, and payment payloads out of logs.                                   |
+| Admin processes     | Run migrations and maintenance as one-off commands from the same repository, targeting an explicit environment.                                 |
 
 ## Design
 

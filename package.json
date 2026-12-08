@@ -14,6 +14,7 @@
     "deploy:prod": "pnpm build --mode production && cf deploy --prebuilt --mode production --no-provision"
   },
   "dependencies": {
+    "@marsidev/react-turnstile": "1.6.4",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
     "@ui-sdk/core": "0.1.0-beta.24",
