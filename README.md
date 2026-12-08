@@ -15,11 +15,11 @@ Run `pnpm verify` before pushing. It checks formatting, lint, types, and both Wo
 
 ## Deploy
 
-Use a Cloudflare account on Workers Free and sign in once with `pnpm exec cf auth login`. The two Workers use the same build setup and separate `workers.dev` URLs.
+Use a Cloudflare account on Workers Free and sign in once with `pnpm exec cf auth login`. QA and production share the same build setup and use separate resources.
 
-| Environment | Worker       | Command            |
-| ----------- | ------------ | ------------------ |
-| QA          | `nuverel-qa` | `pnpm deploy:qa`   |
-| Production  | `nuverel`    | `pnpm deploy:prod` |
+| Environment | Command            |
+| ----------- | ------------------ |
+| QA          | `pnpm deploy:qa`   |
+| Production  | `pnpm deploy:prod` |
 
 Add `--dry-run` to either command to validate a deploy locally without Cloudflare credentials. Verify changes on QA before explicitly deploying production from `main`.
