@@ -82,6 +82,7 @@ export type CheckoutReview = {
     id: string;
     quantity: number;
     price: number;
+    freeQuantity?: number;
   }[];
   subtotal: number;
   shipping: number;

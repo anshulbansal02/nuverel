@@ -163,6 +163,10 @@ const lineText = defineMessage<{
   id: "checkout.line",
   defaultMessage: "{name} · {colour} · {size} · Qty {quantity} · {price}",
 });
+const freeItemsText = defineMessage<{ quantity: number }>({
+  id: "checkout.freeItems",
+  defaultMessage: "{quantity, plural, one {# free item} other {# free items}}",
+});
 
 type ReadyPayment = Extract<CheckoutResult, { status: "paymentReady" }>;
 const openRazorpayCheckout = createClientOnlyFn(async (session: ReadyPayment) => {
@@ -566,6 +570,11 @@ export function CheckoutPage({
                               price: money(item.price * item.quantity),
                             })}
                           </Text>
+                          {item.freeQuantity ? (
+                            <Text variant="detail">
+                              {intl.formatMessage(freeItemsText, { quantity: item.freeQuantity })}
+                            </Text>
+                          ) : null}
                         </li>
                       ))}
                     </ul>

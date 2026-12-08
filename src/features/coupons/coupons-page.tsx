@@ -14,6 +14,7 @@ import { setCouponActive, type loadCoupons } from "./staff-coupons";
 const messages = defineMessages({
   stock: { id: "coupons.stock", defaultMessage: "Products & stock" },
   discount: { id: "coupons.discount", defaultMessage: "Discount" },
+  groups: { id: "coupons.groups", defaultMessage: "Variant groups" },
   status: { id: "coupons.status", defaultMessage: "Status" },
   active: { id: "coupons.active", defaultMessage: "Active" },
   paused: { id: "coupons.paused", defaultMessage: "Paused" },
@@ -46,6 +47,18 @@ const messages = defineMessages({
 const percentageDetails = defineMessage<{ percent: string; maximum: string }>({
   id: "coupons.percentageDetails",
   defaultMessage: "{percent}, up to {maximum}",
+});
+const buyGetDetails = defineMessage<{ buy: number; get: number }>({
+  id: "coupons.buyGetDetails",
+  defaultMessage: "Buy {buy, number}, get {get, number} free",
+});
+const sameGroupDetails = defineMessage<{ count: number }>({
+  id: "coupons.sameGroupDetails",
+  defaultMessage: "{count, plural, one {# shared variant} other {# shared variants}}",
+});
+const separateGroupDetails = defineMessage<{ buy: number; get: number }>({
+  id: "coupons.separateGroupDetails",
+  defaultMessage: "{buy, number} qualifying · {get, number} free item variants",
 });
 const usage = defineMessage<{ count: number; limit: number }>({
   id: "coupons.usage",
@@ -108,21 +121,41 @@ export function CouponsPage({ result, after }: { result: Result; after?: string 
                 {result.coupons.map((coupon) => {
                   const action = msg(coupon.active ? "pause" : "resume");
                   const discount =
-                    coupon.maxDiscount === null
-                      ? money(coupon.value)
-                      : intl.formatMessage(percentageDetails, {
-                          percent: intl.formatNumber(coupon.value / 10000, {
-                            style: "percent",
-                            maximumFractionDigits: 2,
-                          }),
-                          maximum: money(coupon.maxDiscount),
-                        });
+                    coupon.kind === "buy_get"
+                      ? intl.formatMessage(buyGetDetails, {
+                          buy: coupon.buyQuantity ?? 0,
+                          get: coupon.getQuantity ?? 0,
+                        })
+                      : coupon.maxDiscount === null
+                        ? money(coupon.value ?? 0)
+                        : intl.formatMessage(percentageDetails, {
+                            percent: intl.formatNumber((coupon.value ?? 0) / 10000, {
+                              style: "percent",
+                              maximumFractionDigits: 2,
+                            }),
+                            maximum: money(coupon.maxDiscount),
+                          });
                   return (
                     <RecordListItem
                       key={coupon.code}
                       title={coupon.code}
                       fields={[
                         { label: msg("discount"), value: discount },
+                        ...(coupon.kind === "buy_get"
+                          ? [
+                              {
+                                label: msg("groups"),
+                                value: coupon.getVariants
+                                  ? intl.formatMessage(separateGroupDetails, {
+                                      buy: coupon.buyVariants,
+                                      get: coupon.getVariants,
+                                    })
+                                  : intl.formatMessage(sameGroupDetails, {
+                                      count: coupon.buyVariants,
+                                    }),
+                              },
+                            ]
+                          : []),
                         {
                           label: msg("status"),
                           value: (
