@@ -16,6 +16,7 @@ export function SidePanel({
   onOpenChange,
   trigger,
   triggerLabel,
+  closeLabel,
   title,
   children,
   footer,
@@ -24,6 +25,7 @@ export function SidePanel({
   onOpenChange: (open: boolean) => void;
   trigger: ReactNode;
   triggerLabel: string;
+  closeLabel: string;
   title: string;
   children: ReactNode;
   footer: ReactNode;
@@ -37,10 +39,7 @@ export function SidePanel({
       <DrawerContent className="flex h-dvh w-full max-w-md flex-col bg-canvas font-body text-ink shadow-xl">
         <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-6">
           <DrawerTitle className="font-display text-2xl">{title}</DrawerTitle>
-          <DrawerClose
-            className={buttonVariants({ variant: "quiet" })}
-            aria-label={`Close ${title.toLowerCase()}`}
-          >
+          <DrawerClose className={buttonVariants({ variant: "quiet" })} aria-label={closeLabel}>
             <Icon name="close" />
           </DrawerClose>
         </div>

@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import { runtimeConfig } from "../../config/runtime.server";
-import { mockCatalog } from "./mock-product";
 
 const settings = z.object({
   projectId: z.string().regex(/^[a-z0-9]+$/),
@@ -27,7 +26,10 @@ const query = '*[_id == "catalogNavigation"][0].sections[]{slug, label, categori
 
 export async function readCollections(perspective?: "published") {
   const sanity = runtimeConfig.sanity;
-  if (import.meta.env.DEV && sanity.projectId === "") return mockCatalog.sections;
+  if (import.meta.env.DEV && sanity.projectId === "") {
+    const { mockCatalog } = await import("./mock-product");
+    return mockCatalog.sections;
+  }
 
   const config = settings.safeParse(sanity);
   if (!config.success) return null;
@@ -49,9 +51,7 @@ export async function readCollections(perspective?: "published") {
       const parsed = content.safeParse(await response.json());
       if (parsed.success) return parsed.data.result;
     }
-  } catch {
-    // Keep browsing available if the CMS times out.
-  }
+  } catch {}
 
   console.warn("Collection content unavailable");
   return null;

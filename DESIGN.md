@@ -8,6 +8,7 @@ Clean editorial. Give product photography room and keep the controls quiet, fami
 
 - Use `font-display` for page and product titles and `font-body` for shopping controls, prices, and details. Reuse `PageTitle` and `Text` for their existing roles.
 - Use the semantic roles from [the Tailwind theme](src/styles.css). Use `canvas` for page backgrounds, `media` behind photos, `ink` for primary text, and `line` for dividers. Use the `selected` and `on-selected` pair for selected controls.
+- Use `control` for outlines that identify inputs and other controls. Check those outlines, selected states, and focus indicators for at least 3:1 contrast against adjacent colours. [Non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
 - Use the existing Tailwind spacing scale. Give related information tighter spacing and use larger gaps between sections.
 - Use Lucide for storefront icons through the generic UI library. Give icon buttons accessible names.
 

@@ -7,22 +7,28 @@ import { Inline, Stack } from "../../lib/ui/page";
 import { Text } from "../../lib/ui/text";
 import { rupees } from "../catalog/price";
 import { useBag } from "./bag-state";
+import { bagMessages } from "./messages";
 
 export function BagContents({ onOpenProduct }: { onOpenProduct?: () => void }) {
+  const intl = useIntl();
   const { lines, ready, changeQuantity, remove } = useBag();
   const total = lines.reduce(
     (sum, { colour, quantity }) => sum + quantity * colour.priceInRupees,
     0,
   );
 
-  if (!ready) return <Text>Loading your bag…</Text>;
-  if (lines.length === 0) return <Text>Your bag is empty.</Text>;
+  if (!ready) return <Text>{intl.formatMessage(bagMessages.loading)}</Text>;
+  if (lines.length === 0) return <Text>{intl.formatMessage(bagMessages.empty)}</Text>;
 
   return (
     <Stack>
       <MediaList>
         {lines.map(({ product, colour, size: { id, label, stock }, quantity }) => {
-          const variantName = `${product.name}, ${colour.label}, size ${label}`;
+          const variant = intl.formatMessage(bagMessages.variant, {
+            product: product.name,
+            colour: colour.label,
+            size: label,
+          });
           return (
             <MediaListItem key={id} thumbnail={{ src: product.photos[0].thumbnail, alt: "" }}>
               <Link to="/products/$slug" params={{ slug: product.slug }} onClick={onOpenProduct}>
@@ -35,7 +41,7 @@ export function BagContents({ onOpenProduct }: { onOpenProduct?: () => void }) {
               <Inline>
                 <Button
                   variant="outline"
-                  aria-label={`Decrease quantity for ${variantName}`}
+                  aria-label={intl.formatMessage(bagMessages.decrease, { variant })}
                   disabled={quantity <= 1}
                   focusableWhenDisabled
                   onClick={() => changeQuantity(id, -1)}
@@ -45,7 +51,7 @@ export function BagContents({ onOpenProduct }: { onOpenProduct?: () => void }) {
                 <span aria-live="polite">{quantity}</span>
                 <Button
                   variant="outline"
-                  aria-label={`Increase quantity for ${variantName}`}
+                  aria-label={intl.formatMessage(bagMessages.increase, { variant })}
                   disabled={quantity >= stock}
                   focusableWhenDisabled
                   onClick={() => changeQuantity(id, 1)}
@@ -54,23 +60,29 @@ export function BagContents({ onOpenProduct }: { onOpenProduct?: () => void }) {
                 </Button>
                 <Button
                   variant="quiet"
-                  aria-label={`Remove ${variantName}`}
+                  aria-label={intl.formatMessage(bagMessages.removeVariant, { variant })}
                   onClick={() => {
                     remove(id);
-                    notify(`Size ${label} removed`, {
+                    notify(intl.formatMessage(bagMessages.removed, { variant }), {
                       id: `remove-${id}`,
-                      action: { label: "Undo", onAction: () => changeQuantity(id, quantity) },
+                      action: {
+                        label: intl.formatMessage(bagMessages.undo),
+                        onAction: () => changeQuantity(id, quantity),
+                      },
                     });
                   }}
                 >
-                  Remove
+                  {intl.formatMessage(bagMessages.remove)}
                 </Button>
               </Inline>
             </MediaListItem>
           );
         })}
       </MediaList>
-      <Text variant="strong">Subtotal {rupees.format(total)}</Text>
+      <Text variant="strong">
+        {intl.formatMessage(bagMessages.subtotal, { amount: rupees.format(total) })}
+      </Text>
     </Stack>
   );
 }
+import { useIntl } from "react-intl";

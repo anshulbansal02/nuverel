@@ -9,7 +9,11 @@ import { publishDraft, readPublishedProducts } from "./product-publishing.server
 export const loadPublishedCatalog = createServerFn({ method: "GET" }).handler(async () => {
   setResponseHeader("Cache-Control", "no-store");
   const db = catalogDatabase();
-  if (!db) return null;
+  if (import.meta.env.DEV && !db) {
+    const { mockCatalog } = await import("./mock-product");
+    return mockCatalog.products;
+  }
+  if (!db) return [];
   return productMediaBucket() ? readPublishedProducts(db) : [];
 });
 
