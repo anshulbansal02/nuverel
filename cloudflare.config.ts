@@ -10,6 +10,11 @@ export default defineConfig(({ mode }) => ({
     workersDev: true,
     previewUrls: false,
     env: {
+      DELIVERY_RATE_LIMIT: {
+        type: "rate-limit",
+        namespace: mode === "production" ? "1002" : "1001",
+        simple: { limit: 20, period: 60 },
+      },
       PRODUCT_MEDIA:
         mode === "stock-local"
           ? { type: "r2", name: "nuverel-media-local" }

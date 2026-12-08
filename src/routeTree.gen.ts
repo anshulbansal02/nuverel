@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BagRouteImport } from './routes/bag'
 import { Route as AdminStockRouteImport } from './routes/admin.stock'
+import { Route as ApiDeliveryQuoteRouteImport } from './routes/api.delivery-quote'
 import { Route as ApiProductPhotosRouteImport } from './routes/api.product-photos'
 import { Route as ProductsSlugRouteImport } from './routes/products.$slug'
 import { Route as ShopSectionRouteImport } from './routes/shop.$section'
@@ -33,6 +34,11 @@ const BagRoute = BagRouteImport.update({
 const AdminStockRoute = AdminStockRouteImport.update({
   id: '/admin/stock',
   path: '/admin/stock',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDeliveryQuoteRoute = ApiDeliveryQuoteRouteImport.update({
+  id: '/api/delivery-quote',
+  path: '/api/delivery-quote',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiProductPhotosRoute = ApiProductPhotosRouteImport.update({
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/admin/stock': typeof AdminStockRoute
+  '/api/delivery-quote': typeof ApiDeliveryQuoteRoute
   '/api/product-photos': typeof ApiProductPhotosRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/admin/stock': typeof AdminStockRoute
+  '/api/delivery-quote': typeof ApiDeliveryQuoteRoute
   '/api/product-photos': typeof ApiProductPhotosRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
@@ -100,6 +108,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/admin/stock': typeof AdminStockRoute
+  '/api/delivery-quote': typeof ApiDeliveryQuoteRoute
   '/api/product-photos': typeof ApiProductPhotosRoute
   '/products/$slug': typeof ProductsSlugRoute
   '/shop/$section': typeof ShopSectionRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bag'
     | '/admin/stock'
+    | '/api/delivery-quote'
     | '/api/product-photos'
     | '/products/$slug'
     | '/shop/$section'
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bag'
     | '/admin/stock'
+    | '/api/delivery-quote'
     | '/api/product-photos'
     | '/products/$slug'
     | '/shop/$section'
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bag'
     | '/admin/stock'
+    | '/api/delivery-quote'
     | '/api/product-photos'
     | '/products/$slug'
     | '/shop/$section'
@@ -151,6 +163,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BagRoute: typeof BagRoute
   AdminStockRoute: typeof AdminStockRoute
+  ApiDeliveryQuoteRoute: typeof ApiDeliveryQuoteRoute
   ApiProductPhotosRoute: typeof ApiProductPhotosRoute
   ProductsSlugRoute: typeof ProductsSlugRoute
   ShopSectionRoute: typeof ShopSectionRoute
@@ -181,6 +194,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/stock'
       fullPath: '/admin/stock'
       preLoaderRoute: typeof AdminStockRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/delivery-quote': {
+      id: '/api/delivery-quote'
+      path: '/api/delivery-quote'
+      fullPath: '/api/delivery-quote'
+      preLoaderRoute: typeof ApiDeliveryQuoteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/product-photos': {
@@ -239,6 +259,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BagRoute: BagRoute,
   AdminStockRoute: AdminStockRoute,
+  ApiDeliveryQuoteRoute: ApiDeliveryQuoteRoute,
   ApiProductPhotosRoute: ApiProductPhotosRoute,
   ProductsSlugRoute: ProductsSlugRoute,
   ShopSectionRoute: ShopSectionRoute,
