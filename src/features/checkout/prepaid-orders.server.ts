@@ -1,0 +1,166 @@
+import type { CheckoutResult } from "./checkout";
+import type { PaymentProof, PaymentProvider, PaymentSession } from "./payment-provider.server";
+
+export const prepaidHoldSeconds = 15 * 60;
+
+type PrepaidOrder = {
+  id: string;
+  reference: string;
+  amountPaise: number;
+  expiresAt: number;
+  sessionId: string | null;
+  status: "pending" | "paid" | "expired" | "review";
+};
+
+async function createPaymentSession(
+  db: D1Database,
+  provider: PaymentProvider,
+  order: PrepaidOrder,
+) {
+  const claim = await db
+    .prepare(
+      `UPDATE payments SET creation_started_at = unixepoch()
+     WHERE order_id = ? AND creation_started_at IS NULL AND provider_session_id IS NULL
+     RETURNING order_id`,
+    )
+    .bind(order.id)
+    .first();
+
+  let session: PaymentSession | null;
+  if (claim) {
+    try {
+      session = await provider.createSession(order);
+    } catch {
+      session = await provider.findSession(order.reference);
+    }
+  } else {
+    session = await provider.findSession(order.reference);
+  }
+  if (!session) return null;
+  if (session.reference !== order.reference || session.amountPaise !== order.amountPaise) {
+    throw new Error("Payment session needs reconciliation");
+  }
+  await db
+    .prepare(
+      `UPDATE payments SET provider_session_id = ?
+     WHERE order_id = ? AND provider_session_id IS NULL`,
+    )
+    .bind(session.id, order.id)
+    .run();
+  return db
+    .prepare("SELECT provider_session_id FROM payments WHERE order_id = ?")
+    .bind(order.id)
+    .first<string>("provider_session_id");
+}
+
+async function confirmCaptured(db: D1Database, orderId: string, paymentId: string) {
+  const [, saved] = await db.batch<{ status: PrepaidOrder["status"] }>([
+    db
+      .prepare(
+        "UPDATE orders SET allocation_state = 'committed' WHERE id = ? AND allocation_state = 'held'",
+      )
+      .bind(orderId),
+    db
+      .prepare(
+        `UPDATE payments SET provider_payment_id = ?, status = CASE
+        WHEN (SELECT allocation_state FROM orders WHERE id = ?) = 'committed' THEN 'paid'
+        ELSE 'review' END
+       WHERE order_id = ? RETURNING status`,
+      )
+      .bind(paymentId, orderId, orderId),
+  ]);
+  return saved?.results[0]?.status === "paid";
+}
+
+async function expireHold(db: D1Database, id: string) {
+  const [, saved] = await db.batch<{ status: PrepaidOrder["status"] }>([
+    db
+      .prepare(
+        `UPDATE orders SET allocation_state = 'released'
+       WHERE id = ? AND allocation_state = 'held' AND hold_expires_at <= unixepoch()`,
+      )
+      .bind(id),
+    db
+      .prepare(
+        `UPDATE payments SET status = CASE
+        WHEN status = 'pending' AND (SELECT allocation_state FROM orders WHERE id = ?) = 'released'
+        THEN 'expired' ELSE status END
+       WHERE order_id = ? RETURNING status`,
+      )
+      .bind(id, id),
+  ]);
+  return saved?.results[0]?.status;
+}
+
+export async function readPrepaidOrder(
+  db: D1Database,
+  provider: PaymentProvider,
+  key: string,
+  proof?: PaymentProof,
+): Promise<CheckoutResult> {
+  const order = await db
+    .prepare(
+      `SELECT o.id, o.reference, o.subtotal_paise + o.shipping_paise AS amountPaise,
+            o.hold_expires_at AS expiresAt, p.provider_session_id AS sessionId, p.status
+     FROM orders o JOIN payments p ON p.order_id = o.id
+     WHERE o.submission_key = ? AND p.provider = ?`,
+    )
+    .bind(key, provider.id)
+    .first<PrepaidOrder>();
+  if (!order) return { status: "invalid" };
+
+  const placed = {
+    status: "placed",
+    reference: order.reference,
+    due: order.amountPaise,
+    method: "prepaid",
+  } as const;
+  const review = { status: "paymentReview", reference: order.reference } as const;
+  if (order.status === "paid") return placed;
+  if (order.status === "review") return review;
+
+  const expired = order.expiresAt <= Math.floor(Date.now() / 1000);
+  let sessionId = order.sessionId;
+  if (proof && (proof.orderId !== sessionId || !(await provider.verifyProof(proof)))) {
+    return { status: "invalid" };
+  }
+  if (!sessionId && !expired) sessionId = await createPaymentSession(db, provider, order);
+  if (sessionId) {
+    const payment = await provider.readPayment(sessionId, order.amountPaise);
+    if (payment.status === "captured") {
+      return (await confirmCaptured(db, order.id, payment.id)) ? placed : review;
+    }
+    if (payment.status === "pending" && !expired) return { status: "paymentPending" };
+  }
+  if (expired) {
+    const status = await expireHold(db, order.id);
+    if (status === "paid") return placed;
+    return status === "review" ? review : { status: "paymentExpired" };
+  }
+  if (proof || !sessionId) return { status: "paymentPending" };
+  return {
+    status: "paymentReady",
+    publicKey: provider.publicKey,
+    orderId: sessionId,
+    amountPaise: order.amountPaise,
+    expiresAt: order.expiresAt,
+  };
+}
+
+export async function reconcileExpiredHolds(db: D1Database, provider: PaymentProvider) {
+  const { results } = await db
+    .prepare(
+      `SELECT o.submission_key AS key
+     FROM orders o JOIN payments p ON p.order_id = o.id
+     WHERE o.allocation_state = 'held' AND o.hold_expires_at <= unixepoch() AND p.provider = ?
+     ORDER BY o.hold_expires_at LIMIT 10`,
+    )
+    .bind(provider.id)
+    .all<{ key: string }>();
+  const checks = await Promise.allSettled(
+    results.map(({ key }) => readPrepaidOrder(db, provider, key)),
+  );
+  if (checks.some((result) => result.status === "rejected")) {
+    console.warn("One or more expired checkout holds need reconciliation");
+  }
+}

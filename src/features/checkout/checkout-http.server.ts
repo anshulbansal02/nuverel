@@ -4,15 +4,16 @@ import { catalogDatabase } from "../catalog/catalog-environment.server";
 import { checkoutRequest, type CheckoutResult } from "./checkout";
 import { orderVerificationConfig, verifyOrder } from "./order-verification.server";
 import { runCheckout } from "./orders.server";
+import { razorpayTestProvider } from "./razorpay.server";
 
 function checkoutLimiter() {
   return Reflect.get(env, "CHECKOUT_RATE_LIMIT") as RateLimit | undefined;
 }
 
-export function checkoutSiteKey() {
-  return catalogDatabase() && checkoutLimiter()
-    ? (orderVerificationConfig()?.siteKey ?? null)
-    : null;
+export function checkoutConfiguration() {
+  const siteKey =
+    catalogDatabase() && checkoutLimiter() ? (orderVerificationConfig()?.siteKey ?? null) : null;
+  return { siteKey, prepaidAvailable: Boolean(siteKey && razorpayTestProvider()) };
 }
 
 async function readCheckoutBody(request: Request): Promise<unknown> {
@@ -55,8 +56,11 @@ export async function serveCheckout(request: Request) {
     if (!(await limiter.limit({ key })).success) return reply({ status: "rateLimited" }, 429);
     const input = checkoutRequest.safeParse(await readCheckoutBody(request));
     if (!input.success) return reply({ status: "invalid" }, 400);
-    const result = await runCheckout(db, input.data, (token, key) =>
-      verifyOrder(verification, request, token, key),
+    const result = await runCheckout(
+      db,
+      input.data,
+      (token, key) => verifyOrder(verification, request, token, key),
+      razorpayTestProvider(),
     );
     return reply(result, result.status === "challengeRequired" ? 403 : 200);
   } catch {

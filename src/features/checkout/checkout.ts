@@ -6,6 +6,7 @@ export const checkoutPath = "/api/checkout";
 export const checkoutVerificationAction = "place_order";
 export const checkoutPhonePattern = /^(?:\+91(?: |-)?)?[0-9]{10}$/;
 const pin = z.string().trim().regex(deliveryPinPattern);
+const paymentMethod = z.enum(["cod", "prepaid"]).default("cod");
 const items = z
   .array(z.object({ id: z.string().min(1).max(128), quantity: z.int().min(1).max(99) }))
   .min(1)
@@ -13,10 +14,11 @@ const items = z
   .refine((lines) => new Set(lines.map(({ id }) => id)).size === lines.length);
 
 export const checkoutRequest = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("review"), pin, items }),
+  z.object({ action: z.literal("review"), pin, items, method: paymentMethod }),
   z.object({
     action: z.literal("place"),
     items,
+    method: paymentMethod,
     key: z.uuid(),
     verificationToken: z.string().min(1).max(2048),
     quote: z.string().regex(/^[a-f0-9]{64}$/),
@@ -29,11 +31,32 @@ export const checkoutRequest = z.discriminatedUnion("action", [
       pin,
     }),
   }),
+  z.object({
+    action: z.literal("paymentStatus"),
+    key: z.uuid(),
+    proof: z
+      .object({
+        orderId: z
+          .string()
+          .regex(/^order_[a-zA-Z0-9]+$/)
+          .max(100),
+        paymentId: z
+          .string()
+          .regex(/^pay_[a-zA-Z0-9]+$/)
+          .max(100),
+        signature: z.string().regex(/^[a-f0-9]{64}$/i),
+      })
+      .optional(),
+  }),
 ]);
 
 export type CheckoutRequest = z.infer<typeof checkoutRequest>;
-export type CheckoutItem = CheckoutRequest["items"][number];
-export type CheckoutAddress = Extract<CheckoutRequest, { action: "place" }>["address"];
+export type CheckoutSubmission = Extract<CheckoutRequest, { action: "place" }>;
+export type CheckoutItem = CheckoutSubmission["items"][number];
+export type CheckoutAddress = CheckoutSubmission["address"];
+export type CheckoutMethod = CheckoutSubmission["method"];
+export const paymentResume = z.object({ key: z.uuid(), items });
+export type PaymentResume = z.infer<typeof paymentResume>;
 
 export type CheckoutReview = {
   status: "reviewed";
@@ -52,8 +75,16 @@ export type CheckoutReview = {
 
 export type CheckoutResult =
   | CheckoutReview
-  | { status: "placed"; reference: string; due: number }
+  | { status: "placed"; reference: string; due: number; method?: CheckoutMethod }
+  | {
+      status: "paymentReady";
+      publicKey: string;
+      orderId: string;
+      amountPaise: number;
+      expiresAt: number;
+    }
   | { status: "itemsUnavailable"; items: string[] }
+  | { status: "paymentReview"; reference: string }
   | {
       status:
         | "invalid"
@@ -61,5 +92,7 @@ export type CheckoutResult =
         | "rateLimited"
         | "deliveryUnavailable"
         | "keyConflict"
-        | "challengeRequired";
+        | "challengeRequired"
+        | "paymentPending"
+        | "paymentExpired";
     };

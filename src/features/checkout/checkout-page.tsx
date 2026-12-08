@@ -1,9 +1,11 @@
 import { Turnstile } from "@marsidev/react-turnstile";
 import { useRouter } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { createClientOnlyFn } from "@tanstack/react-start";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { defineMessage, defineMessages, useIntl } from "react-intl";
 
 import { Button } from "../../lib/ui/button";
+import { ChoiceGroup } from "../../lib/ui/choice-group";
 import { FieldRow, Form, TextField } from "../../lib/ui/form";
 import { Link } from "../../lib/ui/link";
 import { Inline, Page, PageTitle, Stack } from "../../lib/ui/page";
@@ -14,10 +16,13 @@ import {
   checkoutPath,
   checkoutPhonePattern,
   checkoutVerificationAction,
+  paymentResume,
   type CheckoutAddress,
+  type CheckoutMethod,
   type CheckoutRequest,
   type CheckoutResult,
   type CheckoutReview,
+  type PaymentResume,
 } from "./checkout";
 
 const messages = defineMessages({
@@ -69,6 +74,31 @@ const messages = defineMessages({
   reviewing: { id: "checkout.reviewing", defaultMessage: "Checking your order…" },
   placing: { id: "checkout.placing", defaultMessage: "Confirming your order…" },
   payment: { id: "checkout.payment", defaultMessage: "Cash on delivery" },
+  paymentMethod: { id: "checkout.paymentMethod", defaultMessage: "Payment method" },
+  prepaid: { id: "checkout.prepaid", defaultMessage: "Pay online" },
+  openPayment: { id: "checkout.openPayment", defaultMessage: "Pay with Razorpay" },
+  hostedPayment: {
+    id: "checkout.hostedPayment",
+    defaultMessage: "Razorpay securely handles your payment details.",
+  },
+  continueToPayment: { id: "checkout.continueToPayment", defaultMessage: "Continue to payment" },
+  checkPayment: { id: "checkout.checkPayment", defaultMessage: "Check payment status" },
+  paymentPending: {
+    id: "checkout.paymentPending",
+    defaultMessage: "Your payment is pending. Check its status before trying again.",
+  },
+  paymentExpired: {
+    id: "checkout.paymentExpired",
+    defaultMessage: "The stock hold expired. Return to your bag to place a new order.",
+  },
+  paymentUnavailable: {
+    id: "checkout.paymentUnavailable",
+    defaultMessage: "We couldn’t check the payment. Try checking its status again.",
+  },
+  prepaidDeliveryUnavailable: {
+    id: "checkout.prepaidDeliveryUnavailable",
+    defaultMessage: "We don’t deliver to this PIN code yet.",
+  },
 });
 const unavailableItems = defineMessage<{ items: string }>({
   id: "checkout.itemsUnavailable",
@@ -78,9 +108,22 @@ const referenceText = defineMessage<{ reference: string }>({
   id: "checkout.reference",
   defaultMessage: "Order reference {reference}",
 });
+const paymentReviewText = defineMessage<{ reference: string }>({
+  id: "checkout.paymentReview",
+  defaultMessage:
+    "Your payment needs review. Contact support with order reference {reference} before paying again.",
+});
 const dueText = defineMessage<{ amount: string }>({
   id: "checkout.due",
   defaultMessage: "Due on delivery {amount}",
+});
+const paidText = defineMessage<{ amount: string }>({
+  id: "checkout.paid",
+  defaultMessage: "Paid {amount}",
+});
+const payText = defineMessage<{ amount: string }>({
+  id: "checkout.totalToPay",
+  defaultMessage: "Total to pay {amount}",
 });
 const subtotalText = defineMessage<{ amount: string }>({
   id: "checkout.subtotal",
@@ -102,12 +145,66 @@ const lineText = defineMessage<{
 });
 
 type Submission = Extract<CheckoutRequest, { action: "place" }>;
+type ReadyPayment = Extract<CheckoutResult, { status: "paymentReady" }>;
+const openRazorpayCheckout = createClientOnlyFn(async (session: ReadyPayment) => {
+  const checkout = await import("./razorpay-checkout.client");
+  return checkout.openRazorpayCheckout(session);
+});
+const resumeStorageKey = "nuverel:prepaid-checkout:v1";
+const resumeChanged = "nuverel:prepaid-checkout:change";
+
+function readStoredAttempt() {
+  try {
+    return sessionStorage.getItem(resumeStorageKey);
+  } catch {
+    return null;
+  }
+}
+
+function subscribeStoredAttempt(listener: () => void) {
+  window.addEventListener(resumeChanged, listener);
+  return () => window.removeEventListener(resumeChanged, listener);
+}
+
+function decodeStoredAttempt(snapshot: string | null) {
+  try {
+    const result = paymentResume.safeParse(JSON.parse(snapshot ?? "null"));
+    return result.success ? result.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function storePaymentAttempt(attempt?: PaymentResume) {
+  try {
+    if (attempt) sessionStorage.setItem(resumeStorageKey, JSON.stringify(attempt));
+    else sessionStorage.removeItem(resumeStorageKey);
+  } catch {
+    // Payment can still be checked in the current checkout.
+  }
+  window.dispatchEvent(new Event(resumeChanged));
+}
+
+async function sendCheckout(request: CheckoutRequest): Promise<CheckoutResult> {
+  const response = await fetch(checkoutPath, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
+  return response.json();
+}
 
 function focusConfirmation(output: HTMLOutputElement | null) {
   output?.focus();
 }
 
-export function CheckoutPage({ siteKey }: { siteKey: string | null }) {
+export function CheckoutPage({
+  siteKey,
+  prepaidAvailable,
+}: {
+  siteKey: string | null;
+  prepaidAvailable: boolean;
+}) {
   const intl = useIntl();
   const router = useRouter();
   const bag = useBag();
@@ -117,6 +214,13 @@ export function CheckoutPage({ siteKey }: { siteKey: string | null }) {
   const [feedback, setFeedback] = useState("");
   const [pending, setPending] = useState(false);
   const [verificationToken, setVerificationToken] = useState<string>();
+  const [method, setMethod] = useState<CheckoutMethod>("cod");
+  const [activeAttempt, setActiveAttempt] = useState<PaymentResume>();
+  const storedAttempt = useSyncExternalStore(subscribeStoredAttempt, readStoredAttempt, () => null);
+  const paymentAttempt =
+    activeAttempt ?? (prepaidAvailable ? decodeStoredAttempt(storedAttempt) : undefined);
+  const [paymentSession, setPaymentSession] = useState<ReadyPayment>();
+  const [paymentFinished, setPaymentFinished] = useState(false);
   const msg = (key: keyof typeof messages) => intl.formatMessage(messages[key]);
   const money = (paise: number) =>
     intl.formatNumber(paise / 100, {
@@ -125,6 +229,57 @@ export function CheckoutPage({ siteKey }: { siteKey: string | null }) {
       minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     });
+
+  function finishOrder(
+    result: Extract<CheckoutResult, { status: "placed" }>,
+    items: PaymentResume["items"],
+  ) {
+    if (result.method === "prepaid") storePaymentAttempt();
+    setPlaced(result);
+    bag.removePurchased(items);
+    void router.invalidate();
+  }
+
+  async function checkPayment(open = false) {
+    if (!paymentAttempt || pending) return;
+    setPending(true);
+    setFeedback("");
+    try {
+      const proof = open && paymentSession ? await openRazorpayCheckout(paymentSession) : null;
+      if (proof) setPaymentSession(undefined);
+      const result = await sendCheckout({
+        action: "paymentStatus",
+        key: paymentAttempt.key,
+        proof: proof ?? undefined,
+      });
+      if (result.status === "placed") {
+        finishOrder(result, paymentAttempt.items);
+      } else if (result.status === "paymentReady") {
+        setPaymentSession(result);
+      } else if (
+        result.status === "paymentExpired" ||
+        (!proof && result.status === "invalid") ||
+        result.status === "paymentReview"
+      ) {
+        setPaymentSession(undefined);
+        setActiveAttempt(paymentAttempt);
+        setPaymentFinished(true);
+        if (result.status !== "paymentReview") storePaymentAttempt();
+        setFeedback(
+          result.status === "paymentReview"
+            ? intl.formatMessage(paymentReviewText, { reference: result.reference })
+            : msg("paymentExpired"),
+        );
+      } else {
+        if (result.status === "paymentPending") setPaymentSession(undefined);
+        setFeedback(msg(result.status === "paymentPending" ? result.status : "paymentUnavailable"));
+      }
+    } catch {
+      setFeedback(msg("paymentUnavailable"));
+    } finally {
+      setPending(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -140,18 +295,19 @@ export function CheckoutPage({ siteKey }: { siteKey: string | null }) {
       pin: read("pin"),
     };
     const items = bag.lines.map(({ size, quantity }) => ({ id: size.id, quantity }));
-    const request: CheckoutRequest =
+    const request: Extract<CheckoutRequest, { action: "place" | "review" }> =
       locked ??
       (review && verificationToken
         ? {
             action: "place",
             items,
+            method,
             address,
             quote: review.quote,
             key: crypto.randomUUID(),
             verificationToken,
           }
-        : { action: "review", items, pin: address.pin });
+        : { action: "review", items, pin: address.pin, method });
     if (review && request.action === "review") {
       setFeedback(msg("challengeRequired"));
       return;
@@ -165,17 +321,34 @@ export function CheckoutPage({ siteKey }: { siteKey: string | null }) {
     setFeedback(msg(placing ? "placing" : "reviewing"));
 
     try {
-      const response = await fetch(checkoutPath, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(request),
-      });
-      const result = (await response.json()) as CheckoutResult;
+      const result = await sendCheckout(request);
       if (result.status === "placed") {
-        setPlaced(result);
-        bag.removePurchased(request.items);
-        void router.invalidate();
+        finishOrder(result, request.items);
         return;
+      }
+      if (result.status === "paymentReview") {
+        if (request.action !== "place") {
+          setFeedback(msg("paymentUnavailable"));
+          return;
+        }
+        const attempt = { key: request.key, items: request.items };
+        storePaymentAttempt(attempt);
+        setActiveAttempt(attempt);
+        setPaymentFinished(true);
+        setFeedback(intl.formatMessage(paymentReviewText, { reference: result.reference }));
+        return;
+      }
+      if (request.action === "place" && request.method === "prepaid") {
+        if (result.status === "paymentReady" || result.status === "paymentPending") {
+          const attempt = { key: request.key, items: request.items };
+          storePaymentAttempt(attempt);
+          setActiveAttempt(attempt);
+          if (result.status === "paymentReady") setPaymentSession(result);
+          setFeedback(result.status === "paymentPending" ? msg("paymentPending") : "");
+          return;
+        }
+        if (result.status !== "unavailable" && result.status !== "rateLimited")
+          storePaymentAttempt();
       }
       if (result.status !== "unavailable" && result.status !== "rateLimited") setLocked(undefined);
       if (result.status === "reviewed") {
@@ -199,7 +372,15 @@ export function CheckoutPage({ siteKey }: { siteKey: string | null }) {
         )
           setReview(undefined);
         setFeedback(
-          msg(placing && result.status === "unavailable" ? "retryNeeded" : result.status),
+          result.status === "paymentReady"
+            ? msg("paymentUnavailable")
+            : msg(
+                placing && result.status === "unavailable"
+                  ? "retryNeeded"
+                  : method === "prepaid" && result.status === "deliveryUnavailable"
+                    ? "prepaidDeliveryUnavailable"
+                    : result.status,
+              ),
         );
       }
     } catch {
@@ -219,13 +400,45 @@ export function CheckoutPage({ siteKey }: { siteKey: string | null }) {
             <output ref={focusConfirmation} tabIndex={-1}>
               {intl.formatMessage(referenceText, { reference: placed.reference })}
             </output>
-            <Text>{intl.formatMessage(dueText, { amount: money(placed.due) })}</Text>
+            <Text>
+              {intl.formatMessage(placed.method === "prepaid" ? paidText : dueText, {
+                amount: money(placed.due),
+              })}
+            </Text>
             <Link to="/">{msg("continue")}</Link>
           </>
         ) : (
           <>
             <Link to="/bag">{msg("back")}</Link>
-            {siteKey && (bag.lines.length > 0 || locked) ? (
+            {paymentAttempt ? (
+              <Stack>
+                {paymentSession ? (
+                  <Stack>
+                    <Text variant="strong">
+                      {intl.formatMessage(payText, { amount: money(paymentSession.amountPaise) })}
+                    </Text>
+                    <Text>{msg("hostedPayment")}</Text>
+                  </Stack>
+                ) : null}
+                {!paymentFinished ? (
+                  <Inline>
+                    {paymentSession ? (
+                      <Button disabled={pending} onClick={() => checkPayment(true)}>
+                        {msg("openPayment")}
+                      </Button>
+                    ) : null}
+                    <Button
+                      variant={paymentSession ? "outline" : "primary"}
+                      disabled={pending}
+                      onClick={() => checkPayment()}
+                    >
+                      {msg("checkPayment")}
+                    </Button>
+                  </Inline>
+                ) : null}
+                <output>{feedback}</output>
+              </Stack>
+            ) : siteKey && (bag.lines.length > 0 || locked) ? (
               <Form onSubmit={submit}>
                 <TextField
                   name="name"
@@ -235,6 +448,21 @@ export function CheckoutPage({ siteKey }: { siteKey: string | null }) {
                   maxLength={100}
                   readOnly={readOnly}
                 />
+                {prepaidAvailable && !review ? (
+                  <ChoiceGroup
+                    label={msg("paymentMethod")}
+                    value={method}
+                    disabled={readOnly}
+                    onValueChange={(value) => {
+                      setMethod(value === "prepaid" ? "prepaid" : "cod");
+                      setFeedback("");
+                    }}
+                    options={[
+                      { value: "cod", label: msg("payment"), disabled: false },
+                      { value: "prepaid", label: msg("prepaid"), disabled: false },
+                    ]}
+                  />
+                ) : null}
                 <TextField
                   name="phone"
                   label={msg("phone")}
@@ -301,9 +529,9 @@ export function CheckoutPage({ siteKey }: { siteKey: string | null }) {
                     <Text>
                       {intl.formatMessage(shippingText, { amount: money(review.shipping) })}
                     </Text>
-                    <Text>{msg("payment")}</Text>
+                    <Text>{msg(method === "prepaid" ? "prepaid" : "payment")}</Text>
                     <Text variant="strong">
-                      {intl.formatMessage(dueText, {
+                      {intl.formatMessage(method === "prepaid" ? payText : dueText, {
                         amount: money(review.subtotal + review.shipping),
                       })}
                     </Text>
@@ -338,7 +566,15 @@ export function CheckoutPage({ siteKey }: { siteKey: string | null }) {
                     </Button>
                   ) : null}
                   <Button type="submit" disabled={pending}>
-                    {msg(locked ? "retry" : review ? "place" : "review")}
+                    {msg(
+                      locked
+                        ? "retry"
+                        : review
+                          ? method === "prepaid"
+                            ? "continueToPayment"
+                            : "place"
+                          : "review",
+                    )}
                   </Button>
                 </Inline>
               </Form>

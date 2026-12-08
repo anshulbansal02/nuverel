@@ -1,6 +1,14 @@
-import type { CheckoutItem, CheckoutRequest, CheckoutResult, CheckoutReview } from "./checkout";
+import type {
+  CheckoutItem,
+  CheckoutMethod,
+  CheckoutRequest,
+  CheckoutResult,
+  CheckoutReview,
+} from "./checkout";
 import { findDeliveryQuote } from "../delivery/delivery-quote.server";
 import type { OrderVerification } from "./order-verification.server";
+import type { PaymentProvider } from "./payment-provider.server";
+import { prepaidHoldSeconds, readPrepaidOrder } from "./prepaid-orders.server";
 
 type OrderItem = CheckoutReview["items"][number] & { sku: string };
 type CatalogItem = Omit<OrderItem, "quantity"> & { stock: number };
@@ -11,7 +19,12 @@ async function hash(value: unknown) {
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function prepareOrder(db: D1Database, pin: string, items: CheckoutItem[]) {
+async function prepareOrder(
+  db: D1Database,
+  pin: string,
+  items: CheckoutItem[],
+  method: CheckoutMethod,
+) {
   const [delivery, { results }] = await Promise.all([
     findDeliveryQuote(db, pin),
     db
@@ -30,7 +43,7 @@ async function prepareOrder(db: D1Database, pin: string, items: CheckoutItem[]) 
       .bind(JSON.stringify(items.map(({ id }) => id)))
       .all<CatalogItem>(),
   ]);
-  if (delivery.status !== "available" || !delivery.allowsCod) {
+  if (delivery.status !== "available" || (method === "cod" && !delivery.allowsCod)) {
     return { status: "deliveryUnavailable" } as const;
   }
 
@@ -54,6 +67,7 @@ async function prepareOrder(db: D1Database, pin: string, items: CheckoutItem[]) 
     pin,
     shipping,
     available.map(({ id, quantity, price }) => [id, quantity, price]),
+    ...(method === "prepaid" ? [method] : []),
   ]);
   const review: CheckoutReview = {
     status: "reviewed",
@@ -69,15 +83,29 @@ export async function runCheckout(
   db: D1Database,
   request: CheckoutRequest,
   verifyNewOrder: (token: string, submissionKey: string) => Promise<OrderVerification>,
+  provider: PaymentProvider | null,
 ): Promise<CheckoutResult> {
+  if (request.action === "paymentStatus") {
+    return provider
+      ? readPrepaidOrder(db, provider, request.key, request.proof)
+      : { status: "unavailable" };
+  }
+
+  const prepaid = request.method === "prepaid";
+  if (prepaid && !provider) return { status: "unavailable" };
   const items = [...request.items].sort((first, second) => first.id.localeCompare(second.id));
   if (request.action === "review") {
-    const order = await prepareOrder(db, request.pin, items);
+    const order = await prepareOrder(db, request.pin, items, request.method);
     return order.status === "ready" ? order.review : order;
   }
 
   const { address, key, quote } = request;
-  const submissionHash = await hash({ address, quote, items });
+  const submissionHash = await hash({
+    address,
+    quote,
+    items,
+    ...(prepaid ? { method: request.method } : {}),
+  });
   async function findSubmission(): Promise<CheckoutResult | null> {
     const order = await db
       .prepare(
@@ -87,14 +115,15 @@ export async function runCheckout(
       .bind(key)
       .first<{ reference: string; hash: string; due: number }>();
     if (!order) return null;
-    return order.hash === submissionHash
-      ? { status: "placed", reference: order.reference, due: order.due }
-      : { status: "keyConflict" };
+    if (order.hash !== submissionHash) return { status: "keyConflict" };
+    return prepaid && provider
+      ? readPrepaidOrder(db, provider, key)
+      : { status: "placed", reference: order.reference, due: order.due };
   }
 
   const existing = await findSubmission();
   if (existing) return existing;
-  const order = await prepareOrder(db, address.pin, items);
+  const order = await prepareOrder(db, address.pin, items, request.method);
   if (order.status !== "ready") return (await findSubmission()) ?? order;
   if (order.review.quote !== quote) return (await findSubmission()) ?? order.review;
   const verification = await verifyNewOrder(request.verificationToken, key);
@@ -107,8 +136,8 @@ export async function runCheckout(
       .prepare(
         `INSERT INTO orders
            (id, reference, submission_key, submission_hash, recipient_name, phone, address_line,
-            city, region, pin, payment_method, subtotal_paise, shipping_paise)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'cod', ?, ?)`,
+            city, region, pin, payment_method, subtotal_paise, shipping_paise, allocation_state, hold_expires_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         id,
@@ -121,8 +150,11 @@ export async function runCheckout(
         address.city,
         address.region,
         address.pin,
+        request.method,
         order.review.subtotal,
         order.review.shipping,
+        prepaid ? "held" : "committed",
+        prepaid ? Math.floor(Date.now() / 1000) + prepaidHoldSeconds : null,
       );
     const itemInsert = db.prepare(
       `INSERT INTO order_items
@@ -143,15 +175,24 @@ export async function runCheckout(
           item.quantity,
         ),
       ),
+      ...(prepaid && provider
+        ? [
+            db
+              .prepare("INSERT INTO payments (order_id, provider) VALUES (?, ?)")
+              .bind(id, provider.id),
+          ]
+        : []),
     ]);
   } catch (error) {
     const saved = await findSubmission();
     if (saved) return saved;
     if (error instanceof Error && /checkout_(delivery|item)_changed/.test(error.message)) {
-      const refreshed = await prepareOrder(db, address.pin, items);
+      const refreshed = await prepareOrder(db, address.pin, items, request.method);
       return refreshed.status === "ready" ? refreshed.review : refreshed;
     }
     throw error;
   }
-  return { status: "placed", reference, due: order.review.subtotal + order.review.shipping };
+  return prepaid && provider
+    ? readPrepaidOrder(db, provider, key)
+    : { status: "placed", reference, due: order.review.subtotal + order.review.shipping };
 }

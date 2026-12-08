@@ -6,10 +6,22 @@ export default defineConfig(({ mode }) => ({
   worker: {
     name: mode === "production" ? "nuverel" : "nuverel-qa",
     compatibilityDate: "2026-12-06",
-    entrypoint: "@tanstack/react-start/server-entry",
+    entrypoint: "./src/worker.ts",
     workersDev: mode !== "production",
     previewUrls: false,
+    triggers:
+      mode === "qa" && process.env.NUVEREL_RAZORPAY_TEST === "true"
+        ? [{ type: "scheduled", schedule: "*/5 * * * *" }]
+        : [],
     env: {
+      RAZORPAY_TEST_KEY_ID:
+        (mode === "qa" || mode === "stock-local") && process.env.NUVEREL_RAZORPAY_TEST === "true"
+          ? { type: "secret" }
+          : undefined,
+      RAZORPAY_TEST_KEY_SECRET:
+        (mode === "qa" || mode === "stock-local") && process.env.NUVEREL_RAZORPAY_TEST === "true"
+          ? { type: "secret" }
+          : undefined,
       CHECKOUT_RATE_LIMIT:
         mode === "qa" || mode === "stock-local"
           ? { type: "rate-limit", namespace: "1003", simple: { limit: 15, period: 60 } }
