@@ -27,7 +27,7 @@
 
 ## Staff orders
 
-- Staff can open Orders from Products & stock. The read-only list shows the order reference, placed date, total, and payment status. It starts with the newest orders and links to older orders. Late captures are marked as needing review.
+- Staff can open Orders from Products & stock. The read-only list shows the order reference, placed date, total, and payment status. It starts with the newest orders and links to older orders. Late captures and captures for a different amount are marked as needing review before fulfillment.
 
 Define each area as it comes up. See the [roadmap](roadmap.md) for build order and open questions.
 
