@@ -100,7 +100,7 @@ export async function recordCapturedPayment(
 
   const order = await db
     .prepare(
-      `SELECT o.id, o.subtotal_paise + o.shipping_paise AS amount
+      `SELECT o.id, o.total_paise AS amount
        FROM payments p JOIN orders o ON o.id = p.order_id
        WHERE p.provider = ? AND p.provider_session_id = ?`,
     )
@@ -156,7 +156,7 @@ export async function readPrepaidOrder(
 ): Promise<CheckoutResult> {
   const order = await db
     .prepare(
-      `SELECT o.id, o.reference, o.subtotal_paise + o.shipping_paise AS amountPaise,
+      `SELECT o.id, o.reference, o.total_paise AS amountPaise,
             o.hold_expires_at AS expiresAt, p.provider_session_id AS sessionId, p.status
      FROM orders o JOIN payments p ON p.order_id = o.id
      WHERE o.submission_key = ? AND p.provider = ?`,

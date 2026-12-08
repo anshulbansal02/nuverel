@@ -6,11 +6,12 @@ import type {
   CheckoutReview,
 } from "./checkout";
 import { findDeliveryQuote } from "../delivery/delivery-quote.server";
+import { calculateDiscount, couponTermsQuery, readCoupon } from "./coupons.server";
 import type { OrderVerification } from "./order-verification.server";
 import type { PaymentProvider } from "./payment-provider.server";
 import { prepaidHoldSeconds, readPrepaidOrder } from "./prepaid-orders.server";
 
-type OrderItem = CheckoutReview["items"][number] & { sku: string };
+type OrderItem = CheckoutReview["items"][number] & { sku: string; onSale: number };
 type CatalogItem = Omit<OrderItem, "quantity"> & { stock: number };
 
 async function hash(value: unknown) {
@@ -23,14 +24,16 @@ async function prepareOrder(
   db: D1Database,
   pin: string,
   items: CheckoutItem[],
-  method: CheckoutMethod,
+  { method, coupon: code, phone }: { method: CheckoutMethod; coupon?: string; phone?: string },
+  minimumAmountPaise: number,
 ) {
-  const [delivery, { results }] = await Promise.all([
+  const [delivery, { results }, coupon] = await Promise.all([
     findDeliveryQuote(db, pin),
     db
       .prepare(
         `SELECT v.id, p.name, v.sku, c.label AS colour, v.size_code AS size,
-                v.stock_available AS stock, COALESCE(c.price_override_paise, p.base_price_paise) AS price
+                v.stock_available AS stock, c.on_sale AS onSale,
+                COALESCE(c.price_override_paise, p.base_price_paise) AS price
          FROM product_variants v JOIN product_colors c ON c.id = v.color_id
          JOIN products p ON p.id = c.product_id
          WHERE v.id IN (SELECT value FROM json_each(?))
@@ -42,6 +45,7 @@ async function prepareOrder(
       )
       .bind(JSON.stringify(items.map(({ id }) => id)))
       .all<CatalogItem>(),
+    code ? readCoupon(db, code, phone) : null,
   ]);
   if (delivery.status !== "available" || (method === "cod" && !delivery.allowsCod)) {
     return { status: "deliveryUnavailable" } as const;
@@ -63,20 +67,29 @@ async function prepareOrder(
 
   const shipping = delivery.feePaise;
   const subtotal = available.reduce((sum, { price, quantity }) => sum + price * quantity, 0);
+  const savings = coupon ? calculateDiscount(coupon, available) : null;
+  const total = subtotal + shipping - (savings?.discount ?? 0);
+  if (code && (!savings || total < minimumAmountPaise)) {
+    return { status: "couponUnavailable" } as const;
+  }
+  const promotion = coupon && savings ? { terms: coupon, ...savings } : undefined;
   const quote = await hash([
     pin,
     shipping,
     available.map(({ id, quantity, price }) => [id, quantity, price]),
     ...(method === "prepaid" ? [method] : []),
+    ...(promotion ? [promotion.terms.code, promotion.discount] : []),
   ]);
   const review: CheckoutReview = {
     status: "reviewed",
-    items: available.map(({ sku: _sku, ...item }) => item),
+    items: available.map(({ sku: _sku, onSale: _onSale, ...item }) => item),
     subtotal,
     shipping,
+    total,
+    coupon: promotion ? { code: promotion.terms.code, discount: promotion.discount } : undefined,
     quote,
   };
-  return { status: "ready", review, available } as const;
+  return { status: "ready", review, available, promotion } as const;
 }
 
 async function readOrderStatus(
@@ -86,7 +99,7 @@ async function readOrderStatus(
 ): Promise<CheckoutResult> {
   const order = await db
     .prepare(
-      `SELECT id, reference, payment_method AS method, subtotal_paise + shipping_paise AS due
+      `SELECT id, reference, payment_method AS method, total_paise AS due
        FROM orders WHERE submission_key = ?`,
     )
     .bind(request.key)
@@ -118,9 +131,10 @@ export async function runCheckout(
 
   const prepaid = request.method === "prepaid";
   if (prepaid && !provider) return { status: "unavailable" };
+  const minimumAmountPaise = prepaid ? (provider?.minimumAmountPaise ?? 0) : 0;
   const items = [...request.items].sort((first, second) => first.id.localeCompare(second.id));
   if (request.action === "review") {
-    const order = await prepareOrder(db, request.pin, items, request.method);
+    const order = await prepareOrder(db, request.pin, items, request, minimumAmountPaise);
     return order.status === "ready" ? order.review : order;
   }
 
@@ -134,7 +148,7 @@ export async function runCheckout(
   async function findSubmission(): Promise<CheckoutResult | null> {
     const order = await db
       .prepare(
-        `SELECT reference, submission_hash AS hash, subtotal_paise + shipping_paise AS due
+        `SELECT reference, submission_hash AS hash, total_paise AS due
          FROM orders WHERE submission_key = ?`,
       )
       .bind(key)
@@ -148,7 +162,8 @@ export async function runCheckout(
 
   const existing = await findSubmission();
   if (existing) return existing;
-  const order = await prepareOrder(db, address.pin, items, request.method);
+  const reviewInput = { method: request.method, coupon: request.coupon, phone: address.phone };
+  const order = await prepareOrder(db, address.pin, items, reviewInput, minimumAmountPaise);
   if (order.status !== "ready") return (await findSubmission()) ?? order;
   if (order.review.quote !== quote) return (await findSubmission()) ?? order.review;
   const verification = await verifyNewOrder(request.verificationToken);
@@ -157,12 +172,24 @@ export async function runCheckout(
   const id = crypto.randomUUID();
   const reference = crypto.randomUUID().replaceAll("-", "").toUpperCase();
   try {
+    const { promotion } = order;
+    // A failed guard violates the named discount constraint and rolls back the whole batch.
+    const discountValue = promotion
+      ? `CASE WHEN EXISTS (SELECT 1 FROM (${couponTermsQuery}) WHERE snapshot = ?)
+          AND NOT EXISTS (
+            SELECT 1 FROM json_each(?) expected
+            JOIN product_variants v ON v.id = json_extract(expected.value, '$[0]')
+            JOIN product_colors c ON c.id = v.color_id
+            WHERE c.on_sale <> json_extract(expected.value, '$[1]')
+          ) THEN ? ELSE -1 END`
+      : "0";
     const orderInsert = db
       .prepare(
         `INSERT INTO orders
            (id, reference, submission_key, submission_hash, recipient_name, phone, address_line,
-            city, region, pin, payment_method, subtotal_paise, shipping_paise, allocation_state, hold_expires_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            city, region, pin, payment_method, subtotal_paise, shipping_paise, allocation_state,
+            hold_expires_at, coupon_code, discount_paise)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${discountValue})`,
       )
       .bind(
         id,
@@ -180,11 +207,21 @@ export async function runCheckout(
         order.review.shipping,
         prepaid ? "held" : "committed",
         prepaid ? Math.floor(Date.now() / 1000) + prepaidHoldSeconds : null,
+        promotion?.terms.code ?? null,
+        ...(promotion
+          ? [
+              promotion.terms.code,
+              address.phone.slice(-10),
+              promotion.terms.snapshot,
+              JSON.stringify(order.available.map(({ id, onSale }) => [id, onSale])),
+              promotion.discount,
+            ]
+          : []),
       );
     const itemInsert = db.prepare(
       `INSERT INTO order_items
-         (order_id, variant_id, product_name, sku, colour, size, unit_price_paise, quantity)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+         (order_id, variant_id, product_name, sku, colour, size, unit_price_paise, quantity, discount_paise)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     await db.batch([
       orderInsert,
@@ -198,6 +235,7 @@ export async function runCheckout(
           item.size,
           item.price,
           item.quantity,
+          promotion?.lineDiscounts.get(item.id) ?? 0,
         ),
       ),
       ...(prepaid && provider
@@ -211,13 +249,16 @@ export async function runCheckout(
   } catch (error) {
     const saved = await findSubmission();
     if (saved) return saved;
-    if (error instanceof Error && /checkout_(delivery|item)_changed/.test(error.message)) {
-      const refreshed = await prepareOrder(db, address.pin, items, request.method);
+    if (
+      error instanceof Error &&
+      /checkout_(delivery|item)_changed|valid_order_discount/.test(error.message)
+    ) {
+      const refreshed = await prepareOrder(db, address.pin, items, reviewInput, minimumAmountPaise);
       return refreshed.status === "ready" ? refreshed.review : refreshed;
     }
     throw error;
   }
   return prepaid && provider
     ? readPrepaidOrder(db, provider, key)
-    : { status: "placed", reference, due: order.review.subtotal + order.review.shipping };
+    : { status: "placed", reference, due: order.review.total };
 }

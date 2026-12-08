@@ -21,6 +21,8 @@ const messages = {
     address: { id: "orders.details.address", defaultMessage: "Address" },
     phone: { id: "orders.details.phone", defaultMessage: "Phone" },
     shipping: { id: "orders.details.shipping", defaultMessage: "Shipping fee" },
+    coupon: { id: "orders.details.coupon", defaultMessage: "Coupon" },
+    discount: { id: "orders.details.discount", defaultMessage: "Discount" },
     size: { id: "orders.details.size", defaultMessage: "Size" },
     colour: { id: "orders.details.colour", defaultMessage: "Colour" },
     sku: { id: "orders.details.sku", defaultMessage: "SKU" },
@@ -73,6 +75,12 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
                   value: intl.formatMessage(fulfillmentLabels[result.order.payment]),
                 },
                 { label: msg("shipping"), value: money(result.order.shippingPaise) },
+                ...(result.order.couponCode
+                  ? [
+                      { label: msg("coupon"), value: result.order.couponCode },
+                      { label: msg("discount"), value: money(result.order.discountPaise) },
+                    ]
+                  : []),
                 { label: msg("total"), value: money(result.order.totalPaise) },
               ]}
             />

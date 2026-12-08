@@ -5,6 +5,14 @@ import { deliveryPinPattern } from "../delivery/delivery-quote";
 export const checkoutPath = "/api/checkout";
 export const checkoutVerificationAction = "place_order";
 export const checkoutPhonePattern = /^(?:\+91(?: |-)?)?[0-9]{10}$/;
+export const couponCodeMaxLength = 32;
+const coupon = z
+  .string()
+  .trim()
+  .max(couponCodeMaxLength)
+  .transform((code) => code.toUpperCase() || undefined)
+  .optional();
+const phone = z.string().trim().regex(checkoutPhonePattern);
 const pin = z.string().trim().regex(deliveryPinPattern);
 const paymentMethod = z.enum(["cod", "prepaid"]).default("cod");
 const items = z
@@ -14,17 +22,25 @@ const items = z
   .refine((lines) => new Set(lines.map(({ id }) => id)).size === lines.length);
 
 export const checkoutRequest = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("review"), pin, items, method: paymentMethod }),
+  z.object({
+    action: z.literal("review"),
+    pin,
+    items,
+    method: paymentMethod,
+    phone: phone.optional(),
+    coupon,
+  }),
   z.object({
     action: z.literal("place"),
     items,
     method: paymentMethod,
+    coupon,
     key: z.uuid(),
     verificationToken: z.string().min(1).max(2048),
     quote: z.string().regex(/^[a-f0-9]{64}$/),
     address: z.object({
       name: z.string().trim().min(1).max(100),
-      phone: z.string().trim().regex(checkoutPhonePattern),
+      phone,
       line: z.string().trim().min(1).max(240),
       city: z.string().trim().min(1).max(100),
       region: z.string().trim().min(1).max(100),
@@ -69,6 +85,8 @@ export type CheckoutReview = {
   }[];
   subtotal: number;
   shipping: number;
+  coupon?: { code: string; discount: number };
+  total: number;
   quote: string;
 };
 
@@ -96,6 +114,7 @@ export type CheckoutResult =
         | "unavailable"
         | "rateLimited"
         | "deliveryUnavailable"
+        | "couponUnavailable"
         | "keyConflict"
         | "challengeRequired"
         | "paymentPending"
