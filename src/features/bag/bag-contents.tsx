@@ -11,11 +11,7 @@ import { bagMessages } from "./messages";
 
 export function BagContents({ onOpenProduct }: { onOpenProduct?: () => void }) {
   const intl = useIntl();
-  const { lines, ready, changeQuantity, remove } = useBag();
-  const total = lines.reduce(
-    (sum, { colour, quantity }) => sum + quantity * colour.priceInRupees,
-    0,
-  );
+  const { lines, ready, changeQuantity, remove, subtotalPaise } = useBag();
 
   if (!ready) return <Text>{intl.formatMessage(bagMessages.loading)}</Text>;
   if (lines.length === 0) return <Text>{intl.formatMessage(bagMessages.empty)}</Text>;
@@ -80,7 +76,7 @@ export function BagContents({ onOpenProduct }: { onOpenProduct?: () => void }) {
         })}
       </MediaList>
       <Text variant="strong">
-        {intl.formatMessage(bagMessages.subtotal, { amount: rupees.format(total) })}
+        {intl.formatMessage(bagMessages.subtotal, { amount: rupees.format(subtotalPaise / 100) })}
       </Text>
     </Stack>
   );

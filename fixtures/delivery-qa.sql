@@ -1,5 +1,9 @@
-INSERT INTO delivery_zones (id, name, fee_paise, allows_cod)
-VALUES ('qa-cod', 'QA delivery with COD', 4900, 1), ('qa-prepaid', 'QA prepaid delivery', 9900, 0)
+INSERT INTO shipping_policies (id, flat_fee_paise, free_shipping_minimum_paise)
+VALUES (1, 10000, 49900)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO delivery_zones (id, name, allows_cod)
+VALUES ('qa-cod', 'QA delivery with COD', 1), ('qa-prepaid', 'QA prepaid delivery', 0)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO delivery_pins (pin, zone_id)

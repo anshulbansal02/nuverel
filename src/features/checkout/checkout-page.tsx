@@ -47,8 +47,18 @@ const messages = defineMessages({
   },
   deliveryUnavailable: {
     id: "checkout.deliveryUnavailable",
+    defaultMessage: "We don’t deliver to this PIN code yet.",
+  },
+  codUnavailable: {
+    id: "checkout.codUnavailable",
     defaultMessage: "Cash on delivery isn’t available for this PIN code.",
   },
+  paymentMinimum: {
+    id: "checkout.paymentMinimum",
+    defaultMessage:
+      "The order total is too low for online payment. Choose cash on delivery if available.",
+  },
+  freeShipping: { id: "checkout.freeShipping", defaultMessage: "Free delivery" },
   invalid: {
     id: "checkout.invalid",
     defaultMessage: "Check your phone number, delivery information and bag.",
@@ -108,10 +118,6 @@ const messages = defineMessages({
   paymentUnavailable: {
     id: "checkout.paymentUnavailable",
     defaultMessage: "We couldn’t check the payment. Try checking its status again.",
-  },
-  prepaidDeliveryUnavailable: {
-    id: "checkout.prepaidDeliveryUnavailable",
-    defaultMessage: "We don’t deliver to this PIN code yet.",
   },
 });
 
@@ -414,13 +420,7 @@ export function CheckoutPage({
         )
           setReview(undefined);
         setFeedback(
-          msg(
-            placing && result.status === "unavailable"
-              ? "retryNeeded"
-              : method === "prepaid" && result.status === "deliveryUnavailable"
-                ? "prepaidDeliveryUnavailable"
-                : result.status,
-          ),
+          msg(placing && result.status === "unavailable" ? "retryNeeded" : result.status),
         );
       }
     } catch {
@@ -582,7 +582,9 @@ export function CheckoutPage({
                       {intl.formatMessage(subtotalText, { amount: money(review.subtotal) })}
                     </Text>
                     <Text>
-                      {intl.formatMessage(shippingText, { amount: money(review.shipping) })}
+                      {review.shipping === 0
+                        ? msg("freeShipping")
+                        : intl.formatMessage(shippingText, { amount: money(review.shipping) })}
                     </Text>
                     {review.coupon ? (
                       <Text>
