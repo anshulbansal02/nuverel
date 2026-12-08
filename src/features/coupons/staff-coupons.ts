@@ -6,7 +6,12 @@ import { catalogDatabase } from "../../config/runtime.server";
 import { canAccessStaff } from "../../lib/staff-access.server";
 import { couponCode } from "./coupon-code";
 import { validateCoupon, type CouponDraftInput } from "./coupon-draft";
-import { changeCouponStatus, insertCoupon, readCoupons } from "./staff-coupons.server";
+import {
+  changeCouponStatus,
+  insertCoupon,
+  readCoupons,
+  readCouponVariants,
+} from "./staff-coupons.server";
 
 export const couponListSearch = z.object({ after: couponCode.optional().catch(undefined) });
 
@@ -33,8 +38,9 @@ export const loadCoupons = createServerFn({ method: "GET" })
   });
 
 export const loadCouponForm = createServerFn({ method: "GET" }).handler(async () => {
-  const { status } = await couponAdminDatabase();
-  return { status };
+  const access = await couponAdminDatabase();
+  if (access.status !== "ready") return access;
+  return { status: "ready", variants: await readCouponVariants(access.db) } as const;
 });
 
 export const createCoupon = createServerFn({ method: "POST" })

@@ -83,10 +83,14 @@ async function prepareOrder(
     available.map(({ id, quantity, price }) => [id, quantity, price]),
     ...(method === "prepaid" ? [method] : []),
     ...(promotion ? [promotion.terms.code, promotion.discount] : []),
+    ...(promotion?.freeQuantities ? [[...promotion.freeQuantities]] : []),
   ]);
   const review: CheckoutReview = {
     status: "reviewed",
-    items: available.map(({ sku: _sku, onSale: _onSale, ...item }) => item),
+    items: available.map(({ sku: _sku, onSale: _onSale, ...item }) => ({
+      ...item,
+      freeQuantity: promotion?.freeQuantities?.get(item.id),
+    })),
     subtotal,
     shipping,
     total,
