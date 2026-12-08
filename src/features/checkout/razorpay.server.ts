@@ -20,6 +20,32 @@ const payment = z.object({
   amount_refunded: z.int().nonnegative(),
 });
 
+export const razorpayCapture = payment.extend({
+  currency: z.literal("INR"),
+  status: z.literal("captured"),
+  captured: z.literal(true),
+  amount_refunded: z.literal(0),
+});
+
+export async function verifyRazorpaySignature(
+  secret: string,
+  signature: string,
+  body: BufferSource,
+) {
+  if (!/^[a-f0-9]{64}$/i.test(signature)) return false;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"],
+  );
+  const bytes = Uint8Array.from(signature.match(/.{2}/g) ?? [], (byte) =>
+    Number.parseInt(byte, 16),
+  );
+  return crypto.subtle.verify("HMAC", key, bytes, body);
+}
+
 function mapOrder(value: unknown): PaymentSession {
   const parsed = order.parse(value);
   return { id: parsed.id, reference: parsed.receipt, amountPaise: parsed.amount };
@@ -71,20 +97,12 @@ export function razorpayTestProvider(): PaymentProvider | null {
       if (matches.length > 1) throw new Error("Multiple Razorpay orders share a receipt");
       return matches[0] ? mapOrder(matches[0]) : null;
     },
-    async verifyProof({ orderId, paymentId, signature }) {
-      if (!/^[a-f0-9]{64}$/i.test(signature)) return false;
-      const encoder = new TextEncoder();
-      const hmac = await crypto.subtle.importKey(
-        "raw",
-        encoder.encode(secret),
-        { name: "HMAC", hash: "SHA-256" },
-        false,
-        ["verify"],
+    verifyProof({ orderId, paymentId, signature }) {
+      return verifyRazorpaySignature(
+        secret,
+        signature,
+        new TextEncoder().encode(`${orderId}|${paymentId}`),
       );
-      const bytes = Uint8Array.from(signature.match(/.{2}/g) ?? [], (byte) =>
-        Number.parseInt(byte, 16),
-      );
-      return crypto.subtle.verify("HMAC", hmac, bytes, encoder.encode(`${orderId}|${paymentId}`));
     },
     async readPayment(sessionId, amountPaise) {
       const response = await request(`/${orderId.parse(sessionId)}/payments`);

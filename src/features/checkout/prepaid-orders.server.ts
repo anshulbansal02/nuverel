@@ -53,11 +53,18 @@ async function createPaymentSession(
     .first<string>("provider_session_id");
 }
 
-async function confirmCaptured(db: D1Database, orderId: string, paymentId: string) {
-  const [, saved] = await db.batch<{ status: PrepaidOrder["status"] }>([
+async function confirmCaptured(
+  db: D1Database,
+  orderId: string,
+  paymentId: string,
+  event?: { provider: string; id: string },
+) {
+  const statements = [
     db
       .prepare(
-        "UPDATE orders SET allocation_state = 'committed' WHERE id = ? AND allocation_state = 'held'",
+        `UPDATE orders SET allocation_state = CASE
+          WHEN hold_expires_at > unixepoch() THEN 'committed' ELSE 'released' END
+         WHERE id = ? AND allocation_state = 'held'`,
       )
       .bind(orderId),
     db
@@ -65,11 +72,58 @@ async function confirmCaptured(db: D1Database, orderId: string, paymentId: strin
         `UPDATE payments SET provider_payment_id = ?, status = CASE
         WHEN (SELECT allocation_state FROM orders WHERE id = ?) = 'committed' THEN 'paid'
         ELSE 'review' END
-       WHERE order_id = ? RETURNING status`,
+       WHERE order_id = ? AND status IN ('pending', 'expired')`,
       )
       .bind(paymentId, orderId, orderId),
-  ]);
+    db.prepare("SELECT status FROM payments WHERE order_id = ?").bind(orderId),
+  ];
+  if (event) {
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO payment_events (provider, event_id, order_id, provider_payment_id)
+           VALUES (?, ?, ?, ?) ON CONFLICT (provider, event_id) DO NOTHING`,
+        )
+        .bind(event.provider, event.id, orderId, paymentId),
+    );
+  }
+  const [, , saved] = await db.batch<{ status: PrepaidOrder["status"] }>(statements);
   return saved?.results[0]?.status === "paid";
+}
+
+export async function recordCapturedPayment(
+  db: D1Database,
+  capture: {
+    provider: string;
+    eventId: string;
+    sessionId: string;
+    paymentId: string;
+    amount: number;
+  },
+) {
+  const duplicate = await db
+    .prepare("SELECT 1 FROM payment_events WHERE provider = ? AND event_id = ?")
+    .bind(capture.provider, capture.eventId)
+    .first();
+  if (duplicate) return;
+
+  const order = await db
+    .prepare(
+      `SELECT o.id, o.subtotal_paise + o.shipping_paise AS amount
+       FROM payments p JOIN orders o ON o.id = p.order_id
+       WHERE p.provider = ? AND p.provider_session_id = ?`,
+    )
+    .bind(capture.provider, capture.sessionId)
+    .first<{ id: string; amount: number }>();
+  if (!order) return;
+  if (order.amount !== capture.amount) {
+    console.warn("Captured checkout payment does not match the order total");
+    return;
+  }
+  await confirmCaptured(db, order.id, capture.paymentId, {
+    provider: capture.provider,
+    id: capture.eventId,
+  });
 }
 
 async function expireHold(db: D1Database, id: string) {

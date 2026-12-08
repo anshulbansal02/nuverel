@@ -7,3 +7,6 @@ CHECKOUT_TURNSTILE_SECRET=
 # Optional. Use only in stock-local mode with NUVEREL_RAZORPAY_TEST=true.
 RAZORPAY_TEST_KEY_ID=
 RAZORPAY_TEST_KEY_SECRET=
+
+# Separate webhook signing secret. Also set NUVEREL_RAZORPAY_WEBHOOKS=true.
+RAZORPAY_TEST_WEBHOOK_SECRET=
