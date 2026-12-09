@@ -14,7 +14,8 @@ const paymentStatus = `CASE WHEN o.payment_method = 'cod' THEN 'cod'
   WHEN ${refundableReview} AND ${confirmedRefund} THEN 'refunded'
   ELSE COALESCE(p.status, 'review') END`;
 const packingEligible = `s.state = 'booked' AND ${shipmentEligibleOrder}`;
-const packingQueue = `CASE WHEN ${packingEligible} THEN
+const canStartPacking = `s.order_id IS NULL AND ${shipmentEligibleOrder}`;
+const packingQueue = `CASE WHEN ${shipmentEligibleOrder} THEN
   CASE WHEN s.packed_at IS NULL THEN 'toPack' ELSE 'readyForPickup' END END`;
 
 type OrderSummary = {
@@ -74,6 +75,9 @@ type OrderDetails = Pick<OrderSummary, "reference" | "totalPaise" | "payment" | 
     | "order_changed"
     | null;
   trackingNumber: string | null;
+  canStartPacking: 0 | 1;
+  invoiceNumber: string | null;
+  invoiceDate: string | null;
 };
 
 type OrderItem = {
@@ -83,6 +87,8 @@ type OrderItem = {
   size: string;
   quantity: number;
   unitPricePaise: number;
+  hsnCode: string | null;
+  discountPaise: number;
 };
 
 export async function readOrderDetails(db: D1Database, reference: string) {
@@ -93,20 +99,55 @@ export async function readOrderDetails(db: D1Database, reference: string) {
       o.total_paise AS totalPaise, o.coupon_code AS couponCode, o.discount_paise AS discountPaise,
       ${paymentStatus} AS payment, ${packingQueue} AS packing,
       CASE WHEN ${refundableReview} AND NOT ${confirmedRefund} THEN 1 ELSE 0 END AS canCheckRefund,
+      CASE WHEN ${canStartPacking} AND invoice.order_id IS NULL THEN 1 ELSE 0 END AS canStartPacking,
+      invoice.number AS invoiceNumber, invoice.issued_on AS invoiceDate,
       s.state AS shipmentState, s.review_reason AS shipmentReview,
       CASE WHEN s.state = 'booked' THEN s.waybill END AS trackingNumber
       FROM orders o LEFT JOIN payments p ON p.order_id = o.id
-      LEFT JOIN shipments s ON s.order_id = o.id WHERE o.reference = ?`)
+      LEFT JOIN shipments s ON s.order_id = o.id
+      LEFT JOIN order_invoices invoice ON invoice.order_id = o.id WHERE o.reference = ?`)
       .bind(reference),
     db
       .prepare(`SELECT i.sku, i.product_name AS name, i.colour, i.size, i.quantity,
-      i.unit_price_paise AS unitPricePaise
+      i.unit_price_paise AS unitPricePaise, i.hsn_code AS hsnCode, i.discount_paise AS discountPaise
       FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.reference = ?
       ORDER BY i.product_name, i.sku, i.variant_id`)
       .bind(reference),
   ]);
   const order = orders?.results[0] as OrderDetails | undefined;
   return order ? { ...order, items: items?.results as OrderItem[] } : undefined;
+}
+
+type PackingStartResult =
+  | "recorded"
+  | "alreadyRecorded"
+  | "duplicate"
+  | "invalidDate"
+  | "ineligible";
+
+export async function startPackingOrder(
+  db: D1Database,
+  { reference, number, issuedOn }: { reference: string; number: string; issuedOn: string },
+): Promise<PackingStartResult> {
+  const [, result] = await db.batch<{ status: PackingStartResult }>([
+    db
+      .prepare(`INSERT INTO order_invoices (order_id, number, issued_on)
+      SELECT o.id, ?1, ?2 FROM orders o LEFT JOIN shipments s ON s.order_id = o.id
+      WHERE o.reference = ?3 AND ${canStartPacking} AND ?2 <= date('now', '+05:30')
+      ON CONFLICT DO NOTHING`)
+      .bind(number, issuedOn, reference),
+    db
+      .prepare(`SELECT CASE
+        WHEN invoice.number = ?1 AND invoice.issued_on = ?2 THEN 'recorded'
+        WHEN invoice.order_id IS NOT NULL THEN 'alreadyRecorded'
+        WHEN NOT (${canStartPacking}) THEN 'ineligible'
+        WHEN ?2 > date('now', '+05:30') THEN 'invalidDate'
+        ELSE 'duplicate' END AS status
+      FROM orders o LEFT JOIN shipments s ON s.order_id = o.id
+      LEFT JOIN order_invoices invoice ON invoice.order_id = o.id WHERE o.reference = ?3`)
+      .bind(number, issuedOn, reference),
+  ]);
+  return result?.results[0]?.status ?? "ineligible";
 }
 
 export async function markShipmentPacked(db: D1Database, reference: string) {
