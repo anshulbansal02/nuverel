@@ -68,6 +68,7 @@ export const guestOrderMessages = defineMessages({
   status: { id: "guestOrders.status", defaultMessage: "Status" },
   preparing: { id: "guestOrders.preparing", defaultMessage: "Preparing" },
   packed: { id: "guestOrders.packed", defaultMessage: "Packed" },
+  shipped: { id: "guestOrders.shipped", defaultMessage: "Shipped" },
   closed: { id: "guestOrders.closed", defaultMessage: "Closed" },
   tracking: { id: "guestOrders.tracking", defaultMessage: "Tracking number" },
   track: { id: "guestOrders.track", defaultMessage: "Track with Delhivery" },

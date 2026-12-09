@@ -17,7 +17,21 @@ export type ShipmentOrder = {
 
 export type ShipmentCarrier = {
   id: string;
+  pickupLocation: string;
   allocateWaybill: () => Promise<string>;
   book: (order: ShipmentOrder, waybill: string) => Promise<boolean>;
   hasBooking: (reference: string, waybill: string) => Promise<boolean>;
+};
+
+export type PickupParcel = { reference: string; waybill: string };
+
+export type PickupCarrier = Pick<ShipmentCarrier, "id" | "pickupLocation"> & {
+  schedule: (pickup: {
+    date: string;
+    time: string;
+    expectedCount: number;
+  }) => Promise<
+    { status: "scheduled"; carrierReference: string } | { status: "rejected" | "review" }
+  >;
+  collectedWaybills: (parcels: PickupParcel[]) => Promise<string[]>;
 };
