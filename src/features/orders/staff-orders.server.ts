@@ -1,4 +1,6 @@
 import type { PaymentProvider } from "../checkout/payment-provider.server";
+import { shipmentEligibleOrder } from "../shipping/shipment-booking.server";
+import type { PackingQueue } from "./order-queue";
 
 const pageSize = 25;
 const refundableReview = `p.status = 'review' AND o.allocation_state = 'released'
@@ -11,25 +13,41 @@ const confirmedRefund = `EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id
 const paymentStatus = `CASE WHEN o.payment_method = 'cod' THEN 'cod'
   WHEN ${refundableReview} AND ${confirmedRefund} THEN 'refunded'
   ELSE COALESCE(p.status, 'review') END`;
+const packingEligible = `s.state = 'booked' AND ${shipmentEligibleOrder}`;
+const packingQueue = `CASE WHEN ${packingEligible} THEN
+  CASE WHEN s.packed_at IS NULL THEN 'toPack' ELSE 'readyForPickup' END END`;
 
 type OrderSummary = {
   reference: string;
   createdAt: number;
   totalPaise: number;
   payment: "cod" | "pending" | "paid" | "expired" | "review" | "refunded";
+  packing: PackingQueue | null;
 };
 
-export async function readOrders(db: D1Database, before: string | undefined) {
+export async function readOrders(db: D1Database, before?: string, queue?: PackingQueue) {
+  const conditions = [];
+  const parameters = [];
+  if (queue) {
+    conditions.push(`${packingQueue} = ?`);
+    parameters.push(queue);
+  }
+  if (before) {
+    conditions.push(
+      "(o.created_at, o.reference) < (SELECT created_at, reference FROM orders WHERE reference = ?)",
+    );
+    parameters.push(before);
+  }
   const query = `SELECT o.reference, unixepoch(o.created_at) AS createdAt,
        o.total_paise AS totalPaise,
-       ${paymentStatus} AS payment
-    FROM orders o LEFT JOIN payments p ON p.order_id = o.id
-    ${before ? "WHERE (o.created_at, o.reference) < (SELECT created_at, reference FROM orders WHERE reference = ?)" : ""}
+       ${paymentStatus} AS payment, ${packingQueue} AS packing
+    FROM orders o LEFT JOIN payments p ON p.order_id = o.id LEFT JOIN shipments s ON s.order_id = o.id
+    ${conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""}
     ORDER BY o.created_at DESC, o.reference DESC LIMIT ?`;
-  const statement = db.prepare(query);
-  const { results } = await (
-    before ? statement.bind(before, pageSize + 1) : statement.bind(pageSize + 1)
-  ).all<OrderSummary>();
+  const { results } = await db
+    .prepare(query)
+    .bind(...parameters, pageSize + 1)
+    .all<OrderSummary>();
 
   return {
     orders: results.slice(0, pageSize),
@@ -37,7 +55,7 @@ export async function readOrders(db: D1Database, before: string | undefined) {
   };
 }
 
-type OrderDetails = Pick<OrderSummary, "reference" | "totalPaise" | "payment"> & {
+type OrderDetails = Pick<OrderSummary, "reference" | "totalPaise" | "payment" | "packing"> & {
   recipient: string;
   phone: string;
   address: string;
@@ -73,7 +91,7 @@ export async function readOrderDetails(db: D1Database, reference: string) {
       .prepare(`SELECT o.reference, o.recipient_name AS recipient, o.phone, o.address_line AS address,
       o.city, o.region, o.pin, o.shipping_paise AS shippingPaise,
       o.total_paise AS totalPaise, o.coupon_code AS couponCode, o.discount_paise AS discountPaise,
-      ${paymentStatus} AS payment,
+      ${paymentStatus} AS payment, ${packingQueue} AS packing,
       CASE WHEN ${refundableReview} AND NOT ${confirmedRefund} THEN 1 ELSE 0 END AS canCheckRefund,
       s.state AS shipmentState, s.review_reason AS shipmentReview,
       CASE WHEN s.state = 'booked' THEN s.waybill END AS trackingNumber
@@ -89,6 +107,22 @@ export async function readOrderDetails(db: D1Database, reference: string) {
   ]);
   const order = orders?.results[0] as OrderDetails | undefined;
   return order ? { ...order, items: items?.results as OrderItem[] } : undefined;
+}
+
+export async function markShipmentPacked(db: D1Database, reference: string) {
+  const [, confirmed] = await db.batch([
+    db
+      .prepare(`UPDATE shipments AS s SET packed_at = unixepoch()
+      WHERE s.packed_at IS NULL AND s.order_id = (
+        SELECT o.id FROM orders o WHERE o.reference = ? AND ${packingEligible}
+      )`)
+      .bind(reference),
+    db
+      .prepare(`SELECT 1 FROM orders o JOIN shipments s ON s.order_id = o.id
+      WHERE o.reference = ? AND ${packingEligible} AND s.packed_at IS NOT NULL`)
+      .bind(reference),
+  ]);
+  return confirmed?.results.length ? "packed" : "ineligible";
 }
 
 export async function reconcileOrderRefund(

@@ -27,8 +27,8 @@
 
 ## Staff orders
 
-- Staff can open Orders from Products & stock. The read-only list shows the order reference, placed date, total, and payment status. It starts with the newest orders and links to older orders. Late captures and captures for a different amount are marked as needing review before fulfillment.
-- Staff can open an order to see the saved items, delivery address, payment, and fulfillment status. The detail view is read-only at launch.
+- Staff can open Orders from Products & stock. Orders shows the reference, placed date, total, payment status, and packing status when applicable. Staff can filter for **To pack** and **Ready for pickup**. Late or mismatched payments need review before fulfillment.
+- Staff can open an order to see its saved items, delivery address, payment, and fulfillment status. The detail page also lets staff check a late-payment refund and mark an eligible booked parcel as packed.
 
 Define each area as it comes up. See the [roadmap](roadmap.md) for build order and open questions.
 

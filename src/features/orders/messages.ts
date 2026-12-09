@@ -10,6 +10,9 @@ export const orderMessages = defineMessages({
   expired: { id: "orders.expired", defaultMessage: "Online · Expired" },
   review: { id: "orders.review", defaultMessage: "Online · Needs review" },
   refunded: { id: "orders.refunded", defaultMessage: "Online · Refunded" },
+  packing: { id: "orders.packing", defaultMessage: "Packing" },
+  toPack: { id: "orders.packing.toPack", defaultMessage: "To pack" },
+  readyForPickup: { id: "orders.packing.readyForPickup", defaultMessage: "Ready for pickup" },
   forbidden: { id: "orders.forbidden", defaultMessage: "You need staff access to view orders." },
 });
 

@@ -6,7 +6,7 @@ import { OrdersPage, OrdersPending, ordersTitle } from "../features/orders/order
 
 export const Route = createFileRoute("/admin/orders")({
   validateSearch: orderListSearch,
-  loaderDeps: ({ search }) => ({ before: search.before }),
+  loaderDeps: ({ search }) => ({ before: search.before, queue: search.queue }),
   loader: {
     handler: ({ deps }) => loadOrders({ data: deps }),
     staleReloadMode: "blocking",
@@ -23,5 +23,6 @@ export const Route = createFileRoute("/admin/orders")({
 });
 
 function OrdersRoute() {
-  return <OrdersPage result={Route.useLoaderData()} before={Route.useSearch().before} />;
+  const { before, queue } = Route.useSearch();
+  return <OrdersPage result={Route.useLoaderData()} before={before} queue={queue} />;
 }
