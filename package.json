@@ -14,13 +14,16 @@
     "deploy:prod": "pnpm build --mode production && cf deploy --prebuilt --mode production --no-provision"
   },
   "dependencies": {
+    "@better-auth/passkey": "1.7.30",
     "@marsidev/react-turnstile": "1.6.4",
     "@orama/orama": "3.1.18",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
     "@ui-sdk/core": "0.1.0-beta.24",
     "@ui-sdk/react": "0.1.0-beta.24",
+    "better-auth": "1.7.30",
     "class-variance-authority": "0.7.1",
+    "cookie-es": "3.1.1",
     "csv-parse": "7.0.3",
     "image-size": "2.3.0",
     "jose": "6.3.0",

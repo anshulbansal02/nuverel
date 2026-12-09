@@ -13,7 +13,13 @@ const fromPrice = defineMessage<{ price: string }>({
   defaultMessage: "From {price}",
 });
 
-export function ShopNavigation({ sections }: { sections: Catalog["sections"] }) {
+export function ShopNavigation({
+  sections,
+  extra,
+}: {
+  sections: Catalog["sections"];
+  extra?: React.ReactNode;
+}) {
   const intl = useIntl();
   return (
     <Navigation label={intl.formatMessage(catalogMessages.sections)}>
@@ -28,6 +34,7 @@ export function ShopNavigation({ sections }: { sections: Catalog["sections"] }) 
           {section.label}
         </Link>
       ))}
+      {extra}
     </Navigation>
   );
 }

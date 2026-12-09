@@ -2,10 +2,11 @@ import { z } from "zod";
 
 import { couponCodeMaxLength } from "../coupons/coupon-code";
 import { deliveryPinPattern } from "../delivery/delivery-quote";
+import { email, indianMobilePattern } from "../guest-orders/contacts";
 
 export const checkoutPath = "/api/checkout";
 export const checkoutVerificationAction = "place_order";
-export const checkoutPhonePattern = /^(?:\+91(?: |-)?)?[0-9]{10}$/;
+export const checkoutPhonePattern = indianMobilePattern;
 const coupon = z
   .string()
   .trim()
@@ -41,6 +42,7 @@ export const checkoutRequest = z.discriminatedUnion("action", [
     address: z.object({
       name: z.string().trim().min(1).max(100),
       phone,
+      email: email.optional(),
       line: z.string().trim().min(1).max(240),
       city: z.string().trim().min(1).max(100),
       region: z.string().trim().min(1).max(100),

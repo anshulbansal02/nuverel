@@ -17,6 +17,16 @@ export function clientIp(request: Request) {
 }
 
 export const runtimeConfig = {
+  get guestAuth() {
+    const mode = import.meta.env.MODE;
+    return {
+      mode,
+      origin: binding("GUEST_AUTH_ORIGIN"),
+      secret: binding("GUEST_AUTH_SECRET"),
+      contacts: binding("GUEST_AUTH_QA_CONTACTS"),
+      limiter: binding("GUEST_AUTH_LIMIT") as RateLimit | undefined,
+    };
+  },
   get delhiveryStaging() {
     return {
       token: import.meta.env.MODE === "qa" ? binding("DELHIVERY_STAGING_TOKEN") : undefined,

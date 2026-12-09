@@ -36,6 +36,11 @@
 - Staff can open Orders from Products & stock. Orders shows the reference, placed date, total, payment status, and packing status when applicable. Staff can filter for **To pack** and **Ready for pickup**. Late or mismatched payments need review before fulfillment.
 - Staff can open an order to see its saved items, delivery address, payment, and fulfillment status. The detail page also lets staff check a late-payment refund and mark an eligible booked parcel as packed.
 
+## Guest orders
+
+- Shoppers can save a confirmed order from the checkout browser with a code sent to the delivery phone or optional email. Checkout requires no code. Return to **My Orders** using that contact or a saved passkey.
+- **My Orders** shows all open orders and orders closed in the last 90 days, including order details and available tracking. Shoppers can contact support for older closed orders. See the [guest order access design](commerce-design.md#guest-order-access).
+
 Define each area as it comes up. See the [roadmap](roadmap.md) for build order and open questions.
 
 Use Trenzura's catalog, product pages, checkout, order tracking, and store admin as prompts when defining launch behavior.
