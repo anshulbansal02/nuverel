@@ -9,6 +9,7 @@ import { RecordList, RecordListItem } from "../../lib/ui/record-list";
 import { Text } from "../../lib/ui/text";
 import { checkOrderRefund, packOrder, type loadOrderDetails } from "./load-orders";
 import { orderLabel, orderMessages } from "./messages";
+import { invoiceLabels, StartPackingForm } from "./start-packing-form";
 
 const messages = {
   ...orderMessages,
@@ -22,6 +23,7 @@ const messages = {
     refundClosed: { id: "orders.fulfillment.refunded", defaultMessage: "Closed after refund" },
     shipment: { id: "orders.shipment", defaultMessage: "Shipment booking" },
     booking: { id: "orders.shipment.booking", defaultMessage: "Booking in progress" },
+    bookingQueued: { id: "orders.shipment.bookingQueued", defaultMessage: "Awaiting booking" },
     booked: { id: "orders.shipment.booked", defaultMessage: "Booked" },
     packOrder: { id: "orders.packing.action", defaultMessage: "Mark as packed" },
     savingPacking: { id: "orders.packing.saving", defaultMessage: "Marking order as packed" },
@@ -77,6 +79,7 @@ const messages = {
     size: { id: "orders.details.size", defaultMessage: "Size" },
     colour: { id: "orders.details.colour", defaultMessage: "Colour" },
     sku: { id: "orders.details.sku", defaultMessage: "SKU" },
+    hsn: { id: "orders.details.hsn", defaultMessage: "HSN code" },
     quantity: { id: "orders.details.quantity", defaultMessage: "Quantity" },
     unitPrice: { id: "orders.details.unitPrice", defaultMessage: "Unit price" },
     missing: { id: "orders.details.missing", defaultMessage: "Order not found." },
@@ -199,7 +202,7 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
             <PackingAction
               key={`packing-${result.order.reference}`}
               reference={result.order.reference}
-              canPack={result.order.packing === "toPack"}
+              canPack={result.order.shipmentState === "booked" && result.order.packing === "toPack"}
             />
             <RecordList>
               <RecordListItem
@@ -221,6 +224,23 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
                               ? "shipmentReview"
                               : result.order.shipmentState,
                           ),
+                        },
+                      ]
+                    : result.order.invoiceNumber
+                      ? [{ label: msg("shipment"), value: msg("bookingQueued") }]
+                      : []),
+                  ...(result.order.invoiceNumber && result.order.invoiceDate
+                    ? [
+                        {
+                          label: intl.formatMessage(invoiceLabels.number),
+                          value: result.order.invoiceNumber,
+                        },
+                        {
+                          label: intl.formatMessage(invoiceLabels.date),
+                          value: intl.formatDate(`${result.order.invoiceDate}T00:00:00Z`, {
+                            dateStyle: "medium",
+                            timeZone: "UTC",
+                          }),
                         },
                       ]
                     : []),
@@ -263,14 +283,23 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
                   title={item.name}
                   fields={[
                     { label: msg("sku"), value: item.sku },
+                    ...(item.hsnCode ? [{ label: msg("hsn"), value: item.hsnCode }] : []),
                     { label: msg("colour"), value: item.colour },
                     { label: msg("size"), value: item.size },
                     { label: msg("quantity"), value: intl.formatNumber(item.quantity) },
                     { label: msg("unitPrice"), value: money(item.unitPricePaise) },
+                    ...(item.discountPaise
+                      ? [{ label: msg("discount"), value: money(item.discountPaise) }]
+                      : []),
                   ]}
                 />
               ))}
             </RecordList>
+            <StartPackingForm
+              key={result.order.reference}
+              reference={result.order.reference}
+              available={result.order.canStartPacking === 1}
+            />
           </>
         ) : result.status === "loading" ? (
           <output>{msg("loading")}</output>

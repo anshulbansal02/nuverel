@@ -11,6 +11,7 @@ import {
   readOrderDetails,
   readOrders,
   reconcileOrderRefund,
+  startPackingOrder,
 } from "./staff-orders.server";
 
 const reference = z.string().regex(/^[A-F0-9]{32}$/);
@@ -105,6 +106,37 @@ export const packOrder = createServerFn({ method: "POST" })
         return await markShipmentPacked(db, data);
       } catch {
         console.error("Could not mark shipment packed");
+      }
+    }
+    return "error" as const;
+  });
+
+const packingInvoice = z.object({
+  reference,
+  number: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9/-]{1,16}$/),
+  issuedOn: z.iso.date(),
+});
+
+export const startOrderPacking = createServerFn({ method: "POST" })
+  .validator(z.object({ reference: z.string(), number: z.string(), issuedOn: z.string() }))
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    if (!(await canAccessStaff())) {
+      setResponseStatus(403);
+      return "forbidden" as const;
+    }
+
+    const invoice = packingInvoice.safeParse(data);
+    if (!invoice.success) return "invalid" as const;
+    const db = catalogDatabase();
+    if (db) {
+      try {
+        return await startPackingOrder(db, invoice.data);
+      } catch {
+        console.error("Could not record order invoice");
       }
     }
     return "error" as const;
