@@ -15,8 +15,10 @@ export async function findDeliveryQuote(db: D1Database, pin: string): Promise<De
 
   const zone = await db
     .prepare(
-      `SELECT ${shippingFields}, z.allows_cod AS allowsCod
+      `SELECT ${shippingFields}, z.allows_cod AS allowsCod,
+              state.code AS stateCode, state.name AS stateName
        FROM delivery_pins p JOIN delivery_zones z ON z.id = p.zone_id
+       JOIN delivery_states state ON state.code = p.state_code
        LEFT JOIN shipping_policies s ON s.id = 1 WHERE p.pin = ?`,
     )
     .bind(pin)
@@ -24,6 +26,8 @@ export async function findDeliveryQuote(db: D1Database, pin: string): Promise<De
       feePaise: number | null;
       freeShippingMinimumPaise: number | null;
       allowsCod: number;
+      stateCode: string;
+      stateName: string;
     }>();
   if (!zone) return { status: "unsupported" };
   if (zone.feePaise === null || zone.freeShippingMinimumPaise === null)
@@ -33,6 +37,7 @@ export async function findDeliveryQuote(db: D1Database, pin: string): Promise<De
     feePaise: zone.feePaise,
     freeShippingMinimumPaise: zone.freeShippingMinimumPaise,
     allowsCod: zone.allowsCod === 1,
+    state: { code: zone.stateCode, name: zone.stateName },
   };
 }
 
