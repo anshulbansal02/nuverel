@@ -1,14 +1,17 @@
 # Development workflow
 
-1. Pick one slice from the [roadmap](roadmap.md). Agree on what the shopper or store owner can do, the important failure states, and how to verify the result. Ask one focused question when a product choice is open. Record lasting decisions in the existing docs.
-2. Branch from current `main` and open one small PR against `main`. Keep the PR in draft while implementation or verification is in progress. Finish the current PR before starting a dependent feature.
-3. Run `pnpm verify` and exercise the behavior through its normal entry point with known inputs. Review the diff against the agreed behavior and repo rules. Record the evidence and remaining gaps in the PR. [Verification bookmark](https://x.com/addyosmani/status/2111604705340326393)
-4. Mark the PR ready once the agreed checks pass. Keep it current with `main`, wait for GitHub's required `verify` check, and merge the verified head within the agreed scope. Surface anything that needs a product decision or release approval before proceeding. Confirm the merge before starting the next slice.
-5. Treat deployment as a separate step. Verify in private QA when the change needs hosted evidence. The public release uses the [launch checks below](#public-launch-security-review).
+## Delivery cadence
+
+Use **discuss 2.5×, build 5×, test 1×, review 1×** for each milestone.
+
+1. **Discuss.** Agree on the outcome and scope up front. Before QA, confirm what the combined build needs to prove. Use a brief mid-build check-in only when an open product decision affects the work. Record lasting decisions in the existing docs.
+2. **Build.** Implement up to five related slices from the [roadmap](roadmap.md) in dependency order. Keep one small PR per slice, branch from current `main`, and wait for GitHub's required `verify` check before merging the verified head. Keep unfinished PRs in draft and confirm a dependency has merged before building on it.
+3. **Test once.** Run `pnpm verify` on the combined candidate and exercise the changed workflows through their normal entry points with known inputs. Use private QA for hosted checks. If a later fix affects a verified workflow, retest that workflow. Record the evidence and remaining gaps. [Verification bookmark](https://x.com/addyosmani/status/2111604705340326393)
+4. **Review once.** Review the combined result against the agreed behavior, repo rules, and UI review rules. Treat public deployment as a separate step and use the [launch checks below](#public-launch-security-review).
 
 ## Verification harness
 
-Set up the baseline checks at bootstrap. Verify features against observable acceptance criteria as we build them.
+Use the automated baseline throughout the build and check observable acceptance criteria in the combined QA pass.
 
 - Pin runtime and tool versions, commit the dependency lockfile, and use the same commands for type checking, linting, and production builds locally and in CI.
 - Run the full set of checks on every pull request. Aim for feedback within one minute. The first job took 29 seconds and the cached rerun took 24 seconds. If CI slows down, measure queue time, setup, and verification separately before changing tooling. [Baseline CI runs](https://github.com/anshulbansal02/nuverel/actions/runs/47619429793)
