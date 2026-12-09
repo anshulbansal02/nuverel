@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { storefrontName } from "../../config/branding";
 import { catalogDatabase, runtimeConfig } from "../../config/runtime.server";
-import { createShopperAuth } from "./auth-options.server";
-import { codeLifetimeSeconds } from "./auth-options.server";
+import { createShopperAuth, codeLifetimeSeconds } from "./auth-options.server";
+import { emailDeliverySettings } from "./email-delivery.server";
 
 const settings = z.object({
   mode: z.enum(["qa", "stock-local"]),
@@ -21,7 +21,13 @@ export function guestAuthRuntime() {
   if (!db || !bindings.limiter || !config.success) return null;
   const { mode, origin, secret, contacts } = config.data;
   if (mode === "qa" ? origin.protocol !== "https:" : origin.hostname !== "localhost") return null;
-  return { db, origin, secret, contacts, limiter: bindings.limiter };
+  const configuredEmail = bindings.emailDelivery.provider;
+  const email =
+    mode === "qa" && configuredEmail !== undefined
+      ? emailDeliverySettings.safeParse(bindings.emailDelivery)
+      : null;
+  if (email && !email.success) return null;
+  return { db, origin, secret, contacts, limiter: bindings.limiter, email: email?.data };
 }
 
 export function shopperAuth(runtime: NonNullable<ReturnType<typeof guestAuthRuntime>>) {

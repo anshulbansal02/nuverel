@@ -25,6 +25,14 @@ export const runtimeConfig = {
       secret: binding("GUEST_AUTH_SECRET"),
       contacts: binding("GUEST_AUTH_QA_CONTACTS"),
       limiter: binding("GUEST_AUTH_LIMIT") as RateLimit | undefined,
+      emailDelivery: {
+        provider: binding("GUEST_AUTH_EMAIL_PROVIDER"),
+        from: binding("GUEST_AUTH_EMAIL_FROM"),
+        resendKey: binding("GUEST_AUTH_RESEND_API_KEY"),
+        sesRegion: binding("GUEST_AUTH_SES_REGION"),
+        sesAccessKey: binding("GUEST_AUTH_SES_ACCESS_KEY"),
+        sesSecret: binding("GUEST_AUTH_SES_SECRET"),
+      },
     };
   },
   get delhiveryStaging() {

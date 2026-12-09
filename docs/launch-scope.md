@@ -38,7 +38,7 @@
 
 ## Guest orders
 
-- Shoppers can save a confirmed order from the checkout browser with a code sent to the delivery phone or optional email. Checkout requires no code. Return to **My Orders** using that contact or a saved passkey.
+- Shoppers can save a confirmed order from the checkout browser with a code sent to the delivery phone or optional email. Checkout requires no code. Use a single field for the phone number or email. Send phone codes over WhatsApp and email codes by email. Return to **My Orders** using that contact or a saved passkey.
 - **My Orders** shows all open orders and orders closed in the last 90 days, including order details and available tracking. Shoppers can contact support for older closed orders. See the [guest order access design](commerce-design.md#guest-order-access).
 
 Define each area as it comes up. See the [roadmap](roadmap.md) for build order and open questions.
