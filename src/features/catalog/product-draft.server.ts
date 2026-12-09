@@ -11,8 +11,8 @@ export async function readDraftCategories() {
 export function prepareProductDraft(db: D1Database, draft: ProductDraft) {
   const id = crypto.randomUUID();
   const insertProduct = db.prepare(
-    `INSERT INTO products (id, slug, name, description, category_id, base_price_paise)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO products (id, slug, name, description, category_id, base_price_paise, hsn_code)
+     VALUES (?, ?, ?, ?, ?, ?, NULLIF(?, ''))`,
   );
   return [
     insertProduct.bind(
@@ -22,6 +22,7 @@ export function prepareProductDraft(db: D1Database, draft: ProductDraft) {
       draft.description,
       draft.categoryId,
       draft.price,
+      draft.hsnCode,
     ),
     ...prepareNewVariants(db, id, draft.variants),
   ];

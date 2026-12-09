@@ -1,4 +1,4 @@
-export const catalogCsvColumns = [
+export const requiredCatalogCsvColumns = [
   "slug",
   "name",
   "category_id",
@@ -8,6 +8,8 @@ export const catalogCsvColumns = [
   "size",
   "sku",
 ] as const;
+
+export const catalogCsvColumns = [...requiredCatalogCsvColumns, "hsn_code"] as const;
 
 export const catalogCsvLimits = { bytes: 256 * 1024, rows: 100 };
 

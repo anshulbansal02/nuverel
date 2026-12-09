@@ -7,7 +7,10 @@ import {
 } from "./product-draft.server";
 
 type Categories = NonNullable<Awaited<ReturnType<typeof readDraftCategories>>>;
-type ProductRow = Pick<ProductDraft, "name" | "slug" | "description" | "price" | "categoryId"> & {
+type ProductRow = Pick<
+  ProductDraft,
+  "name" | "slug" | "description" | "price" | "categoryId" | "hsnCode"
+> & {
   id: string;
   status: "draft" | "published" | "archived";
 };
@@ -20,7 +23,7 @@ type OptionRow = {
 };
 
 type ImportAction = "create" | "update" | "skip" | "unchanged";
-type ChangeField = "name" | "categoryId" | "price" | "description";
+type ChangeField = "name" | "categoryId" | "price" | "description" | "hsnCode";
 export type ImportPreviewItem = {
   slug: string;
   name: string;
@@ -62,7 +65,7 @@ export async function planCatalogImport(
     db
       .prepare(
         `SELECT id, slug, name, description, category_id AS categoryId,
-              base_price_paise AS price, status
+              base_price_paise AS price, COALESCE(hsn_code, '') AS hsnCode, status
        FROM products WHERE slug IN (SELECT value FROM json_each(?))
        ORDER BY slug`,
       )
@@ -103,8 +106,9 @@ export async function planCatalogImport(
     }
   }
 
-  for (const { draft, row } of products) {
-    const existing = bySlug.get(draft.slug);
+  for (const { draft: incoming, row } of products) {
+    const existing = bySlug.get(incoming.slug);
+    const draft = { ...incoming, hsnCode: incoming.hsnCode || existing?.hsnCode || "" };
     const item: ImportPreviewItem = {
       slug: draft.slug,
       name: existing?.name ?? draft.name,
@@ -134,8 +138,9 @@ export async function planCatalogImport(
       }
     }
 
-    const fields = ["name", "categoryId", "price", "description"] as const;
+    const fields = ["name", "categoryId", "price", "description", "hsnCode"] as const;
     for (const field of fields) {
+      if (field === "hsnCode" && !draft.hsnCode) continue;
       if (existing?.[field] !== draft[field]) {
         const before = existing?.[field] ?? null;
         item.changes.push({
@@ -177,10 +182,10 @@ export async function planCatalogImport(
 export async function saveCatalogImport(db: D1Database, writes: ImportWrite[]) {
   const updateProduct = db.prepare(
     `UPDATE products SET
-       name = CASE WHEN (name, description, category_id, base_price_paise, status) =
-         (?5, ?6, ?7, ?8, ?9) THEN ?1 ELSE NULL END,
-       description = ?2, category_id = ?3, base_price_paise = ?4
-     WHERE id = ?10`,
+       name = CASE WHEN (name, description, category_id, base_price_paise, status, COALESCE(hsn_code, '')) =
+         (?6, ?7, ?8, ?9, ?10, ?11) THEN ?1 ELSE NULL END,
+       description = ?2, category_id = ?3, base_price_paise = ?4, hsn_code = NULLIF(?5, '')
+     WHERE id = ?12`,
   );
 
   await db.batch(
@@ -195,11 +200,13 @@ export async function saveCatalogImport(db: D1Database, writes: ImportWrite[]) {
           draft.description,
           draft.categoryId,
           draft.price,
+          draft.hsnCode,
           existing.name,
           existing.description,
           existing.categoryId,
           existing.price,
           existing.status,
+          existing.hsnCode,
           existing.id,
         ),
         ...prepareNewVariants(db, existing.id, addedVariants, colors),

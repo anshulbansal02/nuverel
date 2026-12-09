@@ -75,6 +75,7 @@ const messages = defineMessages({
   categoryId: { id: "catalogImport.category", defaultMessage: "Category" },
   price: { id: "catalogImport.price", defaultMessage: "Price" },
   description: { id: "catalogImport.description", defaultMessage: "Description" },
+  hsnCode: { id: "catalogImport.hsnCode", defaultMessage: "HSN code" },
   blank: { id: "catalogImport.blank", defaultMessage: "Empty" },
 });
 
@@ -92,7 +93,7 @@ const issues = defineMessages({
   },
   invalid: {
     id: "catalogImport.issue.invalid",
-    defaultMessage: "Check the product details and the colour, size and SKU on each variant row.",
+    defaultMessage: "Check the product details, any HSN code, and the colour, size and SKU.",
   },
   duplicateSku: {
     id: "catalogImport.issue.duplicateSku",
