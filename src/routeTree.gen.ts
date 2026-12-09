@@ -16,6 +16,7 @@ import { Route as MyOrdersRouteImport } from './routes/my-orders'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as AdminCouponsRouteImport } from './routes/admin.coupons'
 import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
+import { Route as AdminSellerSettingsRouteImport } from './routes/admin.seller-settings'
 import { Route as AdminStockRouteImport } from './routes/admin.stock'
 import { Route as ApiCheckoutRouteImport } from './routes/api.checkout'
 import { Route as ApiDeliveryQuoteRouteImport } from './routes/api.delivery-quote'
@@ -64,6 +65,11 @@ const AdminCouponsRoute = AdminCouponsRouteImport.update({
 const AdminOrdersRoute = AdminOrdersRouteImport.update({
   id: '/admin/orders',
   path: '/admin/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminSellerSettingsRoute = AdminSellerSettingsRouteImport.update({
+  id: '/admin/seller-settings',
+  path: '/admin/seller-settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminStockRoute = AdminStockRouteImport.update({
@@ -145,6 +151,7 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/orders': typeof AdminOrdersRoute
+  '/admin/seller-settings': typeof AdminSellerSettingsRoute
   '/admin/stock': typeof AdminStockRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/delivery-quote': typeof ApiDeliveryQuoteRoute
@@ -168,6 +175,7 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/orders': typeof AdminOrdersRoute
+  '/admin/seller-settings': typeof AdminSellerSettingsRoute
   '/admin/stock': typeof AdminStockRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/delivery-quote': typeof ApiDeliveryQuoteRoute
@@ -192,6 +200,7 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/orders': typeof AdminOrdersRoute
+  '/admin/seller-settings': typeof AdminSellerSettingsRoute
   '/admin/stock': typeof AdminStockRoute
   '/api/checkout': typeof ApiCheckoutRoute
   '/api/delivery-quote': typeof ApiDeliveryQuoteRoute
@@ -217,6 +226,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/admin/coupons'
     | '/admin/orders'
+    | '/admin/seller-settings'
     | '/admin/stock'
     | '/api/checkout'
     | '/api/delivery-quote'
@@ -240,6 +250,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/admin/coupons'
     | '/admin/orders'
+    | '/admin/seller-settings'
     | '/admin/stock'
     | '/api/checkout'
     | '/api/delivery-quote'
@@ -263,6 +274,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/admin/coupons'
     | '/admin/orders'
+    | '/admin/seller-settings'
     | '/admin/stock'
     | '/api/checkout'
     | '/api/delivery-quote'
@@ -287,6 +299,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   AdminCouponsRoute: typeof AdminCouponsRoute
   AdminOrdersRoute: typeof AdminOrdersRoute
+  AdminSellerSettingsRoute: typeof AdminSellerSettingsRoute
   AdminStockRoute: typeof AdminStockRoute
   ApiCheckoutRoute: typeof ApiCheckoutRoute
   ApiDeliveryQuoteRoute: typeof ApiDeliveryQuoteRoute
@@ -352,6 +365,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/orders'
       fullPath: '/admin/orders'
       preLoaderRoute: typeof AdminOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/seller-settings': {
+      id: '/admin/seller-settings'
+      path: '/admin/seller-settings'
+      fullPath: '/admin/seller-settings'
+      preLoaderRoute: typeof AdminSellerSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/stock': {
@@ -463,6 +483,7 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   AdminCouponsRoute: AdminCouponsRoute,
   AdminOrdersRoute: AdminOrdersRoute,
+  AdminSellerSettingsRoute: AdminSellerSettingsRoute,
   AdminStockRoute: AdminStockRoute,
   ApiCheckoutRoute: ApiCheckoutRoute,
   ApiDeliveryQuoteRoute: ApiDeliveryQuoteRoute,
