@@ -84,7 +84,10 @@ For QA, use its database UUID and run the same migration and seed commands witho
 
 ## Delivery quotes
 
-The bag looks up a six-digit Indian PIN code in D1. A row in `delivery_pins` makes the PIN serviceable and points to a `delivery_zones` row that controls COD eligibility. The single `shipping_policies` row owns the flat fee and the free-delivery minimum, both in paise. The same rule applies to prepaid and COD where available.
+The bag looks up a six-digit Indian PIN code in D1. A PIN is eligible for checkout when `delivery_pins` has a carrier zone and a verified destination state. Its `delivery_zones` row controls COD eligibility. The single `shipping_policies` row owns the flat fee and the free-delivery minimum, both in paise. The same fee rule applies to prepaid and COD where available.
+
+- Maintain serviceability from Delhivery and match serviceable PINs against the Department of Posts directory. Store the GST state code and display name in `delivery_states` and assign `delivery_pins.state_code` only after resolving the PIN to a single state or union territory. Leave unmatched or ambiguous PINs without a state assignment until reviewed. Load the state records and update PIN assignments in D1 before enabling checkout for that coverage. [India Post directory](https://data.gov.in/catalog/all-india-pincode-directory-through-webservice) · [GST state master](https://einvoice6.gst.gov.in/content/kb/tools/)
+- Order review shows the verified destination state. Checkout saves its name and code with the order and checks that both still match the PIN in the same write that allocates stock. Existing orders keep their saved addresses and have no verified state code until separately reviewed.
 
 The lookup accepts only a PIN and returns the policy and eligible payment modes. The bag shows the policy and an estimate before coupons. Checkout confirms the exact fee after discounts, and the order write checks the current fee and eligibility again. Show a fresh review if pricing changes before the order is placed. The lookup has a Cloudflare rate limit of 20 requests per minute per client IP per location, with a shared fallback if the IP is missing. A throttled client receives HTTP 429 and a retry time. [Cloudflare rate limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
 

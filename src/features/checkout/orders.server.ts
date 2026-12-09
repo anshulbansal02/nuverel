@@ -82,6 +82,7 @@ async function prepareOrder(
   const promotion = coupon && savings ? { terms: coupon, ...savings } : undefined;
   const quote = await hash([
     pin,
+    delivery.state,
     shipping,
     available.map(({ id, quantity, price }) => [id, quantity, price]),
     ...(method === "prepaid" ? [method] : []),
@@ -96,11 +97,12 @@ async function prepareOrder(
     })),
     subtotal,
     shipping,
+    deliveryState: delivery.state.name,
     total,
     coupon: promotion ? { code: promotion.terms.code, discount: promotion.discount } : undefined,
     quote,
   };
-  return { status: "ready", review, available, promotion } as const;
+  return { status: "ready", review, available, promotion, state: delivery.state } as const;
 }
 
 async function readOrderStatus(
@@ -199,9 +201,9 @@ export async function runCheckout(
       .prepare(
         `INSERT INTO orders
            (id, reference, submission_key, submission_hash, recipient_name, phone, address_line,
-            city, region, pin, payment_method, subtotal_paise, shipping_paise, allocation_state,
+            city, region, delivery_state_code, pin, payment_method, subtotal_paise, shipping_paise, allocation_state,
             hold_expires_at, coupon_code, email, discount_paise)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${discountValue})`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${discountValue})`,
       )
       .bind(
         id,
@@ -212,7 +214,8 @@ export async function runCheckout(
         address.phone,
         address.line,
         address.city,
-        address.region,
+        order.state.name,
+        order.state.code,
         address.pin,
         request.method,
         order.review.subtotal,

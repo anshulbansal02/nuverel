@@ -45,7 +45,6 @@ export const checkoutRequest = z.discriminatedUnion("action", [
       email: email.optional(),
       line: z.string().trim().min(1).max(240),
       city: z.string().trim().min(1).max(100),
-      region: z.string().trim().min(1).max(100),
       pin,
     }),
   }),
@@ -88,6 +87,7 @@ export type CheckoutReview = {
   }[];
   subtotal: number;
   shipping: number;
+  deliveryState: string;
   coupon?: { code: string; discount: number };
   total: number;
   quote: string;
