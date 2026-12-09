@@ -11,7 +11,7 @@ const subject = defineMessage<{ brand: string }>({
 const body = defineMessage<{ brand: string; code: string; minutes: number }>({
   id: "guestOrders.email.body",
   defaultMessage:
-    "Your {brand} sign-in code is {code}. It expires in {minutes, plural, one {# minute} other {# minutes}}. Keep this code private. If you didn’t request it, you can ignore this email.",
+    "Your {brand} sign-in code\n\n{code}\n\nThis code expires in {minutes, plural, one {# minute} other {# minutes}}. Keep it private.\n\nIf you didn’t request a code, you can ignore this email.",
 });
 
 const intl = createIntl({ locale: storefrontLocale });
