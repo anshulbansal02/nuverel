@@ -40,23 +40,21 @@ async function contactKey(contact: Contact, secret: string) {
   return encodeHex(new Uint8Array(signature));
 }
 
-async function reserveSms(db: D1Database) {
+async function reserveCodeDelivery(db: D1Database, channel: Contact["channel"]) {
+  const monthlyLimit = channel === "email" ? monthlyEmailLimit : null;
   const result = await db
-    .prepare(`INSERT INTO shopper_sms_usage (day, sends) VALUES (unixepoch() / 86400, 1)
-    ON CONFLICT(day) DO UPDATE SET sends = sends + 1 WHERE sends < ?`)
-    .bind(dailySmsLimit)
-    .run();
-  return result.meta.changes === 1;
-}
-
-async function reserveEmail(db: D1Database) {
-  const result = await db
-    .prepare(`INSERT INTO shopper_email_usage (day, sends)
-    SELECT unixepoch() / 86400, 1
-    WHERE (SELECT COALESCE(SUM(sends), 0) FROM shopper_email_usage
-      WHERE day >= unixepoch('start of month') / 86400) < ?
-    ON CONFLICT(day) DO UPDATE SET sends = sends + 1 WHERE sends < ?`)
-    .bind(monthlyEmailLimit, dailyEmailLimit)
+    .prepare(`INSERT INTO shopper_code_usage (channel, day, sends)
+    SELECT ?, unixepoch() / 86400, 1
+    WHERE ? IS NULL OR (SELECT COALESCE(SUM(sends), 0) FROM shopper_code_usage
+      WHERE channel = ? AND day >= unixepoch('now', 'start of month') / 86400) < ?
+    ON CONFLICT(channel, day) DO UPDATE SET sends = sends + 1 WHERE sends < ?`)
+    .bind(
+      channel,
+      monthlyLimit,
+      channel,
+      monthlyLimit,
+      channel === "email" ? dailyEmailLimit : dailySmsLimit,
+    )
     .run();
   return result.meta.changes === 1;
 }
@@ -90,7 +88,8 @@ async function sendCode(request: Request, runtime: Runtime, contact: Contact, re
     .run();
   if (meta.changes !== 1) return response;
   const allowed =
-    contact.channel === "sms" ? await reserveSms(db) : !runtime.email || (await reserveEmail(db));
+    (contact.channel === "email" && !runtime.email) ||
+    (await reserveCodeDelivery(db, contact.channel));
   if (!allowed) {
     await invalidateChallenge(db, challenge);
     return response;
