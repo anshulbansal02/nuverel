@@ -17,6 +17,12 @@
 - Store staff can publish and reorder collections and update storefront editorial content without a code change or deploy.
 - Store staff can add product drafts manually and create or update catalog records from a reviewed CSV import. See [product entry](commerce-design.md#product-entry).
 
+## Product search
+
+- Show matching products as shoppers type. Let them open a suggested product or press Enter to open the full results page for their query. Keep category browsing available if suggestions fail.
+- Offer category, size, and colour filters on the results page. Use the published catalog for filter options. When a shopper selects both a size and a colour, show only products with that combination in stock.
+- Load Orama and build the search index when the shopper opens search. Use the published catalog already loaded by the storefront. Match suggestions locally as shoppers type. [Orama JS](https://docs.orama.com/docs/orama-js)
+
 ## Bag
 
 - On the product page, show the quantity already in the bag for the selected size and color. Each successful add increases that quantity by one, up to available stock.

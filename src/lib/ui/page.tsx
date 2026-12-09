@@ -15,7 +15,7 @@ export function Page({
 
 export function PageTitle({ children }: { children: ReactNode }) {
   return (
-    <h1 className="font-display text-4xl leading-tight tracking-tight text-balance lg:text-5xl">
+    <h1 className="font-display text-4xl leading-tight tracking-tight wrap-anywhere text-balance lg:text-5xl">
       {children}
     </h1>
   );
