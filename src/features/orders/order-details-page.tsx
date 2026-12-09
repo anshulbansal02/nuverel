@@ -15,6 +15,7 @@ import {
   type loadOrderDetails,
 } from "./load-orders";
 import { orderLabel, orderMessages } from "./messages";
+import { invoiceLabels, StartPackingForm } from "./start-packing-form";
 
 const messages = {
   ...orderMessages,
@@ -27,10 +28,9 @@ const messages = {
     refundClosed: { id: "orders.fulfillment.refunded", defaultMessage: "Closed after refund" },
     shipment: { id: "orders.shipment", defaultMessage: "Shipment booking" },
     booking: { id: "orders.shipment.booking", defaultMessage: "Booking in progress" },
+    bookingQueued: { id: "orders.shipment.bookingQueued", defaultMessage: "Awaiting booking" },
     booked: { id: "orders.shipment.booked", defaultMessage: "Booked" },
     packOrder: { id: "orders.packing.action", defaultMessage: "Mark as packed" },
-    startPacking: { id: "orders.packing.start", defaultMessage: "Start packing" },
-    packingStarted: { id: "orders.packing.started", defaultMessage: "Packing started." },
     cancellationRequested: {
       id: "orders.cancellation.review",
       defaultMessage:
@@ -120,6 +120,7 @@ const messages = {
     size: { id: "orders.details.size", defaultMessage: "Size" },
     colour: { id: "orders.details.colour", defaultMessage: "Colour" },
     sku: { id: "orders.details.sku", defaultMessage: "SKU" },
+    hsn: { id: "orders.details.hsn", defaultMessage: "HSN code" },
     quantity: { id: "orders.details.quantity", defaultMessage: "Quantity" },
     unitPrice: { id: "orders.details.unitPrice", defaultMessage: "Unit price" },
     missing: { id: "orders.details.missing", defaultMessage: "Order not found." },
@@ -180,35 +181,25 @@ function RefundCheck({ reference }: { reference: string }) {
   );
 }
 
-function PackingAction({
-  reference,
-  canPack,
-  started,
-}: {
-  reference: string;
-  canPack: boolean;
-  started: boolean;
-}) {
+function PackingAction({ reference, canPack }: { reference: string; canPack: boolean }) {
   const intl = useIntl();
   const router = useRouter();
   const [feedback, setFeedback] = useState<
-    "packingStarted" | "packingSaved" | "packingChanged" | "packingError" | "forbidden"
+    "packingSaved" | "packingChanged" | "packingError" | "forbidden"
   >();
 
   async function markPacked() {
     setFeedback(undefined);
     try {
-      const result = await packOrder({ data: { reference, action: started ? "finish" : "start" } });
+      const result = await packOrder({ data: reference });
       const feedbackMessages = {
-        started: "packingStarted",
         packed: "packingSaved",
         ineligible: "packingChanged",
         forbidden: "forbidden",
         error: "packingError",
       } as const;
       setFeedback(feedbackMessages[result]);
-      if (result === "started" || result === "packed" || result === "ineligible")
-        await router.invalidate();
+      if (result === "packed" || result === "ineligible") await router.invalidate();
     } catch {
       setFeedback("packingError");
     }
@@ -222,7 +213,7 @@ function PackingAction({
           onClick={markPacked}
           pendingAnnouncement={intl.formatMessage(messages.savingPacking)}
         >
-          {intl.formatMessage(started ? messages.packOrder : messages.startPacking)}
+          {intl.formatMessage(messages.packOrder)}
         </Button>
       ) : null}
       <div>
@@ -298,8 +289,7 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
             <PackingAction
               key={`packing-${result.order.reference}`}
               reference={result.order.reference}
-              canPack={result.order.packing === "toPack"}
-              started={Boolean(result.order.packingStarted)}
+              canPack={result.order.shipmentState === "booked" && result.order.packing === "toPack"}
             />
             {result.order.cancellation === "review" && result.order.shipmentState !== "booking" ? (
               <ShipmentCancellation
@@ -333,6 +323,23 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
                               ? "shipmentReview"
                               : result.order.shipmentState,
                           ),
+                        },
+                      ]
+                    : result.order.invoiceDate
+                      ? [{ label: msg("shipment"), value: msg("bookingQueued") }]
+                      : []),
+                  ...(result.order.invoiceNumber && result.order.invoiceDate
+                    ? [
+                        {
+                          label: intl.formatMessage(invoiceLabels.number),
+                          value: result.order.invoiceNumber,
+                        },
+                        {
+                          label: intl.formatMessage(invoiceLabels.date),
+                          value: intl.formatDate(`${result.order.invoiceDate}T00:00:00Z`, {
+                            dateStyle: "medium",
+                            timeZone: "UTC",
+                          }),
                         },
                       ]
                     : []),
@@ -375,14 +382,24 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
                   title={item.name}
                   fields={[
                     { label: msg("sku"), value: item.sku },
+                    ...(item.hsnCode ? [{ label: msg("hsn"), value: item.hsnCode }] : []),
                     { label: msg("colour"), value: item.colour },
                     { label: msg("size"), value: item.size },
                     { label: msg("quantity"), value: intl.formatNumber(item.quantity) },
                     { label: msg("unitPrice"), value: money(item.unitPricePaise) },
+                    ...(item.discountPaise
+                      ? [{ label: msg("discount"), value: money(item.discountPaise) }]
+                      : []),
                   ]}
                 />
               ))}
             </RecordList>
+            <StartPackingForm
+              key={result.order.reference}
+              reference={result.order.reference}
+              available={result.order.canStartPacking === 1}
+              invoiceNumber={result.order.invoiceNumber}
+            />
           </>
         ) : result.status === "loading" ? (
           <output>{msg("loading")}</output>

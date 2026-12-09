@@ -2,6 +2,8 @@ export type ShipmentOrder = {
   id: string;
   reference: string;
   createdDate: string;
+  invoiceNumber: string;
+  invoiceDate: string;
   recipient: string;
   phone: string;
   address: string;

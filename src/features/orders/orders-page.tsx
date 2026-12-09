@@ -1,9 +1,10 @@
 import { defineMessages, useIntl } from "react-intl";
 
 import { Link } from "../../lib/ui/link";
-import { Navigation, Page, PageTitle, Stack } from "../../lib/ui/page";
+import { Inline, Navigation, Page, PageTitle, Stack } from "../../lib/ui/page";
 import { RecordList, RecordListItem } from "../../lib/ui/record-list";
 import { Text } from "../../lib/ui/text";
+import { sellerMessages } from "../seller/messages";
 import type { loadOrders } from "./load-orders";
 import { orderLabel, orderMessages } from "./messages";
 import { orderQueues, type OrderQueue } from "./order-queue";
@@ -65,9 +66,10 @@ export function OrdersPage({
         <PageTitle>{msg("title")}</PageTitle>
         {result.status === "ready" ? (
           <>
-            <div>
+            <Inline>
               <Link to="/admin/stock">{msg("stock")}</Link>
-            </div>
+              <Link to="/admin/seller-settings">{intl.formatMessage(sellerMessages.settings)}</Link>
+            </Inline>
             <Navigation label={msg("queues")}>
               {[undefined, ...orderQueues].map((view) => (
                 <Link

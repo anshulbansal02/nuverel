@@ -66,18 +66,20 @@ type ShopperOrder = {
   refund: "refundPending" | "refundConfirmed" | null;
   canCancel: 0 | 1;
   prepaid: 0 | 1;
-  packingStarted: number | null;
+  packingStarted: 0 | 1;
 };
 
 const orderSummary = `SELECT o.reference, o.created_at AS date, o.total_paise AS total,
   o.closed_at AS closed, CASE WHEN c.order_id IS NULL THEN s.waybill END AS tracking,
-  s.packed_at AS packed, s.packing_started_at AS packingStarted, c.state AS cancellation,
+  s.packed_at AS packed, (i.issued_on IS NOT NULL OR s.packed_at IS NOT NULL) AS packingStarted,
+  c.state AS cancellation,
   CASE WHEN r.id IS NOT NULL THEN
     CASE WHEN r.confirmed_at IS NULL THEN 'refundPending' ELSE 'refundConfirmed' END END AS refund,
   CASE WHEN c.order_id IS NULL AND ${cancellableOrder} THEN 1 ELSE 0 END AS canCancel,
   o.payment_method = 'prepaid' AS prepaid
   FROM shopper_order_access a JOIN orders o ON o.id = a.order_id
   LEFT JOIN shipments s ON s.order_id = o.id AND s.state = 'booked' AND s.carrier = 'delhivery'
+  LEFT JOIN order_invoices i ON i.order_id = o.id
   LEFT JOIN order_cancellations c ON c.order_id = o.id
   LEFT JOIN refunds r ON r.order_id = o.id AND r.reason = 'cancellation'
   WHERE a.user_id = ? AND ${history}`;

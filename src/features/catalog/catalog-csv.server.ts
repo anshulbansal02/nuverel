@@ -1,6 +1,6 @@
 import { parse } from "csv-parse/browser/esm/sync";
 
-import { catalogCsvColumns, catalogCsvLimits } from "./catalog-csv";
+import { catalogCsvColumns, catalogCsvLimits, requiredCatalogCsvColumns } from "./catalog-csv";
 import {
   validateProductDraft,
   type ProductDraftInput,
@@ -48,8 +48,9 @@ export function parseCatalogCsv(csv: string): { products: CsvProduct[]; issues: 
   if (!header) return failed("empty");
   const headerSet = new Set(header);
   if (
-    header.length !== catalogCsvColumns.length ||
-    catalogCsvColumns.some((column) => !headerSet.has(column))
+    header.length !== headerSet.size ||
+    requiredCatalogCsvColumns.some((column) => !headerSet.has(column)) ||
+    header.some((column) => !catalogCsvColumns.some((known) => known === column))
   ) {
     return failed("header");
   }
@@ -71,6 +72,7 @@ export function parseCatalogCsv(csv: string): { products: CsvProduct[]; issues: 
       color = "",
       size = "",
       sku = "",
+      hsnCode = "",
     ] = positions.map((position) => record[position]?.trim());
     const skuKey = sku.toLowerCase();
     if (sku && skuRows.has(skuKey)) {
@@ -83,12 +85,12 @@ export function parseCatalogCsv(csv: string): { products: CsvProduct[]; issues: 
     if (!group) {
       groups.set(slug, {
         row,
-        input: { slug, name, categoryId, price, description, variants: [variant] },
+        input: { slug, name, categoryId, price, description, hsnCode, variants: [variant] },
       });
       continue;
     }
 
-    const values = { name, categoryId, price, description };
+    const values = { name, categoryId, price, description, hsnCode };
     if (
       (Object.keys(values) as (keyof typeof values)[]).some(
         (field) => values[field] && values[field] !== group.input[field],

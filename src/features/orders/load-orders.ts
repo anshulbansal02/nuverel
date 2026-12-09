@@ -8,10 +8,12 @@ import { razorpayTestProvider } from "../checkout/razorpay.server";
 import { resolveShipmentCancellation } from "./order-cancellation.server";
 import { orderQueues } from "./order-queue";
 import {
-  updateShipmentPacking,
+  generateOrderInvoiceNumber,
+  markShipmentPacked,
   readOrderDetails,
   readOrders,
   reconcileOrderRefund,
+  startPackingOrder,
 } from "./staff-orders.server";
 
 const reference = z.string().regex(/^[A-F0-9]{32}$/);
@@ -92,7 +94,7 @@ export const checkOrderRefund = createServerFn({ method: "POST" })
   });
 
 export const packOrder = createServerFn({ method: "POST" })
-  .validator(z.object({ reference, action: z.enum(["start", "finish"]) }))
+  .validator(reference)
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!(await canAccessStaff())) {
@@ -103,7 +105,7 @@ export const packOrder = createServerFn({ method: "POST" })
     const db = catalogDatabase();
     if (db) {
       try {
-        return await updateShipmentPacking(db, data.reference, data.action);
+        return await markShipmentPacked(db, data);
       } catch {
         console.error("Could not mark shipment packed");
       }
@@ -129,4 +131,34 @@ export const confirmShipmentCancellation = createServerFn({ method: "POST" })
     } catch {
       return "error" as const;
     }
+  });
+
+export const recordOrderInvoice = createServerFn({ method: "POST" })
+  .validator(
+    z.discriminatedUnion("action", [
+      z.object({ action: z.literal("generate"), reference }),
+      z.object({ action: z.literal("issue"), reference, issuedOn: z.string().max(10) }),
+    ]),
+  )
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    if (!(await canAccessStaff())) {
+      setResponseStatus(403);
+      return "forbidden" as const;
+    }
+
+    if (data.action === "issue" && !z.iso.date().safeParse(data.issuedOn).success) {
+      return "invalidDate" as const;
+    }
+    const db = catalogDatabase();
+    if (db) {
+      try {
+        return data.action === "generate"
+          ? await generateOrderInvoiceNumber(db, data.reference)
+          : await startPackingOrder(db, data);
+      } catch {
+        console.error("Could not record order invoice");
+      }
+    }
+    return "error" as const;
   });

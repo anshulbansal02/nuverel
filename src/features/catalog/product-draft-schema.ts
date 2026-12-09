@@ -4,6 +4,7 @@ export const draftLimits = {
   name: 120,
   slug: 100,
   description: 4000,
+  hsnCode: 8,
   color: 60,
   size: 20,
   sku: 64,
@@ -14,6 +15,7 @@ export const draftPatterns = {
   slug: "[a-z0-9]+(?:-[a-z0-9]+)*",
   price: "[0-9]{1,9}(?:\\.[0-9]{1,2})?",
   sku: "[A-Za-z0-9](?:[A-Za-z0-9._:]|-)*",
+  hsnCode: "[0-9]{4}(?:[0-9]{2}){0,2}",
 };
 
 function matches(pattern: string) {
@@ -31,6 +33,11 @@ export const productDraftSchema = z.object({
   slug: z.string().trim().max(draftLimits.slug).regex(matches(draftPatterns.slug)),
   categoryId: z.string().trim().min(1),
   description: z.string().trim().max(draftLimits.description),
+  hsnCode: z
+    .string()
+    .trim()
+    .regex(matches(`(?:${draftPatterns.hsnCode})?`))
+    .default(""),
   price: z
     .string()
     .trim()

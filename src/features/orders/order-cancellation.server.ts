@@ -10,7 +10,10 @@ export const cancellableOrder = `o.closed_at IS NULL AND o.allocation_state = 'c
       AND p.provider_payment_id IS NOT NULL AND p.provider_session_id IS NOT NULL
   ))
   AND NOT EXISTS (
-    SELECT 1 FROM shipments s WHERE s.order_id = o.id AND s.packing_started_at IS NOT NULL
+    SELECT 1 FROM order_invoices i WHERE i.order_id = o.id AND i.issued_on IS NOT NULL
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM shipments s WHERE s.order_id = o.id AND s.packed_at IS NOT NULL
   )`;
 
 function finishCancellation(db: D1Database, orderId: string) {
@@ -75,7 +78,7 @@ export async function resolveShipmentCancellation(
         AND CASE WHEN ? IS NOT NULL THEN carrier_attempted_at = ?
           ELSE carrier_attempted_at IS NULL OR carrier_attempted_at <= unixepoch() - ? END
         AND EXISTS (SELECT 1 FROM shipments s WHERE s.order_id = order_cancellations.order_id
-          AND s.state IN ('booked', 'review') AND s.packing_started_at IS NULL)`)
+          AND s.state IN ('booked', 'review') AND s.packed_at IS NULL)`)
       .bind(orderId, attemptAt ?? null, attemptAt ?? null, carrierLeaseSeconds),
     ...finishCancellation(db, orderId),
   ]);
@@ -89,7 +92,7 @@ export async function processShipmentCancellations(db: D1Database, carrier: Ship
     WHERE order_id IN (
       SELECT c.order_id FROM order_cancellations c JOIN shipments s ON s.order_id = c.order_id
       WHERE c.state = 'review' AND s.state IN ('booked', 'review') AND s.carrier = ?
-        AND s.waybill IS NOT NULL AND s.packing_started_at IS NULL AND c.carrier_attempts < 3
+        AND s.waybill IS NOT NULL AND s.packed_at IS NULL AND c.carrier_attempts < 3
         AND (c.carrier_attempted_at IS NULL OR c.carrier_attempted_at <= unixepoch() - ?)
       ORDER BY c.carrier_attempted_at, c.requested_at, c.order_id LIMIT 3
     )

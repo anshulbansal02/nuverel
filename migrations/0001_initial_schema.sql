@@ -249,12 +249,7 @@ CREATE TABLE shipments (
   created_at INTEGER NOT NULL DEFAULT (unixepoch()),
   attempted_at INTEGER NOT NULL DEFAULT (unixepoch()),
   booked_at INTEGER,
-  packing_started_at INTEGER CHECK (
-    packing_started_at IS NULL OR (state = 'booked' AND packing_started_at >= booked_at)
-  ),
-  packed_at INTEGER CHECK (
-    packed_at IS NULL OR (packing_started_at IS NOT NULL AND packed_at >= packing_started_at)
-  ),
+  packed_at INTEGER CHECK (packed_at IS NULL OR (state = 'booked' AND packed_at >= booked_at)),
   UNIQUE (carrier, waybill),
   CHECK ((state = 'booked') = (booked_at IS NOT NULL)),
   CHECK (state <> 'booked' OR waybill IS NOT NULL),

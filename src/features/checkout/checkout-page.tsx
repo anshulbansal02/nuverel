@@ -86,7 +86,6 @@ const messages = defineMessages({
   saveOrder: { id: "checkout.saveOrder", defaultMessage: "Save this order" },
   address: { id: "checkout.address", defaultMessage: "House number, street and area" },
   city: { id: "checkout.city", defaultMessage: "City" },
-  region: { id: "checkout.region", defaultMessage: "State or union territory" },
   pin: { id: "checkout.pin", defaultMessage: "PIN code" },
   review: { id: "checkout.review", defaultMessage: "Review order" },
   edit: { id: "checkout.edit", defaultMessage: "Edit checkout" },
@@ -156,6 +155,10 @@ const subtotalText = defineMessage<{ amount: string }>({
 const shippingText = defineMessage<{ amount: string }>({
   id: "checkout.shipping",
   defaultMessage: "Shipping {amount}",
+});
+const deliveryStateText = defineMessage<{ state: string }>({
+  id: "checkout.deliveryState",
+  defaultMessage: "Delivering to {state}",
 });
 const couponSavingsText = defineMessage<{ code: string; amount: string }>({
   id: "checkout.couponSavings",
@@ -344,7 +347,6 @@ export function CheckoutPage({
       email: read("email").trim() || undefined,
       line: read("line"),
       city: read("city"),
-      region: read("region"),
       pin: read("pin"),
     };
     const items = bag.lines.map(({ size, quantity }) => ({ id: size.id, quantity }));
@@ -560,24 +562,16 @@ export function CheckoutPage({
                     readOnly={readOnly}
                   />
                   <TextField
-                    name="region"
-                    label={msg("region")}
-                    autoComplete="shipping address-level1"
+                    name="pin"
+                    label={msg("pin")}
+                    autoComplete="shipping postal-code"
+                    inputMode="numeric"
                     required
-                    maxLength={100}
+                    pattern={deliveryPinPattern.source}
+                    maxLength={6}
                     readOnly={readOnly}
                   />
                 </FieldRow>
-                <TextField
-                  name="pin"
-                  label={msg("pin")}
-                  autoComplete="shipping postal-code"
-                  inputMode="numeric"
-                  required
-                  pattern={deliveryPinPattern.source}
-                  maxLength={6}
-                  readOnly={readOnly}
-                />
                 <TextField
                   name="coupon"
                   label={msg("coupon")}
@@ -588,6 +582,9 @@ export function CheckoutPage({
                 />
                 {review ? (
                   <Stack>
+                    <Text>
+                      {intl.formatMessage(deliveryStateText, { state: review.deliveryState })}
+                    </Text>
                     <ul>
                       {review.items.map((item) => (
                         <li key={item.id}>

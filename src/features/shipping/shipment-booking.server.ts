@@ -2,7 +2,7 @@ import type { ShipmentCarrier, ShipmentOrder } from "./shipment-carrier.server";
 
 const batchSize = 3;
 const claimSeconds = 120;
-export const shipmentEligibleOrder = `o.allocation_state = 'committed' AND o.closed_at IS NULL
+export const shipmentEligibleOrder = `o.closed_at IS NULL AND o.allocation_state = 'committed'
   AND NOT EXISTS (SELECT 1 FROM order_cancellations c WHERE c.order_id = o.id)
   AND (o.payment_method = 'cod' OR EXISTS (
     SELECT 1 FROM payments p WHERE p.order_id = o.id AND p.status = 'paid'
@@ -44,18 +44,24 @@ async function reconcile(
 async function bookShipment(db: D1Database, carrier: ShipmentCarrier, claim: Claim) {
   const order = await db
     .prepare(`SELECT o.id, o.reference, date(o.created_at) AS createdDate,
+    invoice.number AS invoiceNumber, invoice.issued_on AS invoiceDate,
     o.recipient_name AS recipient, o.phone, o.address_line AS address, o.city, o.region, o.pin,
     o.payment_method AS method, o.total_paise AS totalPaise,
     (SELECT COALESCE(SUM(i.quantity), 0) FROM order_items i WHERE i.order_id = o.id) AS quantity
-    FROM orders o WHERE o.id = ?`)
+    FROM orders o LEFT JOIN order_invoices invoice ON invoice.order_id = o.id WHERE o.id = ?`)
     .bind(claim.orderId)
-    .first<ShipmentOrder>();
+    .first<
+      Omit<ShipmentOrder, "invoiceNumber" | "invoiceDate"> & {
+        invoiceNumber: string | null;
+        invoiceDate: string | null;
+      }
+    >();
 
   if (order && claim.waybill) {
     await reconcile(db, carrier, claim, order.reference, claim.waybill);
     return;
   }
-  if (!order || !order.quantity) {
+  if (!order || !order.quantity || !order.invoiceNumber || !order.invoiceDate) {
     await complete(db, claim, "missing_details");
     return;
   }
@@ -78,7 +84,9 @@ async function bookShipment(db: D1Database, carrier: ShipmentCarrier, claim: Cla
     return;
   }
 
-  const confirmed = await carrier.book(order, waybill).catch(() => false);
+  const confirmed = await carrier
+    .book({ ...order, invoiceNumber: order.invoiceNumber, invoiceDate: order.invoiceDate }, waybill)
+    .catch(() => false);
   if (confirmed) await complete(db, claim);
   else await reconcile(db, carrier, claim, order.reference, waybill);
 }
@@ -104,10 +112,10 @@ export async function bookEligibleShipments(
   if (stale.length === batchSize) return;
   const { results: orders } = await db
     .prepare(`INSERT INTO shipments (order_id, carrier, state)
-    SELECT o.id, ?, 'booking' FROM orders o
-    WHERE o.created_at >= ? AND ${shipmentEligibleOrder}
+    SELECT o.id, ?, 'booking' FROM order_invoices invoice JOIN orders o ON o.id = invoice.order_id
+    WHERE invoice.issued_on IS NOT NULL AND o.created_at >= ? AND ${shipmentEligibleOrder}
     AND NOT EXISTS (SELECT 1 FROM shipments s WHERE s.order_id = o.id)
-    ORDER BY o.created_at, o.id LIMIT ? ON CONFLICT (order_id) DO NOTHING
+    ORDER BY invoice.recorded_at, o.id LIMIT ? ON CONFLICT (order_id) DO NOTHING
     RETURNING order_id AS orderId, waybill, attempted_at AS attemptedAt`)
     .bind(carrier.id, bookFrom, batchSize - stale.length)
     .all<Claim>();
