@@ -7,7 +7,7 @@ import { Link } from "../../lib/ui/link";
 import { Page, PageTitle, Stack } from "../../lib/ui/page";
 import { RecordList, RecordListItem } from "../../lib/ui/record-list";
 import { Text } from "../../lib/ui/text";
-import { checkOrderRefund, type loadOrderDetails } from "./load-orders";
+import { checkOrderRefund, packOrder, type loadOrderDetails } from "./load-orders";
 import { orderLabel, orderMessages } from "./messages";
 
 const messages = {
@@ -22,7 +22,21 @@ const messages = {
     refundClosed: { id: "orders.fulfillment.refunded", defaultMessage: "Closed after refund" },
     shipment: { id: "orders.shipment", defaultMessage: "Shipment booking" },
     booking: { id: "orders.shipment.booking", defaultMessage: "Booking in progress" },
-    booked: { id: "orders.shipment.booked", defaultMessage: "Booked · Awaiting pickup" },
+    booked: { id: "orders.shipment.booked", defaultMessage: "Booked" },
+    packOrder: { id: "orders.packing.action", defaultMessage: "Mark as packed" },
+    savingPacking: { id: "orders.packing.saving", defaultMessage: "Marking order as packed" },
+    packingSaved: {
+      id: "orders.packing.saved",
+      defaultMessage: "Parcel added to Ready for pickup.",
+    },
+    packingChanged: {
+      id: "orders.packing.changed",
+      defaultMessage: "This order is no longer eligible for packing.",
+    },
+    packingError: {
+      id: "orders.packing.error",
+      defaultMessage: "Couldn’t mark the parcel as packed. Try again.",
+    },
     shipmentReview: { id: "orders.shipment.review", defaultMessage: "Needs review" },
     shipmentIssue: { id: "orders.shipment.issue", defaultMessage: "Booking issue" },
     trackingNumber: { id: "orders.shipment.tracking", defaultMessage: "Tracking number" },
@@ -120,6 +134,48 @@ function RefundCheck({ reference }: { reference: string }) {
   );
 }
 
+function PackingAction({ reference, canPack }: { reference: string; canPack: boolean }) {
+  const intl = useIntl();
+  const router = useRouter();
+  const [feedback, setFeedback] = useState<
+    "packingSaved" | "packingChanged" | "packingError" | "forbidden"
+  >();
+
+  async function markPacked() {
+    setFeedback(undefined);
+    try {
+      const result = await packOrder({ data: reference });
+      const feedbackMessages = {
+        packed: "packingSaved",
+        ineligible: "packingChanged",
+        forbidden: "forbidden",
+        error: "packingError",
+      } as const;
+      setFeedback(feedbackMessages[result]);
+      if (result === "packed" || result === "ineligible") await router.invalidate();
+    } catch {
+      setFeedback("packingError");
+    }
+  }
+
+  if (!canPack && !feedback) return null;
+  return (
+    <div>
+      {canPack ? (
+        <Button
+          onClick={markPacked}
+          pendingAnnouncement={intl.formatMessage(messages.savingPacking)}
+        >
+          {intl.formatMessage(messages.packOrder)}
+        </Button>
+      ) : null}
+      <div>
+        <output>{feedback ? intl.formatMessage(messages[feedback]) : null}</output>
+      </div>
+    </div>
+  );
+}
+
 export function OrderDetailsPage({ result }: { result: OrderResult }) {
   const intl = useIntl();
   const msg = (key: keyof typeof messages) => intl.formatMessage(messages[key]);
@@ -140,6 +196,11 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
             {result.order.canCheckRefund === 1 ? (
               <RefundCheck key={result.order.reference} reference={result.order.reference} />
             ) : null}
+            <PackingAction
+              key={`packing-${result.order.reference}`}
+              reference={result.order.reference}
+              canPack={result.order.packing === "toPack"}
+            />
             <RecordList>
               <RecordListItem
                 title={intl.formatMessage(orderLabel, { reference: result.order.reference })}
@@ -147,7 +208,9 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
                   { label: msg("payment"), value: msg(result.order.payment) },
                   {
                     label: msg("fulfillment"),
-                    value: intl.formatMessage(fulfillmentLabels[result.order.payment]),
+                    value: result.order.packing
+                      ? msg(result.order.packing)
+                      : intl.formatMessage(fulfillmentLabels[result.order.payment]),
                   },
                   ...(result.order.shipmentState
                     ? [

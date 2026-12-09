@@ -6,6 +6,7 @@ import { RecordList, RecordListItem } from "../../lib/ui/record-list";
 import { Text } from "../../lib/ui/text";
 import type { loadOrders } from "./load-orders";
 import { orderLabel, orderMessages } from "./messages";
+import { packingQueues, type PackingQueue } from "./order-queue";
 
 const messages = {
   ...orderMessages,
@@ -14,6 +15,10 @@ const messages = {
     date: { id: "orders.date", defaultMessage: "Placed" },
     empty: { id: "orders.empty", defaultMessage: "No orders yet." },
     emptyPage: { id: "orders.emptyPage", defaultMessage: "No older orders." },
+    emptyToPack: { id: "orders.emptyToPack", defaultMessage: "No orders to pack." },
+    emptyReady: { id: "orders.emptyReady", defaultMessage: "No parcels ready for pickup." },
+    queues: { id: "orders.queues", defaultMessage: "Order views" },
+    allOrders: { id: "orders.allOrders", defaultMessage: "All orders" },
     unavailable: {
       id: "orders.unavailable",
       defaultMessage: "Couldn’t load orders. Reload to try again.",
@@ -29,9 +34,18 @@ export const ordersTitle = messages.title;
 
 type OrdersResult = Awaited<ReturnType<typeof loadOrders>> | { status: "loading" };
 
-export function OrdersPage({ result, before }: { result: OrdersResult; before?: string }) {
+export function OrdersPage({
+  result,
+  before,
+  queue,
+}: {
+  result: OrdersResult;
+  before?: string;
+  queue?: PackingQueue;
+}) {
   const intl = useIntl();
   const msg = (key: keyof typeof messages) => intl.formatMessage(messages[key]);
+  const empty = { toPack: "emptyToPack", readyForPickup: "emptyReady" } as const;
 
   return (
     <Page width="wide">
@@ -42,9 +56,22 @@ export function OrdersPage({ result, before }: { result: OrdersResult; before?: 
             <div>
               <Link to="/admin/stock">{msg("stock")}</Link>
             </div>
+            <Navigation label={msg("queues")}>
+              {[undefined, ...packingQueues].map((view) => (
+                <Link
+                  key={view ?? "all"}
+                  to="/admin/orders"
+                  variant="navigation"
+                  search={{ queue: view }}
+                  activeOptions={{ includeSearch: true, explicitUndefined: true }}
+                >
+                  {msg(view ?? "allOrders")}
+                </Link>
+              ))}
+            </Navigation>
             {result.orders.length ? (
               <RecordList>
-                {result.orders.map(({ reference, createdAt, totalPaise, payment }) => {
+                {result.orders.map(({ reference, createdAt, totalPaise, payment, packing }) => {
                   const date = new Date(createdAt * 1000);
                   return (
                     <RecordListItem
@@ -78,23 +105,24 @@ export function OrdersPage({ result, before }: { result: OrdersResult; before?: 
                           value:
                             payment === "review" ? <strong>{msg(payment)}</strong> : msg(payment),
                         },
+                        ...(packing ? [{ label: msg("packing"), value: msg(packing) }] : []),
                       ]}
                     />
                   );
                 })}
               </RecordList>
             ) : (
-              <Text>{msg(before ? "emptyPage" : "empty")}</Text>
+              <Text>{msg(before ? "emptyPage" : queue ? empty[queue] : "empty")}</Text>
             )}
             {before || result.older ? (
               <Navigation label={msg("pagination")}>
                 {before ? (
-                  <Link to="/admin/orders" search={{}}>
+                  <Link to="/admin/orders" search={{ queue }}>
                     {msg("newest")}
                   </Link>
                 ) : null}
                 {result.older ? (
-                  <Link to="/admin/orders" search={{ before: result.older }}>
+                  <Link to="/admin/orders" search={{ before: result.older, queue }}>
                     {msg("older")}
                   </Link>
                 ) : null}

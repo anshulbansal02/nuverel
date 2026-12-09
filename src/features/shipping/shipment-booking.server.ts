@@ -2,7 +2,7 @@ import type { ShipmentCarrier, ShipmentOrder } from "./shipment-carrier.server";
 
 const batchSize = 3;
 const claimSeconds = 120;
-const eligible = `o.allocation_state = 'committed'
+export const shipmentEligibleOrder = `o.allocation_state = 'committed'
   AND (o.payment_method = 'cod' OR EXISTS (
     SELECT 1 FROM payments p WHERE p.order_id = o.id AND p.status = 'paid'
   ))`;
@@ -68,7 +68,7 @@ async function bookShipment(db: D1Database, carrier: ShipmentCarrier, claim: Cla
   const saved = await db
     .prepare(`UPDATE shipments SET waybill = ?
     WHERE order_id = ? AND state = 'booking' AND attempted_at = ? AND waybill IS NULL
-    AND EXISTS (SELECT 1 FROM orders o WHERE o.id = shipments.order_id AND ${eligible})
+    AND EXISTS (SELECT 1 FROM orders o WHERE o.id = shipments.order_id AND ${shipmentEligibleOrder})
     RETURNING order_id`)
     .bind(waybill, order.id, claim.attemptedAt)
     .first();
@@ -104,7 +104,7 @@ export async function bookEligibleShipments(
   const { results: orders } = await db
     .prepare(`INSERT INTO shipments (order_id, carrier, state)
     SELECT o.id, ?, 'booking' FROM orders o
-    WHERE o.created_at >= ? AND ${eligible}
+    WHERE o.created_at >= ? AND ${shipmentEligibleOrder}
     AND NOT EXISTS (SELECT 1 FROM shipments s WHERE s.order_id = o.id)
     ORDER BY o.created_at, o.id LIMIT ? ON CONFLICT (order_id) DO NOTHING
     RETURNING order_id AS orderId, waybill, attempted_at AS attemptedAt`)

@@ -151,6 +151,8 @@ Staff issue late-payment refunds in the payment dashboard. On the order page, **
 - COD uses the saved order total. Prepaid uses zero collection. Verify the required parcel dimensions, packed weight, invoice reference, and GST and HSN fields with the staging account. Production booking requires actual parcel and invoice data.
 - Verify one COD and one prepaid booking with the staging account. Trigger concurrent job runs and simulate a lost carrier response to check for duplicate bookings. Verify that refused and uncertain shipments appear in the staff detail page. Booking and pickup stay separate. [Delhivery staging portal](https://help.delhivery.com/home/docs/client-developer-portal-1)
 
+Staff open **To pack** in Orders and mark a booked parcel as packed after attaching its label. The server rechecks that COD is confirmed or prepaid payment has cleared, and saves the first packing timestamp. Parcels move to **Ready for pickup**. Orders that go into payment review drop out of both views. Pickup scheduling is a separate step.
+
 ### Delhivery staging contract
 
 - The Developer Portal accepted one synthetic COD and one synthetic prepaid shipment with preallocated waybills. The response confirmed the saved collection amount for COD and zero collection for prepaid. After submitting the same payload again, the tracking API still returned one manifested shipment per waybill.

@@ -5,12 +5,19 @@ import { z } from "zod";
 import { catalogDatabase } from "../../config/runtime.server";
 import { canAccessStaff } from "../../lib/staff-access.server";
 import { razorpayTestProvider } from "../checkout/razorpay.server";
-import { readOrderDetails, readOrders, reconcileOrderRefund } from "./staff-orders.server";
+import { packingQueues } from "./order-queue";
+import {
+  markShipmentPacked,
+  readOrderDetails,
+  readOrders,
+  reconcileOrderRefund,
+} from "./staff-orders.server";
 
 const reference = z.string().regex(/^[A-F0-9]{32}$/);
 
 export const orderListSearch = z.object({
   before: reference.optional().catch(undefined),
+  queue: z.enum(packingQueues).optional().catch(undefined),
 });
 
 export const loadOrders = createServerFn({ method: "GET" })
@@ -25,7 +32,7 @@ export const loadOrders = createServerFn({ method: "GET" })
     const db = catalogDatabase();
     if (db) {
       try {
-        return { status: "ready", ...(await readOrders(db, data.before)) } as const;
+        return { status: "ready", ...(await readOrders(db, data.before, data.queue)) } as const;
       } catch {
         console.error("Could not load staff orders");
       }
@@ -78,6 +85,26 @@ export const checkOrderRefund = createServerFn({ method: "POST" })
         return await reconcileOrderRefund(db, provider, data);
       } catch {
         console.error("Could not check staff order refund");
+      }
+    }
+    return "error" as const;
+  });
+
+export const packOrder = createServerFn({ method: "POST" })
+  .validator(reference)
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    if (!(await canAccessStaff())) {
+      setResponseStatus(403);
+      return "forbidden" as const;
+    }
+
+    const db = catalogDatabase();
+    if (db) {
+      try {
+        return await markShipmentPacked(db, data);
+      } catch {
+        console.error("Could not mark shipment packed");
       }
     }
     return "error" as const;
