@@ -226,7 +226,7 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
                           ),
                         },
                       ]
-                    : result.order.invoiceNumber
+                    : result.order.invoiceDate
                       ? [{ label: msg("shipment"), value: msg("bookingQueued") }]
                       : []),
                   ...(result.order.invoiceNumber && result.order.invoiceDate
@@ -299,6 +299,7 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
               key={result.order.reference}
               reference={result.order.reference}
               available={result.order.canStartPacking === 1}
+              invoiceNumber={result.order.invoiceNumber}
             />
           </>
         ) : result.status === "loading" ? (

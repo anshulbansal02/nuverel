@@ -34,7 +34,7 @@
 ## Staff orders
 
 - Staff can open Orders from Products & stock. Orders shows the reference, placed date, total, payment status, and packing status when applicable. Staff can filter for **To pack** and **Ready for pickup**. Late or mismatched payments need review before fulfillment.
-- Staff can open an order to see its saved items, delivery address, payment, and fulfillment status. Staff issue the retail invoice in the shop’s billing tool and enter its number and date under **Start packing**. Nuverel uses those details to book the shipment. Staff can mark a booked parcel as packed and check late-payment refunds from the same order detail.
+- Staff can open an order to see its saved items, delivery address, payment, and fulfillment status. Staff generate the invoice number here, use it to issue the retail invoice in the shop’s billing tool, and record the issue date under **Start packing**. Nuverel uses those details to book the shipment. Staff can mark a booked parcel as packed and check late-payment refunds from the same order detail.
 
 ## Guest orders
 

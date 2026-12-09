@@ -4,7 +4,7 @@ import { defineMessages, useIntl } from "react-intl";
 
 import { Button } from "../../lib/ui/button";
 import { FieldRow, Form, TextField } from "../../lib/ui/form";
-import { startOrderPacking } from "./load-orders";
+import { recordOrderInvoice } from "./load-orders";
 import { orderMessages } from "./messages";
 
 const messages = defineMessages({
@@ -12,26 +12,24 @@ const messages = defineMessages({
   invoiceDate: { id: "orders.invoice.date", defaultMessage: "Invoice date" },
   invoiceHelp: {
     id: "orders.invoice.help",
-    defaultMessage: "Use the number from the issued invoice.",
+    defaultMessage:
+      "Use this number in your billing tool, then enter the date on the issued invoice.",
   },
+  generate: { id: "orders.invoice.generate", defaultMessage: "Generate invoice number" },
+  generating: { id: "orders.invoice.generating", defaultMessage: "Generating invoice number…" },
   start: { id: "orders.packing.start", defaultMessage: "Start packing" },
   saving: { id: "orders.packing.startSaving", defaultMessage: "Saving invoice…" },
   alreadyRecorded: {
     id: "orders.invoice.alreadyRecorded",
     defaultMessage: "An invoice has already been recorded for this order.",
   },
-  duplicate: {
-    id: "orders.invoice.duplicate",
-    defaultMessage: "That invoice number is already used for an order in this financial year.",
-  },
-  invalid: {
-    id: "orders.invoice.invalid",
-    defaultMessage:
-      "Enter a valid invoice date and a number of up to 16 letters, digits, hyphens or slashes.",
-  },
   invalidDate: {
     id: "orders.invoice.invalidDate",
-    defaultMessage: "Enter today’s date or an earlier date.",
+    defaultMessage: "Enter an issue date between the day the number was generated and today.",
+  },
+  seriesFull: {
+    id: "orders.invoice.seriesFull",
+    defaultMessage: "This invoice series has no numbers left.",
   },
   ineligible: {
     id: "orders.packing.startIneligible",
@@ -46,15 +44,17 @@ export const invoiceLabels = { number: messages.invoiceNumber, date: messages.in
 export function StartPackingForm({
   reference,
   available,
+  invoiceNumber,
 }: {
   reference: string;
   available: boolean;
+  invoiceNumber: string | null;
 }) {
   const router = useRouter();
   const intl = useIntl();
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] =
-    useState<Exclude<Awaited<ReturnType<typeof startOrderPacking>>, "recorded">>();
+    useState<Exclude<Awaited<ReturnType<typeof recordOrderInvoice>>, "recorded" | "generated">>();
 
   async function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -63,15 +63,18 @@ export function StartPackingForm({
     setPending(true);
     setFeedback(undefined);
     try {
-      const result = await startOrderPacking({
-        data: {
-          reference,
-          number: String(fields.get("number") ?? ""),
-          issuedOn: String(fields.get("issuedOn") ?? ""),
-        },
+      const result = await recordOrderInvoice({
+        data: invoiceNumber
+          ? { action: "issue", reference, issuedOn: String(fields.get("issuedOn") ?? "") }
+          : { action: "generate", reference },
       });
-      if (result !== "recorded") setFeedback(result);
-      if (result === "recorded" || result === "alreadyRecorded" || result === "ineligible") {
+      if (result !== "recorded" && result !== "generated") setFeedback(result);
+      if (
+        result === "recorded" ||
+        result === "generated" ||
+        result === "alreadyRecorded" ||
+        result === "ineligible"
+      ) {
         await router.invalidate();
       }
     } catch {
@@ -86,26 +89,35 @@ export function StartPackingForm({
     <Form onSubmit={start}>
       {available ? (
         <>
-          <FieldRow>
-            <TextField
-              name="number"
-              label={intl.formatMessage(invoiceLabels.number)}
-              description={intl.formatMessage(messages.invoiceHelp)}
-              maxLength={16}
-              required
-              readOnly={pending}
-            />
-            <TextField
-              name="issuedOn"
-              type="date"
-              label={intl.formatMessage(invoiceLabels.date)}
-              required
-              readOnly={pending}
-            />
-          </FieldRow>
+          {invoiceNumber ? (
+            <FieldRow>
+              <TextField
+                name="number"
+                label={intl.formatMessage(invoiceLabels.number)}
+                description={intl.formatMessage(messages.invoiceHelp)}
+                defaultValue={invoiceNumber}
+                readOnly
+              />
+              <TextField
+                name="issuedOn"
+                type="date"
+                label={intl.formatMessage(invoiceLabels.date)}
+                required
+                readOnly={pending}
+              />
+            </FieldRow>
+          ) : null}
           <div>
             <Button type="submit" disabled={pending}>
-              {intl.formatMessage(pending ? messages.saving : messages.start)}
+              {intl.formatMessage(
+                invoiceNumber
+                  ? pending
+                    ? messages.saving
+                    : messages.start
+                  : pending
+                    ? messages.generating
+                    : messages.generate,
+              )}
             </Button>
           </div>
         </>

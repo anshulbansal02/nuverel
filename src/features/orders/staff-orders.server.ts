@@ -99,7 +99,7 @@ export async function readOrderDetails(db: D1Database, reference: string) {
       o.total_paise AS totalPaise, o.coupon_code AS couponCode, o.discount_paise AS discountPaise,
       ${paymentStatus} AS payment, ${packingQueue} AS packing,
       CASE WHEN ${refundableReview} AND NOT ${confirmedRefund} THEN 1 ELSE 0 END AS canCheckRefund,
-      CASE WHEN ${canStartPacking} AND invoice.order_id IS NULL THEN 1 ELSE 0 END AS canStartPacking,
+      CASE WHEN ${canStartPacking} AND invoice.issued_on IS NULL THEN 1 ELSE 0 END AS canStartPacking,
       invoice.number AS invoiceNumber, invoice.issued_on AS invoiceDate,
       s.state AS shipmentState, s.review_reason AS shipmentReview,
       CASE WHEN s.state = 'booked' THEN s.waybill END AS trackingNumber
@@ -118,34 +118,60 @@ export async function readOrderDetails(db: D1Database, reference: string) {
   return order ? { ...order, items: items?.results as OrderItem[] } : undefined;
 }
 
-type PackingStartResult =
-  | "recorded"
-  | "alreadyRecorded"
-  | "duplicate"
-  | "invalidDate"
-  | "ineligible";
+export async function generateOrderInvoiceNumber(db: D1Database, reference: string) {
+  const [, result] = await db.batch<{ status: "generated" | "seriesFull" | "ineligible" }>([
+    db
+      .prepare(`WITH series AS (
+        SELECT 'INV-' || strftime('%Y', date('now', '+05:30', 'start of month', '-3 months')) || '-' AS prefix
+      ), next_number AS (
+        SELECT prefix, COALESCE((SELECT CAST(substr(number, -6) AS INTEGER)
+          FROM order_invoices WHERE number BETWEEN prefix || '000000' AND prefix || '999999'
+          AND upper(number) GLOB prefix || '[0-9][0-9][0-9][0-9][0-9][0-9]'
+          ORDER BY number DESC LIMIT 1), 0) + 1 AS serial
+        FROM series
+      )
+      INSERT INTO order_invoices (order_id, number)
+      SELECT o.id, prefix || printf('%06d', serial)
+      FROM orders o LEFT JOIN shipments s ON s.order_id = o.id CROSS JOIN next_number
+      WHERE o.reference = ? AND ${canStartPacking} AND serial <= 999999
+      AND NOT EXISTS (SELECT 1 FROM order_invoices i WHERE i.order_id = o.id)
+      ON CONFLICT (order_id) DO NOTHING`)
+      .bind(reference),
+    db
+      .prepare(`SELECT CASE
+        WHEN invoice.order_id IS NOT NULL THEN 'generated'
+        WHEN ${canStartPacking} THEN 'seriesFull'
+        ELSE 'ineligible' END AS status
+      FROM orders o LEFT JOIN shipments s ON s.order_id = o.id
+      LEFT JOIN order_invoices invoice ON invoice.order_id = o.id WHERE o.reference = ?`)
+      .bind(reference),
+  ]);
+  return result?.results[0]?.status ?? "ineligible";
+}
+
+type PackingStartResult = "recorded" | "alreadyRecorded" | "invalidDate" | "ineligible";
 
 export async function startPackingOrder(
   db: D1Database,
-  { reference, number, issuedOn }: { reference: string; number: string; issuedOn: string },
+  { reference, issuedOn }: { reference: string; issuedOn: string },
 ): Promise<PackingStartResult> {
   const [, result] = await db.batch<{ status: PackingStartResult }>([
     db
-      .prepare(`INSERT INTO order_invoices (order_id, number, issued_on)
-      SELECT o.id, ?1, ?2 FROM orders o LEFT JOIN shipments s ON s.order_id = o.id
-      WHERE o.reference = ?3 AND ${canStartPacking} AND ?2 <= date('now', '+05:30')
-      ON CONFLICT DO NOTHING`)
-      .bind(number, issuedOn, reference),
+      .prepare(`UPDATE order_invoices AS invoice SET issued_on = ?1
+      WHERE invoice.issued_on IS NULL
+      AND ?1 BETWEEN date(invoice.recorded_at, 'unixepoch', '+05:30') AND date('now', '+05:30')
+      AND EXISTS (SELECT 1 FROM orders o LEFT JOIN shipments s ON s.order_id = o.id
+        WHERE o.id = invoice.order_id AND o.reference = ?2 AND ${canStartPacking})`)
+      .bind(issuedOn, reference),
     db
       .prepare(`SELECT CASE
-        WHEN invoice.number = ?1 AND invoice.issued_on = ?2 THEN 'recorded'
-        WHEN invoice.order_id IS NOT NULL THEN 'alreadyRecorded'
-        WHEN NOT (${canStartPacking}) THEN 'ineligible'
-        WHEN ?2 > date('now', '+05:30') THEN 'invalidDate'
-        ELSE 'duplicate' END AS status
+        WHEN invoice.issued_on = ?1 THEN 'recorded'
+        WHEN invoice.issued_on IS NOT NULL THEN 'alreadyRecorded'
+        WHEN invoice.order_id IS NULL OR NOT (${canStartPacking}) THEN 'ineligible'
+        ELSE 'invalidDate' END AS status
       FROM orders o LEFT JOIN shipments s ON s.order_id = o.id
-      LEFT JOIN order_invoices invoice ON invoice.order_id = o.id WHERE o.reference = ?3`)
-      .bind(number, issuedOn, reference),
+      LEFT JOIN order_invoices invoice ON invoice.order_id = o.id WHERE o.reference = ?2`)
+      .bind(issuedOn, reference),
   ]);
   return result?.results[0]?.status ?? "ineligible";
 }
