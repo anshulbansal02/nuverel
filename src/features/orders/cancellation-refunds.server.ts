@@ -4,6 +4,7 @@ const maxAttempts = 12;
 const retrySeconds = 30 * 60;
 const maxStatusChecks = 40;
 const statusCheckSeconds = 6 * 60 * 60;
+export const refundRetryLimit = `CASE WHEN r.provider_refund_id IS NULL THEN ${maxAttempts} ELSE ${maxStatusChecks} END`;
 
 type Refund = Parameters<PaymentProvider["processRefund"]>[0];
 
@@ -13,7 +14,7 @@ export async function processCancellationRefunds(db: D1Database, provider: Payme
     WHERE id IN (
       SELECT r.id FROM refunds r JOIN payments p ON p.order_id = r.order_id
       WHERE r.provider = ? AND r.reason = 'cancellation' AND r.confirmed_at IS NULL
-        AND r.attempts < CASE WHEN r.provider_refund_id IS NULL THEN ? ELSE ? END
+        AND r.attempts < ${refundRetryLimit}
         AND (r.attempted_at IS NULL OR r.attempted_at <= unixepoch() -
           CASE WHEN r.provider_refund_id IS NULL THEN ? ELSE ? END)
         AND p.status = 'paid' AND p.provider_payment_id = r.provider_payment_id
@@ -23,7 +24,7 @@ export async function processCancellationRefunds(db: D1Database, provider: Payme
     )
     RETURNING id, provider_payment_id AS paymentId, amount_paise AS amountPaise,
       provider_refund_id AS providerRefundId`)
-    .bind(provider.id, maxAttempts, maxStatusChecks, retrySeconds, statusCheckSeconds)
+    .bind(provider.id, retrySeconds, statusCheckSeconds)
     .all<Refund>();
 
   for (const refund of results) {

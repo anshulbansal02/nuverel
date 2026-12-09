@@ -6,7 +6,7 @@ import { RecordList, RecordListItem } from "../../lib/ui/record-list";
 import { Text } from "../../lib/ui/text";
 import type { loadOrders } from "./load-orders";
 import { orderLabel, orderMessages } from "./messages";
-import { packingQueues, type PackingQueue } from "./order-queue";
+import { orderQueues, type OrderQueue } from "./order-queue";
 
 const messages = {
   ...orderMessages,
@@ -17,6 +17,14 @@ const messages = {
     emptyPage: { id: "orders.emptyPage", defaultMessage: "No older orders." },
     emptyToPack: { id: "orders.emptyToPack", defaultMessage: "No orders to pack." },
     emptyReady: { id: "orders.emptyReady", defaultMessage: "No parcels ready for pickup." },
+    emptyCancellationReview: {
+      id: "orders.cancellation.emptyReview",
+      defaultMessage: "No cancellations or refunds need attention.",
+    },
+    reviewCancellations: {
+      id: "orders.cancellation.queue",
+      defaultMessage: "Review cancellations",
+    },
     queues: { id: "orders.queues", defaultMessage: "Order views" },
     allOrders: { id: "orders.allOrders", defaultMessage: "All orders" },
     unavailable: {
@@ -41,11 +49,15 @@ export function OrdersPage({
 }: {
   result: OrdersResult;
   before?: string;
-  queue?: PackingQueue;
+  queue?: OrderQueue;
 }) {
   const intl = useIntl();
   const msg = (key: keyof typeof messages) => intl.formatMessage(messages[key]);
-  const empty = { toPack: "emptyToPack", readyForPickup: "emptyReady" } as const;
+  const empty = {
+    toPack: "emptyToPack",
+    readyForPickup: "emptyReady",
+    cancellationReview: "emptyCancellationReview",
+  } as const;
 
   return (
     <Page width="wide">
@@ -57,7 +69,7 @@ export function OrdersPage({
               <Link to="/admin/stock">{msg("stock")}</Link>
             </div>
             <Navigation label={msg("queues")}>
-              {[undefined, ...packingQueues].map((view) => (
+              {[undefined, ...orderQueues].map((view) => (
                 <Link
                   key={view ?? "all"}
                   to="/admin/orders"
@@ -65,7 +77,9 @@ export function OrdersPage({
                   search={{ queue: view }}
                   activeOptions={{ includeSearch: true, explicitUndefined: true }}
                 >
-                  {msg(view ?? "allOrders")}
+                  {msg(
+                    view === "cancellationReview" ? "reviewCancellations" : (view ?? "allOrders"),
+                  )}
                 </Link>
               ))}
             </Navigation>

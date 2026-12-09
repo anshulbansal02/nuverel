@@ -77,6 +77,7 @@ export const cancelGuestOrder = createServerFn({ method: "POST" })
       }
       return await cancelShopperOrder(runtime.db, session.user.id, data);
     } catch {
+      console.error("Could not process order cancellation");
       return "unavailable" as const;
     }
   });

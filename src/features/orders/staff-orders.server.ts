@@ -1,6 +1,7 @@
 import type { PaymentProvider } from "../checkout/payment-provider.server";
 import { shipmentEligibleOrder } from "../shipping/shipment-booking.server";
-import type { PackingQueue } from "./order-queue";
+import { refundRetryLimit } from "./cancellation-refunds.server";
+import type { OrderQueue, PackingQueue } from "./order-queue";
 
 const pageSize = 25;
 const refundableReview = `p.status = 'review' AND o.allocation_state = 'released'
@@ -13,10 +14,14 @@ const confirmedRefund = `EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id
 const refundableCancellation = `EXISTS (SELECT 1 FROM refunds r
   WHERE r.order_id = o.id AND r.reason = 'cancellation'
     AND r.provider = p.provider AND r.provider_payment_id = p.provider_payment_id)`;
+const refundNeedsReview = `EXISTS (SELECT 1 FROM refunds r
+  WHERE r.order_id = o.id AND r.reason = 'cancellation' AND r.confirmed_at IS NULL
+    AND r.attempts >= ${refundRetryLimit})`;
 const paymentStatus = `CASE WHEN o.payment_method = 'cod' AND c.state = 'cancelled' THEN 'codCancelled'
   WHEN o.payment_method = 'cod' THEN 'cod'
   WHEN (${refundableReview} OR ${refundableCancellation}) AND ${confirmedRefund} THEN 'refunded'
   WHEN p.status = 'review' THEN 'review'
+  WHEN ${refundNeedsReview} THEN 'refundReview'
   WHEN ${refundableCancellation} THEN 'refundPending'
   ELSE COALESCE(p.status, 'review') END`;
 const packingEligible = `s.state = 'booked' AND ${shipmentEligibleOrder}`;
@@ -35,15 +40,19 @@ type OrderSummary = {
     | "expired"
     | "review"
     | "refunded"
-    | "refundPending";
+    | "refundPending"
+    | "refundReview";
   packing: PackingQueue | null;
   cancellation: "review" | "cancelled" | null;
 };
 
-export async function readOrders(db: D1Database, before?: string, queue?: PackingQueue) {
+export async function readOrders(db: D1Database, before?: string, queue?: OrderQueue) {
   const conditions = [];
   const parameters = [];
-  if (queue) {
+  if (queue === "cancellationReview") {
+    conditions.push(`(c.state = 'review' OR
+      (c.state = 'cancelled' AND (${paymentStatus}) IN ('review', 'refundReview')))`);
+  } else if (queue) {
     conditions.push(`${packingQueue} = ?`);
     parameters.push(queue);
   }

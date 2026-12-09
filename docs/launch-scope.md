@@ -35,11 +35,13 @@
 
 - Staff can open Orders from Products & stock. Orders shows the reference, placed date, total, payment status, and packing status when applicable. Staff can filter for **To pack** and **Ready for pickup**. Late or mismatched payments need review before fulfillment.
 - Staff can open an order to see its saved items, delivery address, payment, and fulfillment status. The detail page also lets staff check a late-payment refund and mark an eligible booked parcel as packed.
+- Staff start packing before handling a parcel. **Review cancellations** shows unresolved shipment cancellations and cancelled orders whose refunds need attention.
 
 ## Guest orders
 
 - Shoppers can save a confirmed order from the checkout browser with a code sent to the delivery phone or optional email. Checkout requires no code. Use a single field for the phone number or email. Send phone codes over WhatsApp and email codes by email. Return to **My Orders** using that contact or a saved passkey.
 - **My Orders** shows all open orders and orders closed in the last 90 days, including order details and available tracking. Shoppers can contact support for older closed orders. See the [guest order access design](commerce-design.md#guest-order-access).
+- A signed-in shopper can cancel their saved COD or prepaid order before packing starts. The store checks any existing shipment first and shows refund progress for captured prepaid payments. See the [cancellation design](commerce-design.md#order-cancellation).
 
 Define each area as it comes up. See the [roadmap](roadmap.md) for build order and open questions.
 

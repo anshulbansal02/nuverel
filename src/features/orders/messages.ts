@@ -15,6 +15,7 @@ export const orderMessages = defineMessages({
   review: { id: "orders.review", defaultMessage: "Online · Needs review" },
   refunded: { id: "orders.refunded", defaultMessage: "Online · Refunded" },
   refundPending: { id: "orders.refund.pending", defaultMessage: "Online · Refund pending" },
+  refundReview: { id: "orders.refund.review", defaultMessage: "Online · Refund needs review" },
   cancelled: { id: "orders.cancellation.cancelled", defaultMessage: "Cancelled" },
   cancellationReview: {
     id: "orders.cancellation.status",

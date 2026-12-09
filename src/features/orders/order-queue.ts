@@ -1,3 +1,4 @@
-export const packingQueues = ["toPack", "readyForPickup"] as const;
-
+const packingQueues = ["toPack", "readyForPickup"] as const;
 export type PackingQueue = (typeof packingQueues)[number];
+export const orderQueues = [...packingQueues, "cancellationReview"] as const;
+export type OrderQueue = (typeof orderQueues)[number];

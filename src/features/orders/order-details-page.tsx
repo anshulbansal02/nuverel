@@ -40,6 +40,14 @@ const messages = {
       id: "orders.cancellation.confirm",
       defaultMessage: "Confirm cancellation",
     },
+    closeCancelledOrder: {
+      id: "orders.cancellation.close",
+      defaultMessage: "Close order and restore stock",
+    },
+    confirmingCancellation: {
+      id: "orders.cancellation.pending",
+      defaultMessage: "Confirming cancellation…",
+    },
     confirmCancellationTitle: {
       id: "orders.cancellation.confirmTitle",
       defaultMessage: "Close this order and restore stock?",
@@ -126,6 +134,7 @@ const messages = {
 const fulfillmentLabels = {
   codCancelled: messages.cancelled,
   refundPending: messages.cancelled,
+  refundReview: messages.cancelled,
   cod: messages.ready,
   pending: messages.unpaid,
   paid: messages.ready,
@@ -226,13 +235,11 @@ function PackingAction({
 function ShipmentCancellation({ reference }: { reference: string }) {
   const { formatMessage: msg } = useIntl();
   const router = useRouter();
-  const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<
     "forbidden" | "cancellationChanged" | "cancellationError"
   >();
 
   async function confirm() {
-    setPending(true);
     setFeedback(undefined);
     try {
       const result = await confirmShipmentCancellation({ data: reference });
@@ -247,8 +254,6 @@ function ShipmentCancellation({ reference }: { reference: string }) {
         );
     } catch {
       setFeedback("cancellationError");
-    } finally {
-      setPending(false);
     }
   }
 
@@ -260,8 +265,8 @@ function ShipmentCancellation({ reference }: { reference: string }) {
           title={msg(messages.confirmCancellationTitle)}
           description={msg(messages.confirmCancellationHelp)}
           dismiss={msg(messages.keepOpen)}
-          confirm={msg(messages.confirmCancellation)}
-          pending={pending}
+          confirm={msg(messages.closeCancelledOrder)}
+          pendingAnnouncement={msg(messages.confirmingCancellation)}
           onConfirm={confirm}
         />
       </div>

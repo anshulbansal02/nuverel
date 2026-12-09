@@ -76,6 +76,8 @@ export const guestOrderMessages = defineMessages({
   },
   cancelOrder: { id: "guestOrders.cancellation.action", defaultMessage: "Cancel order" },
   cancelTitle: { id: "guestOrders.cancellation.title", defaultMessage: "Cancel this order?" },
+  confirmCancel: { id: "guestOrders.cancellation.confirm", defaultMessage: "Yes, cancel order" },
+  cancelling: { id: "guestOrders.cancellation.pending", defaultMessage: "Cancelling your order…" },
   cancelDescription: {
     id: "guestOrders.cancellation.description",
     defaultMessage: "If a shipment has already been booked, the store will check it first.",

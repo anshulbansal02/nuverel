@@ -20,11 +20,9 @@ export function CancelOrder({
 }) {
   const { formatMessage: msg } = useIntl();
   const router = useRouter();
-  const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<"cancelChanged" | "cancelError" | "wait">();
 
   async function confirm() {
-    setPending(true);
     setFeedback(undefined);
     try {
       const result = await cancelGuestOrder({ data: reference });
@@ -36,8 +34,6 @@ export function CancelOrder({
       }
     } catch {
       setFeedback("cancelError");
-    } finally {
-      setPending(false);
     }
   }
 
@@ -54,8 +50,8 @@ export function CancelOrder({
                 : msg(messages.cancelDescription)
             }
             dismiss={msg(messages.keepOrder)}
-            confirm={msg(messages.cancelOrder)}
-            pending={pending}
+            confirm={msg(messages.confirmCancel)}
+            pendingAnnouncement={msg(messages.cancelling)}
             onConfirm={confirm}
           />
         </div>

@@ -6,7 +6,7 @@ import { catalogDatabase } from "../../config/runtime.server";
 import { canAccessStaff } from "../../lib/staff-access.server";
 import { razorpayTestProvider } from "../checkout/razorpay.server";
 import { resolveShipmentCancellation } from "./order-cancellation.server";
-import { packingQueues } from "./order-queue";
+import { orderQueues } from "./order-queue";
 import {
   updateShipmentPacking,
   readOrderDetails,
@@ -18,7 +18,7 @@ const reference = z.string().regex(/^[A-F0-9]{32}$/);
 
 export const orderListSearch = z.object({
   before: reference.optional().catch(undefined),
-  queue: z.enum(packingQueues).optional().catch(undefined),
+  queue: z.enum(orderQueues).optional().catch(undefined),
 });
 
 export const loadOrders = createServerFn({ method: "GET" })
