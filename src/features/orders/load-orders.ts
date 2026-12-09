@@ -7,6 +7,7 @@ import { canAccessStaff } from "../../lib/staff-access.server";
 import { razorpayTestProvider } from "../checkout/razorpay.server";
 import { packingQueues } from "./order-queue";
 import {
+  generateOrderInvoiceNumber,
   markShipmentPacked,
   readOrderDetails,
   readOrders,
@@ -111,17 +112,13 @@ export const packOrder = createServerFn({ method: "POST" })
     return "error" as const;
   });
 
-const packingInvoice = z.object({
-  reference,
-  number: z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z0-9/-]{1,16}$/),
-  issuedOn: z.iso.date(),
-});
-
-export const startOrderPacking = createServerFn({ method: "POST" })
-  .validator(z.object({ reference: z.string(), number: z.string(), issuedOn: z.string() }))
+export const recordOrderInvoice = createServerFn({ method: "POST" })
+  .validator(
+    z.discriminatedUnion("action", [
+      z.object({ action: z.literal("generate"), reference }),
+      z.object({ action: z.literal("issue"), reference, issuedOn: z.string().max(10) }),
+    ]),
+  )
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!(await canAccessStaff())) {
@@ -129,12 +126,15 @@ export const startOrderPacking = createServerFn({ method: "POST" })
       return "forbidden" as const;
     }
 
-    const invoice = packingInvoice.safeParse(data);
-    if (!invoice.success) return "invalid" as const;
+    if (data.action === "issue" && !z.iso.date().safeParse(data.issuedOn).success) {
+      return "invalidDate" as const;
+    }
     const db = catalogDatabase();
     if (db) {
       try {
-        return await startPackingOrder(db, invoice.data);
+        return data.action === "generate"
+          ? await generateOrderInvoiceNumber(db, data.reference)
+          : await startPackingOrder(db, data);
       } catch {
         console.error("Could not record order invoice");
       }

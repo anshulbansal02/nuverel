@@ -112,7 +112,7 @@ export async function bookEligibleShipments(
   const { results: orders } = await db
     .prepare(`INSERT INTO shipments (order_id, carrier, state)
     SELECT o.id, ?, 'booking' FROM order_invoices invoice JOIN orders o ON o.id = invoice.order_id
-    WHERE o.created_at >= ? AND ${shipmentEligibleOrder}
+    WHERE invoice.issued_on IS NOT NULL AND o.created_at >= ? AND ${shipmentEligibleOrder}
     AND NOT EXISTS (SELECT 1 FROM shipments s WHERE s.order_id = o.id)
     ORDER BY invoice.recorded_at, o.id LIMIT ? ON CONFLICT (order_id) DO NOTHING
     RETURNING order_id AS orderId, waybill, attempted_at AS attemptedAt`)
