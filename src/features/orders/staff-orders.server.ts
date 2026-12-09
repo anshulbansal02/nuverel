@@ -48,6 +48,14 @@ type OrderDetails = Pick<OrderSummary, "reference" | "totalPaise" | "payment"> &
   couponCode: string | null;
   discountPaise: number;
   canCheckRefund: 0 | 1;
+  shipmentState: "booking" | "booked" | "review" | null;
+  shipmentReview:
+    | "missing_details"
+    | "waybill_unavailable"
+    | "booking_unconfirmed"
+    | "order_changed"
+    | null;
+  trackingNumber: string | null;
 };
 
 type OrderItem = {
@@ -66,8 +74,11 @@ export async function readOrderDetails(db: D1Database, reference: string) {
       o.city, o.region, o.pin, o.shipping_paise AS shippingPaise,
       o.total_paise AS totalPaise, o.coupon_code AS couponCode, o.discount_paise AS discountPaise,
       ${paymentStatus} AS payment,
-      CASE WHEN ${refundableReview} AND NOT ${confirmedRefund} THEN 1 ELSE 0 END AS canCheckRefund
-      FROM orders o LEFT JOIN payments p ON p.order_id = o.id WHERE o.reference = ?`)
+      CASE WHEN ${refundableReview} AND NOT ${confirmedRefund} THEN 1 ELSE 0 END AS canCheckRefund,
+      s.state AS shipmentState, s.review_reason AS shipmentReview,
+      CASE WHEN s.state = 'booked' THEN s.waybill END AS trackingNumber
+      FROM orders o LEFT JOIN payments p ON p.order_id = o.id
+      LEFT JOIN shipments s ON s.order_id = o.id WHERE o.reference = ?`)
       .bind(reference),
     db
       .prepare(`SELECT i.sku, i.product_name AS name, i.colour, i.size, i.quantity,
