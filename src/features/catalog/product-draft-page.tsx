@@ -44,6 +44,11 @@ const messages = defineMessages({
     defaultMessage: "Use lowercase letters, numbers and hyphens, like linen-kurta.",
   },
   description: { id: "productDraft.description", defaultMessage: "Description (optional)" },
+  hsnCode: { id: "productDraft.hsnCode", defaultMessage: "HSN code (optional)" },
+  hsnCodeHelp: {
+    id: "productDraft.hsnCodeHelp",
+    defaultMessage: "Enter the product’s 4-, 6-, or 8-digit HSN code for invoicing and shipping.",
+  },
   category: { id: "productDraft.category", defaultMessage: "Category" },
   chooseCategory: { id: "productDraft.chooseCategory", defaultMessage: "Choose a category" },
   price: { id: "productDraft.price", defaultMessage: "Price (₹)" },
@@ -146,6 +151,7 @@ function ProductDraftForm({ categories }: { categories: Categories }) {
       categoryId,
       slug: String(form.get("slug") ?? ""),
       description: String(form.get("description") ?? ""),
+      hsnCode: String(form.get("hsnCode") ?? ""),
       price: String(form.get("price") ?? ""),
       variants: form.getAll("color").map((color, index) => ({
         color: String(color),
@@ -222,6 +228,14 @@ function ProductDraftForm({ categories }: { categories: Categories }) {
           name="description"
           rows={3}
           maxLength={draftLimits.description}
+        />
+        <TextField
+          label={intl.formatMessage(messages.hsnCode)}
+          description={intl.formatMessage(messages.hsnCodeHelp)}
+          name="hsnCode"
+          inputMode="numeric"
+          maxLength={draftLimits.hsnCode}
+          pattern={draftPatterns.hsnCode}
         />
       </FormSection>
 
