@@ -17,6 +17,15 @@ export function clientIp(request: Request) {
 }
 
 export const runtimeConfig = {
+  get delhiveryStaging() {
+    return {
+      token: import.meta.env.MODE === "qa" ? binding("DELHIVERY_STAGING_TOKEN") : undefined,
+      client: binding("DELHIVERY_STAGING_CLIENT"),
+      pickup: binding("DELHIVERY_STAGING_PICKUP"),
+      bookFrom: binding("DELHIVERY_STAGING_BOOK_FROM"),
+      parcel: binding("DELHIVERY_STAGING_PARCEL"),
+    };
+  },
   get staffAccess() {
     return {
       issuer: binding("CATALOG_ACCESS_ISSUER"),

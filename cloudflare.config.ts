@@ -2,6 +2,12 @@ import { defineConfig } from "cf/config";
 
 import { api } from "./studio/project.ts";
 
+const delhiveryStaging = process.env.DELHIVERY_STAGING_BOOKING === "true";
+
+function optionalText(value: string | undefined) {
+  return value ? { type: "text" as const, value } : undefined;
+}
+
 export default defineConfig(({ mode }) => ({
   worker: {
     name: mode === "production" ? "nuverel" : "nuverel-qa",
@@ -10,10 +16,19 @@ export default defineConfig(({ mode }) => ({
     workersDev: mode !== "production",
     previewUrls: false,
     triggers:
-      mode === "qa" && process.env.NUVEREL_RAZORPAY_TEST === "true"
+      mode === "qa" && (process.env.NUVEREL_RAZORPAY_TEST === "true" || delhiveryStaging)
         ? [{ type: "scheduled", schedule: "*/5 * * * *" }]
         : [],
     env: {
+      ...(mode === "qa" && delhiveryStaging
+        ? {
+            DELHIVERY_STAGING_TOKEN: { type: "secret" as const },
+            DELHIVERY_STAGING_CLIENT: optionalText(process.env.DELHIVERY_STAGING_CLIENT),
+            DELHIVERY_STAGING_PICKUP: optionalText(process.env.DELHIVERY_STAGING_PICKUP),
+            DELHIVERY_STAGING_BOOK_FROM: optionalText(process.env.DELHIVERY_STAGING_BOOK_FROM),
+            DELHIVERY_STAGING_PARCEL: optionalText(process.env.DELHIVERY_STAGING_PARCEL),
+          }
+        : {}),
       RAZORPAY_TEST_KEY_ID:
         (mode === "qa" || mode === "stock-local") && process.env.NUVEREL_RAZORPAY_TEST === "true"
           ? { type: "secret" }

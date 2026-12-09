@@ -20,6 +20,28 @@ const messages = {
     hold: { id: "orders.fulfillment.hold", defaultMessage: "On hold for payment review" },
     closed: { id: "orders.fulfillment.closed", defaultMessage: "Closed after payment expired" },
     refundClosed: { id: "orders.fulfillment.refunded", defaultMessage: "Closed after refund" },
+    shipment: { id: "orders.shipment", defaultMessage: "Shipment booking" },
+    booking: { id: "orders.shipment.booking", defaultMessage: "Booking in progress" },
+    booked: { id: "orders.shipment.booked", defaultMessage: "Booked · Awaiting pickup" },
+    shipmentReview: { id: "orders.shipment.review", defaultMessage: "Needs review" },
+    shipmentIssue: { id: "orders.shipment.issue", defaultMessage: "Booking issue" },
+    trackingNumber: { id: "orders.shipment.tracking", defaultMessage: "Tracking number" },
+    missing_details: {
+      id: "orders.shipment.missingDetails",
+      defaultMessage: "Order details are incomplete.",
+    },
+    waybill_unavailable: {
+      id: "orders.shipment.waybillUnavailable",
+      defaultMessage: "No tracking number could be assigned. Check the carrier account.",
+    },
+    booking_unconfirmed: {
+      id: "orders.shipment.bookingUnconfirmed",
+      defaultMessage: "Check the carrier dashboard before creating another shipment.",
+    },
+    order_changed: {
+      id: "orders.shipment.orderChanged",
+      defaultMessage: "The order changed before booking. Check its payment and stock.",
+    },
     refundCheck: { id: "orders.refund.check", defaultMessage: "Check refund status" },
     refundChecking: { id: "orders.refund.checking", defaultMessage: "Checking refund status" },
     refundUnconfirmed: {
@@ -127,6 +149,24 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
                     label: msg("fulfillment"),
                     value: intl.formatMessage(fulfillmentLabels[result.order.payment]),
                   },
+                  ...(result.order.shipmentState
+                    ? [
+                        {
+                          label: msg("shipment"),
+                          value: msg(
+                            result.order.shipmentState === "review"
+                              ? "shipmentReview"
+                              : result.order.shipmentState,
+                          ),
+                        },
+                      ]
+                    : []),
+                  ...(result.order.shipmentReview
+                    ? [{ label: msg("shipmentIssue"), value: msg(result.order.shipmentReview) }]
+                    : []),
+                  ...(result.order.trackingNumber
+                    ? [{ label: msg("trackingNumber"), value: result.order.trackingNumber }]
+                    : []),
                   { label: msg("shipping"), value: money(result.order.shippingPaise) },
                   ...(result.order.couponCode
                     ? [
