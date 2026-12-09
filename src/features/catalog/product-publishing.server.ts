@@ -35,7 +35,7 @@ export async function readPublishedProducts(db: D1Database) {
     db
       .prepare(
         `SELECT m.product_id AS productId, m.id, m.alt_text AS alt, v.width
-         FROM product_media m JOIN product_media_variants v ON v.media_id = m.id
+         FROM product_media m JOIN product_media_renditions v ON v.media_id = m.id
          JOIN products p ON p.id = m.product_id
          WHERE p.status = 'published'
          ORDER BY m.sort_order, m.id, v.width`,
@@ -102,7 +102,7 @@ export async function publishDraft(db: D1Database, id: string) {
       `UPDATE products SET status = 'published'
        WHERE id = ? AND category_id = ? AND status IN ('draft', 'published')
          AND EXISTS (SELECT 1 FROM product_media m
-           JOIN product_media_variants mv ON mv.media_id = m.id WHERE m.product_id = products.id)
+           JOIN product_media_renditions mv ON mv.media_id = m.id WHERE m.product_id = products.id)
          AND EXISTS (SELECT 1 FROM product_colors c
            JOIN product_variants v ON v.color_id = c.id
            WHERE c.product_id = products.id AND c.active = 1 AND v.active = 1)

@@ -45,7 +45,7 @@ async function prepareOrder(
          WHERE v.id IN (SELECT value FROM json_each(?))
            AND p.status = 'published' AND c.active = 1 AND v.active = 1
            AND EXISTS (
-             SELECT 1 FROM product_media m JOIN product_media_variants mv ON mv.media_id = m.id
+             SELECT 1 FROM product_media m JOIN product_media_renditions mv ON mv.media_id = m.id
              WHERE m.product_id = p.id
            )`,
       )

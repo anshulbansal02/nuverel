@@ -38,7 +38,7 @@ export async function readProductPhotos(db: D1Database, productId: string) {
     .prepare(
       `SELECT m.id, m.alt_text AS alt, v.width, v.height
      FROM product_media m
-     JOIN product_media_variants v ON v.media_id = m.id
+     JOIN product_media_renditions v ON v.media_id = m.id
      JOIN products p ON p.id = m.product_id
      WHERE m.product_id = ? AND p.status = 'draft'
      ORDER BY m.sort_order, m.id, v.width`,
@@ -181,7 +181,7 @@ export async function storeProductPhoto(request: Request) {
       )
       .bind(id, uploadId, alt, productId);
     const insertVariant = db.prepare(
-      "INSERT INTO product_media_variants (media_id, width, height, object_key) VALUES (?, ?, ?, ?)",
+      "INSERT INTO product_media_renditions (media_id, width, height, object_key) VALUES (?, ?, ?, ?)",
     );
     await db.batch([
       insertMedia,
@@ -242,7 +242,7 @@ async function servePhoto(request: Request, status: "draft" | "published") {
     return new Response(null, { status: 404, headers: privateHeaders });
   const key = await db
     .prepare(
-      `SELECT v.object_key FROM product_media_variants v
+      `SELECT v.object_key FROM product_media_renditions v
        JOIN product_media m ON m.id = v.media_id
        JOIN products p ON p.id = m.product_id
        WHERE v.media_id = ? AND v.width = ? AND p.status = ?`,
