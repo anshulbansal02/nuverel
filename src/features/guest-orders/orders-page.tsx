@@ -27,7 +27,15 @@ function useOrderFormat() {
     },
     {
       label: msg("status"),
-      value: msg(order.closed ? "closed" : order.packed ? "packed" : "preparing"),
+      value: msg(
+        order.closed
+          ? "closed"
+          : order.collected
+            ? "shipped"
+            : order.packed
+              ? "packed"
+              : "preparing",
+      ),
     },
     { label: msg("total"), value: money(order.total) },
   ];

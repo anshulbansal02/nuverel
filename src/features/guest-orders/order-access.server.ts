@@ -62,10 +62,11 @@ type ShopperOrder = {
   closed: number | null;
   tracking: string | null;
   packed: number | null;
+  collected: number | null;
 };
 
 const orderSummary = `SELECT o.reference, o.created_at AS date, o.total_paise AS total,
-  o.closed_at AS closed, s.waybill AS tracking, s.packed_at AS packed
+  o.closed_at AS closed, s.waybill AS tracking, s.packed_at AS packed, s.collected_at AS collected
   FROM shopper_order_access a JOIN orders o ON o.id = a.order_id
   LEFT JOIN shipments s ON s.order_id = o.id AND s.state = 'booked' AND s.carrier = 'delhivery'
   WHERE a.user_id = ? AND ${history}`;

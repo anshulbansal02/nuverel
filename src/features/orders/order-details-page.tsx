@@ -211,9 +211,11 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
                   { label: msg("payment"), value: msg(result.order.payment) },
                   {
                     label: msg("fulfillment"),
-                    value: result.order.packing
-                      ? msg(result.order.packing)
-                      : intl.formatMessage(fulfillmentLabels[result.order.payment]),
+                    value: result.order.collectedAt
+                      ? msg("shipped")
+                      : result.order.packing
+                        ? msg(result.order.packing)
+                        : intl.formatMessage(fulfillmentLabels[result.order.payment]),
                   },
                   ...(result.order.shipmentState
                     ? [

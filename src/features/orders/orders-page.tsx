@@ -8,6 +8,7 @@ import { sellerMessages } from "../seller/messages";
 import type { loadOrders } from "./load-orders";
 import { orderLabel, orderMessages } from "./messages";
 import { packingQueues, type PackingQueue } from "./order-queue";
+import { PickupScheduling } from "./pickup-scheduling";
 
 const messages = {
   ...orderMessages,
@@ -71,47 +72,59 @@ export function OrdersPage({
                 </Link>
               ))}
             </Navigation>
+            {result.pickup ? (
+              <PickupScheduling key={result.pickup.location} pickup={result.pickup} />
+            ) : null}
             {result.orders.length ? (
               <RecordList>
-                {result.orders.map(({ reference, createdAt, totalPaise, payment, packing }) => {
-                  const date = new Date(createdAt * 1000);
-                  return (
-                    <RecordListItem
-                      key={reference}
-                      title={
-                        <Link to="/admin/orders/$reference" params={{ reference }} preload={false}>
-                          {intl.formatMessage(orderLabel, { reference })}
-                        </Link>
-                      }
-                      fields={[
-                        {
-                          label: msg("date"),
-                          value: (
-                            <time dateTime={date.toISOString()}>
-                              {intl.formatDate(date, {
-                                dateStyle: "medium",
-                                timeZone: "Asia/Kolkata",
-                              })}
-                            </time>
-                          ),
-                        },
-                        {
-                          label: msg("total"),
-                          value: intl.formatNumber(totalPaise / 100, {
-                            style: "currency",
-                            currency: "INR",
-                          }),
-                        },
-                        {
-                          label: msg("payment"),
-                          value:
-                            payment === "review" ? <strong>{msg(payment)}</strong> : msg(payment),
-                        },
-                        ...(packing ? [{ label: msg("packing"), value: msg(packing) }] : []),
-                      ]}
-                    />
-                  );
-                })}
+                {result.orders.map(
+                  ({ reference, createdAt, totalPaise, payment, packing, collectedAt }) => {
+                    const date = new Date(createdAt * 1000);
+                    const fulfillment = collectedAt ? "shipped" : packing;
+                    return (
+                      <RecordListItem
+                        key={reference}
+                        title={
+                          <Link
+                            to="/admin/orders/$reference"
+                            params={{ reference }}
+                            preload={false}
+                          >
+                            {intl.formatMessage(orderLabel, { reference })}
+                          </Link>
+                        }
+                        fields={[
+                          {
+                            label: msg("date"),
+                            value: (
+                              <time dateTime={date.toISOString()}>
+                                {intl.formatDate(date, {
+                                  dateStyle: "medium",
+                                  timeZone: "Asia/Kolkata",
+                                })}
+                              </time>
+                            ),
+                          },
+                          {
+                            label: msg("total"),
+                            value: intl.formatNumber(totalPaise / 100, {
+                              style: "currency",
+                              currency: "INR",
+                            }),
+                          },
+                          {
+                            label: msg("payment"),
+                            value:
+                              payment === "review" ? <strong>{msg(payment)}</strong> : msg(payment),
+                          },
+                          ...(fulfillment
+                            ? [{ label: msg("packing"), value: msg(fulfillment) }]
+                            : []),
+                        ]}
+                      />
+                    );
+                  },
+                )}
               </RecordList>
             ) : (
               <Text>{msg(before ? "emptyPage" : queue ? empty[queue] : "empty")}</Text>
