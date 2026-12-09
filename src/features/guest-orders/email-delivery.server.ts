@@ -14,13 +14,10 @@ export const emailDeliverySettings = z.discriminatedUnion("provider", [
 ]);
 
 type EmailDeliverySettings = z.infer<typeof emailDeliverySettings>;
-type Email = { to: string; subject: string; text: string };
+type Email = { to: string; subject: string; html: string; text: string };
 const sendTimeoutMs = 5_000;
 
-export async function deliverShopperEmail(
-  settings: EmailDeliverySettings,
-  { to, subject, text }: Email,
-) {
+export async function deliverShopperEmail(settings: EmailDeliverySettings, email: Email) {
   const signal = AbortSignal.timeout(sendTimeoutMs);
   if (settings.provider === "resend") {
     const response = await fetch("https://api.resend.com/emails", {
@@ -29,7 +26,7 @@ export async function deliverShopperEmail(
         Authorization: `Bearer ${settings.resendKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from: settings.from, to: [to], subject, text }),
+      body: JSON.stringify({ ...email, from: settings.from, to: [email.to] }),
       signal,
     });
     if (response.ok && z.object({ id: nonEmpty }).safeParse(await response.json()).success) return;
@@ -37,12 +34,12 @@ export async function deliverShopperEmail(
     throw new Error("Resend did not accept the message");
   }
 
-  await deliverThroughSes(settings, { to, subject, text }, signal);
+  await deliverThroughSes(settings, email, signal);
 }
 
 async function deliverThroughSes(
   settings: Extract<EmailDeliverySettings, { provider: "ses" }>,
-  { to, subject, text }: Email,
+  { to, subject, html, text }: Email,
   signal: AbortSignal,
 ) {
   const { SESv2Client, SendEmailCommand } = await import("@aws-sdk/client-sesv2");
@@ -61,7 +58,10 @@ async function deliverThroughSes(
       Content: {
         Simple: {
           Subject: { Data: subject, Charset: "UTF-8" },
-          Body: { Text: { Data: text, Charset: "UTF-8" } },
+          Body: {
+            Html: { Data: html, Charset: "UTF-8" },
+            Text: { Data: text, Charset: "UTF-8" },
+          },
         },
       },
     }),

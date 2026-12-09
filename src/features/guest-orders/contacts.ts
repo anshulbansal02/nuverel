@@ -16,6 +16,7 @@ export const email = z
 
 export const orderReference = z.string().regex(/^[A-F0-9]{32}$/);
 export const codeLength = 6;
+export const codeLifetimeSeconds = 5 * 60;
 export const codeResendSeconds = 60;
 const codePattern = new RegExp(`^[0-9]{${codeLength}}$`);
 const contact = z
