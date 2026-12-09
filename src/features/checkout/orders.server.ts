@@ -233,8 +233,13 @@ export async function runCheckout(
       );
     const itemInsert = db.prepare(
       `INSERT INTO order_items
-         (order_id, variant_id, product_name, sku, colour, size, unit_price_paise, quantity, discount_paise)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         (order_id, variant_id, product_name, sku, colour, size, unit_price_paise, quantity, discount_paise, hsn_code)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, (
+         SELECT p.hsn_code
+         FROM product_variants v JOIN product_colors c ON c.id = v.color_id
+         JOIN products p ON p.id = c.product_id
+         WHERE v.id = ?2
+       ))`,
     );
     await db.batch([
       orderInsert,
