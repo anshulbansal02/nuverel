@@ -71,45 +71,61 @@ export function OrdersPage({
             </Navigation>
             {result.orders.length ? (
               <RecordList>
-                {result.orders.map(({ reference, createdAt, totalPaise, payment, packing }) => {
-                  const date = new Date(createdAt * 1000);
-                  return (
-                    <RecordListItem
-                      key={reference}
-                      title={
-                        <Link to="/admin/orders/$reference" params={{ reference }} preload={false}>
-                          {intl.formatMessage(orderLabel, { reference })}
-                        </Link>
-                      }
-                      fields={[
-                        {
-                          label: msg("date"),
-                          value: (
-                            <time dateTime={date.toISOString()}>
-                              {intl.formatDate(date, {
-                                dateStyle: "medium",
-                                timeZone: "Asia/Kolkata",
-                              })}
-                            </time>
-                          ),
-                        },
-                        {
-                          label: msg("total"),
-                          value: intl.formatNumber(totalPaise / 100, {
-                            style: "currency",
-                            currency: "INR",
-                          }),
-                        },
-                        {
-                          label: msg("payment"),
-                          value:
-                            payment === "review" ? <strong>{msg(payment)}</strong> : msg(payment),
-                        },
-                        ...(packing ? [{ label: msg("packing"), value: msg(packing) }] : []),
-                      ]}
-                    />
-                  );
-                })}
+                {result.orders.map(
+                  ({ reference, createdAt, totalPaise, payment, packing, cancellation }) => {
+                    const date = new Date(createdAt * 1000);
+                    return (
+                      <RecordListItem
+                        key={reference}
+                        title={
+                          <Link
+                            to="/admin/orders/$reference"
+                            params={{ reference }}
+                            preload={false}
+                          >
+                            {intl.formatMessage(orderLabel, { reference })}
+                          </Link>
+                        }
+                        fields={[
+                          {
+                            label: msg("date"),
+                            value: (
+                              <time dateTime={date.toISOString()}>
+                                {intl.formatDate(date, {
+                                  dateStyle: "medium",
+                                  timeZone: "Asia/Kolkata",
+                                })}
+                              </time>
+                            ),
+                          },
+                          {
+                            label: msg("total"),
+                            value: intl.formatNumber(totalPaise / 100, {
+                              style: "currency",
+                              currency: "INR",
+                            }),
+                          },
+                          {
+                            label: msg("payment"),
+                            value:
+                              payment === "review" ? <strong>{msg(payment)}</strong> : msg(payment),
+                          },
+                          ...(packing ? [{ label: msg("packing"), value: msg(packing) }] : []),
+                          ...(cancellation
+                            ? [
+                                {
+                                  label: msg("fulfillment"),
+                                  value: msg(
+                                    cancellation === "review" ? "cancellationReview" : "cancelled",
+                                  ),
+                                },
+                              ]
+                            : []),
+                        ]}
+                      />
+                    );
+                  },
+                )}
               </RecordList>
             ) : (
               <Text>{msg(before ? "emptyPage" : queue ? empty[queue] : "empty")}</Text>

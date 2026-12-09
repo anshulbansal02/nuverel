@@ -69,6 +69,37 @@ export const guestOrderMessages = defineMessages({
   preparing: { id: "guestOrders.preparing", defaultMessage: "Preparing" },
   packed: { id: "guestOrders.packed", defaultMessage: "Packed" },
   closed: { id: "guestOrders.closed", defaultMessage: "Closed" },
+  cancelled: { id: "guestOrders.cancellation.cancelled", defaultMessage: "Cancelled" },
+  cancellationReview: {
+    id: "guestOrders.cancellation.review",
+    defaultMessage: "Cancellation requested",
+  },
+  cancelOrder: { id: "guestOrders.cancellation.action", defaultMessage: "Cancel order" },
+  cancelTitle: { id: "guestOrders.cancellation.title", defaultMessage: "Cancel this order?" },
+  cancelDescription: {
+    id: "guestOrders.cancellation.description",
+    defaultMessage: "If a shipment has already been booked, the store will check it first.",
+  },
+  cancelPrepaidDescription: {
+    id: "guestOrders.cancellation.prepaidDescription",
+    defaultMessage: "Once the order is cancelled, we’ll refund the original payment method.",
+  },
+  keepOrder: { id: "guestOrders.cancellation.keep", defaultMessage: "Keep order" },
+  cancelChanged: {
+    id: "guestOrders.cancellation.changed",
+    defaultMessage:
+      "This order can no longer be cancelled online. Contact the store with your order reference.",
+  },
+  cancelError: {
+    id: "guestOrders.cancellation.error",
+    defaultMessage: "Couldn’t check the cancellation. Refresh your order and try again.",
+  },
+  refund: { id: "guestOrders.cancellation.refund", defaultMessage: "Refund" },
+  refundPending: { id: "guestOrders.cancellation.refundPending", defaultMessage: "Refund pending" },
+  refundConfirmed: {
+    id: "guestOrders.cancellation.refundConfirmed",
+    defaultMessage: "Refund issued",
+  },
   tracking: { id: "guestOrders.tracking", defaultMessage: "Tracking number" },
   track: { id: "guestOrders.track", defaultMessage: "Track with Delhivery" },
   quantity: { id: "guestOrders.quantity", defaultMessage: "Quantity" },

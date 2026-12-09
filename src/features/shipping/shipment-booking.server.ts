@@ -2,7 +2,8 @@ import type { ShipmentCarrier, ShipmentOrder } from "./shipment-carrier.server";
 
 const batchSize = 3;
 const claimSeconds = 120;
-export const shipmentEligibleOrder = `o.allocation_state = 'committed'
+export const shipmentEligibleOrder = `o.allocation_state = 'committed' AND o.closed_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM order_cancellations c WHERE c.order_id = o.id)
   AND (o.payment_method = 'cod' OR EXISTS (
     SELECT 1 FROM payments p WHERE p.order_id = o.id AND p.status = 'paid'
   ))`;

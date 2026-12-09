@@ -10,7 +10,11 @@ const manifestation = z.object({
 const tracking = z.object({
   ShipmentData: z.array(
     z.object({
-      Shipment: z.object({ AWB: waybillNumber, ReferenceNo: z.string() }),
+      Shipment: z.object({
+        AWB: waybillNumber,
+        ReferenceNo: z.string(),
+        Status: z.object({ Status: z.string(), StatusType: z.string() }).optional(),
+      }),
     }),
   ),
 });
@@ -51,16 +55,29 @@ export function delhiveryStagingBooking(config: {
   if (!parsed.success) return null;
   const { token, client, pickup, bookFrom, parcel } = parsed.data;
 
-  async function request(path: string, body?: URLSearchParams): Promise<unknown> {
+  async function request(path: string, body?: URLSearchParams | string): Promise<unknown> {
     const response = await fetch(`https://staging-express.delhivery.com${path}`, {
       method: body ? "POST" : "GET",
-      headers: { Authorization: `Token ${token}`, Accept: "application/json" },
+      headers: {
+        Authorization: `Token ${token}`,
+        Accept: "application/json",
+        ...(typeof body === "string" ? { "Content-Type": "application/json" } : {}),
+      },
       body,
       redirect: "error",
       signal: AbortSignal.timeout(5_000),
     });
     if (!response.ok) throw new Error("Delhivery staging request rejected");
     return response.json();
+  }
+
+  async function findShipment(reference: string, waybill: string) {
+    const params = new URLSearchParams({ waybill: waybillNumber.parse(waybill) });
+    const { ShipmentData } = tracking.parse(await request(`/api/v1/packages/json/?${params}`));
+    const match = ShipmentData[0]?.Shipment;
+    return ShipmentData.length === 1 && match?.AWB === waybill && match.ReferenceNo === reference
+      ? match
+      : null;
   }
 
   const carrier: ShipmentCarrier = {
@@ -117,10 +134,25 @@ export function delhiveryStagingBooking(config: {
       );
     },
     async hasBooking(reference, waybill) {
-      const params = new URLSearchParams({ waybill });
-      const { ShipmentData } = tracking.parse(await request(`/api/v1/packages/json/?${params}`));
-      const match = ShipmentData[0]?.Shipment;
-      return ShipmentData.length === 1 && match?.AWB === waybill && match.ReferenceNo === reference;
+      return Boolean(await findShipment(reference, waybill));
+    },
+    async cancelBeforePickup(reference, waybill) {
+      const current = (await findShipment(reference, waybill))?.Status;
+      const cancelled = (status: typeof current) => {
+        const name = status?.Status.toLowerCase();
+        return (
+          name === "cancelled" ||
+          name === "canceled" ||
+          (name === "returned" && status?.StatusType === "RT")
+        );
+      };
+      if (cancelled(current)) return true;
+      if (current?.StatusType !== "UD" || current.Status.toLowerCase() !== "manifested")
+        return false;
+      await request("/api/p/edit", JSON.stringify({ waybill, cancellation: "true" })).catch(
+        () => null,
+      );
+      return cancelled((await findShipment(reference, waybill))?.Status);
     },
   };
   return { carrier, bookFrom: bookFrom.replace("T", " ").slice(0, -1) };

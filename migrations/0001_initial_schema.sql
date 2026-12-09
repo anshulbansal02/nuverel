@@ -88,7 +88,7 @@ CREATE TABLE orders (
   email TEXT,
   closed_at INTEGER,
   CHECK (
-    (payment_method = 'cod' AND allocation_state = 'committed' AND hold_expires_at IS NULL)
+    (payment_method = 'cod' AND allocation_state IN ('committed', 'released') AND hold_expires_at IS NULL)
     OR (payment_method = 'prepaid' AND hold_expires_at IS NOT NULL)
   )
 ) STRICT;
@@ -104,6 +104,17 @@ CREATE TABLE order_items (
   discount_paise INTEGER NOT NULL DEFAULT 0 CHECK (discount_paise BETWEEN 0 AND unit_price_paise * quantity),
   PRIMARY KEY (order_id, variant_id)
 ) STRICT;
+CREATE TABLE order_cancellations (
+  order_id TEXT PRIMARY KEY NOT NULL REFERENCES orders (id) ON DELETE RESTRICT,
+  requested_at INTEGER NOT NULL DEFAULT (unixepoch()),
+  state TEXT NOT NULL CHECK (state IN ('review', 'cancelled')),
+  carrier_attempted_at INTEGER,
+  carrier_attempts INTEGER NOT NULL DEFAULT 0 CHECK (carrier_attempts >= 0),
+  resolved_at INTEGER,
+  CHECK ((state = 'cancelled') = (resolved_at IS NOT NULL))
+) STRICT;
+CREATE INDEX order_cancellations_review ON order_cancellations (carrier_attempted_at)
+  WHERE state = 'review';
 CREATE TABLE payments (
   order_id TEXT PRIMARY KEY NOT NULL REFERENCES orders (id) ON DELETE RESTRICT,
   provider TEXT NOT NULL,
@@ -133,7 +144,12 @@ BEGIN
   SELECT CASE WHEN changes() <> 1 THEN RAISE(ABORT, 'checkout_item_changed') END;
 END;
 CREATE TRIGGER release_order_stock AFTER UPDATE OF allocation_state ON orders
-WHEN OLD.allocation_state = 'held' AND NEW.allocation_state = 'released'
+WHEN NEW.allocation_state = 'released' AND (
+  OLD.allocation_state = 'held'
+  OR (OLD.allocation_state = 'committed' AND EXISTS (
+    SELECT 1 FROM order_cancellations WHERE order_id = NEW.id AND state = 'cancelled'
+  ))
+)
 BEGIN
   UPDATE product_variants
   SET stock_available = stock_available + items.quantity, stock_version = stock_version + 1
@@ -206,15 +222,24 @@ BEGIN
   SELECT RAISE(ABORT, 'checkout_delivery_changed');
 END;
 CREATE TABLE refunds (
+  id TEXT PRIMARY KEY NOT NULL DEFAULT (lower(hex(randomblob(16)))),
   provider TEXT NOT NULL,
-  provider_refund_id TEXT NOT NULL,
+  provider_refund_id TEXT,
   order_id TEXT NOT NULL REFERENCES payments (order_id) ON DELETE RESTRICT,
   provider_payment_id TEXT NOT NULL,
   amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
-  confirmed_at INTEGER NOT NULL DEFAULT (unixepoch()),
-  PRIMARY KEY (provider, provider_refund_id)
+  reason TEXT NOT NULL DEFAULT 'payment_review' CHECK (reason IN ('payment_review', 'cancellation')),
+  attempted_at INTEGER,
+  attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+  confirmed_at INTEGER,
+  UNIQUE (provider, provider_refund_id),
+  CHECK (confirmed_at IS NULL OR provider_refund_id IS NOT NULL),
+  CHECK (reason = 'cancellation' OR confirmed_at IS NOT NULL)
 ) STRICT;
 CREATE INDEX refunds_order ON refunds (order_id);
+CREATE UNIQUE INDEX refunds_cancellation_order ON refunds (order_id) WHERE reason = 'cancellation';
+CREATE INDEX refunds_cancellation_pending ON refunds (provider, attempted_at)
+  WHERE reason = 'cancellation' AND confirmed_at IS NULL;
 CREATE TABLE shipments (
   order_id TEXT PRIMARY KEY NOT NULL REFERENCES orders (id) ON DELETE RESTRICT,
   carrier TEXT NOT NULL,
@@ -224,7 +249,12 @@ CREATE TABLE shipments (
   created_at INTEGER NOT NULL DEFAULT (unixepoch()),
   attempted_at INTEGER NOT NULL DEFAULT (unixepoch()),
   booked_at INTEGER,
-  packed_at INTEGER CHECK (packed_at IS NULL OR (state = 'booked' AND packed_at >= booked_at)),
+  packing_started_at INTEGER CHECK (
+    packing_started_at IS NULL OR (state = 'booked' AND packing_started_at >= booked_at)
+  ),
+  packed_at INTEGER CHECK (
+    packed_at IS NULL OR (packing_started_at IS NOT NULL AND packed_at >= packing_started_at)
+  ),
   UNIQUE (carrier, waybill),
   CHECK ((state = 'booked') = (booked_at IS NOT NULL)),
   CHECK (state <> 'booked' OR waybill IS NOT NULL),

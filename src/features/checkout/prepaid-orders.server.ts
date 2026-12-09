@@ -57,7 +57,7 @@ async function confirmCaptured(
   db: D1Database,
   orderId: string,
   paymentId: string,
-  receipt?: D1PreparedStatement,
+  webhookStatements: D1PreparedStatement[] = [],
 ) {
   const statements = [
     db
@@ -77,7 +77,7 @@ async function confirmCaptured(
       .bind(paymentId, orderId, orderId),
     db.prepare("SELECT status FROM payments WHERE order_id = ?").bind(orderId),
   ];
-  if (receipt) statements.push(receipt);
+  statements.push(...webhookStatements);
   const [, , saved] = await db.batch<{ status: PrepaidOrder["status"] }>(statements);
   return saved?.results[0]?.status === "paid";
 }
@@ -125,7 +125,11 @@ export async function recordCapturedPayment(
     ]);
     return;
   }
-  await confirmCaptured(db, order.id, capture.paymentId, receipt);
+  const captureConflict = db
+    .prepare(`UPDATE payments SET status = 'review' WHERE order_id = ?
+      AND status = 'paid' AND provider_payment_id <> ?`)
+    .bind(order.id, capture.paymentId);
+  await confirmCaptured(db, order.id, capture.paymentId, [receipt, captureConflict]);
 }
 
 async function expireHold(db: D1Database, id: string) {

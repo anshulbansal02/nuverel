@@ -1,13 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
-import { setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
+import { getRequest, setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
 import { z } from "zod";
 
 import { catalogDatabase } from "../../config/runtime.server";
 import { canAccessStaff } from "../../lib/staff-access.server";
 import { razorpayTestProvider } from "../checkout/razorpay.server";
+import { resolveShipmentCancellation } from "./order-cancellation.server";
 import { packingQueues } from "./order-queue";
 import {
-  markShipmentPacked,
+  updateShipmentPacking,
   readOrderDetails,
   readOrders,
   reconcileOrderRefund,
@@ -91,7 +92,7 @@ export const checkOrderRefund = createServerFn({ method: "POST" })
   });
 
 export const packOrder = createServerFn({ method: "POST" })
-  .validator(reference)
+  .validator(z.object({ reference, action: z.enum(["start", "finish"]) }))
   .handler(async ({ data }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     if (!(await canAccessStaff())) {
@@ -102,10 +103,30 @@ export const packOrder = createServerFn({ method: "POST" })
     const db = catalogDatabase();
     if (db) {
       try {
-        return await markShipmentPacked(db, data);
+        return await updateShipmentPacking(db, data.reference, data.action);
       } catch {
         console.error("Could not mark shipment packed");
       }
     }
     return "error" as const;
+  });
+
+export const confirmShipmentCancellation = createServerFn({ method: "POST" })
+  .validator(reference)
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    const request = getRequest();
+    if (
+      request.headers.get("Origin") !== new URL(request.url).origin ||
+      !(await canAccessStaff(request))
+    ) {
+      return "forbidden" as const;
+    }
+    const db = catalogDatabase();
+    if (!db) return "error" as const;
+    try {
+      return await resolveShipmentCancellation(db, data);
+    } catch {
+      return "error" as const;
+    }
   });

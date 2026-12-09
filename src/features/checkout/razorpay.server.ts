@@ -21,17 +21,15 @@ const payment = z.object({
   amount_refunded: z.int().nonnegative(),
 });
 const payments = z.object({ items: z.array(payment) });
-const refunds = z.object({
-  items: z.array(
-    z.object({
-      id: z.string().regex(/^rfnd_[a-zA-Z0-9]+$/),
-      payment_id: paymentId,
-      status: z.string(),
-      currency: z.string(),
-      amount: z.int().positive(),
-    }),
-  ),
+const refundId = z.string().regex(/^rfnd_[a-zA-Z0-9]+$/);
+const refund = z.object({
+  id: refundId,
+  payment_id: paymentId,
+  status: z.string(),
+  currency: z.string(),
+  amount: z.int().positive(),
 });
+const refunds = z.object({ items: z.array(refund) });
 
 export const razorpayCapture = payment.extend({
   currency: z.literal("INR"),
@@ -79,10 +77,10 @@ export function razorpayTestProvider(): PaymentProvider | null {
     Authorization: `Basic ${btoa(`${key}:${secret}`)}`,
     "Content-Type": "application/json",
   };
-  async function request(path: string, body?: object): Promise<unknown> {
+  async function request(path: string, body?: object, refundKey?: string): Promise<unknown> {
     const response = await fetch(`https://api.razorpay.com/v1${path}`, {
       method: body ? "POST" : "GET",
-      headers,
+      headers: refundKey ? { ...headers, "X-Refund-Idempotency": refundKey } : headers,
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(5_000),
       redirect: "manual",
@@ -145,6 +143,27 @@ export function razorpayTestProvider(): PaymentProvider | null {
         throw new Error("Razorpay captured payment needs reconciliation");
       }
       return { status: "captured", id: item.id };
+    },
+    async processRefund(target) {
+      const path = `/payments/${paymentId.parse(target.paymentId)}/refund`;
+      const result = refund.parse(
+        target.providerRefundId
+          ? await request(`${path}s/${refundId.parse(target.providerRefundId)}`)
+          : await request(
+              path,
+              { amount: target.amountPaise, speed: "normal", receipt: target.id },
+              target.id,
+            ),
+      );
+      if (
+        result.payment_id !== target.paymentId ||
+        result.currency !== "INR" ||
+        result.amount !== target.amountPaise ||
+        (target.providerRefundId && result.id !== target.providerRefundId)
+      )
+        throw new Error("Razorpay refund needs reconciliation");
+      const status = z.enum(["pending", "processed", "failed"]).parse(result.status);
+      return { id: result.id, status };
     },
     async readFullRefund(target) {
       const { items } = payments.parse(
