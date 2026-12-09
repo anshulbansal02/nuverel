@@ -3,6 +3,7 @@ import { defineConfig } from "cf/config";
 import { api } from "./studio/project.ts";
 
 const delhiveryStaging = process.env.DELHIVERY_STAGING_BOOKING === "true";
+const guestEmailProvider = process.env.GUEST_AUTH_EMAIL_PROVIDER;
 
 function optionalText(value: string | undefined) {
   return value ? { type: "text" as const, value } : undefined;
@@ -25,6 +26,22 @@ export default defineConfig(({ mode }) => ({
             GUEST_AUTH_ORIGIN: optionalText(process.env.GUEST_AUTH_ORIGIN),
             GUEST_AUTH_QA_CONTACTS: optionalText(process.env.GUEST_AUTH_QA_CONTACTS),
             GUEST_AUTH_SECRET: { type: "secret" as const },
+            ...(mode === "qa" && guestEmailProvider
+              ? {
+                  GUEST_AUTH_EMAIL_PROVIDER: optionalText(guestEmailProvider),
+                  GUEST_AUTH_EMAIL_FROM: optionalText(process.env.GUEST_AUTH_EMAIL_FROM),
+                  ...(guestEmailProvider === "resend"
+                    ? { GUEST_AUTH_RESEND_API_KEY: { type: "secret" as const } }
+                    : {}),
+                  ...(guestEmailProvider === "ses"
+                    ? {
+                        GUEST_AUTH_SES_REGION: optionalText(process.env.GUEST_AUTH_SES_REGION),
+                        GUEST_AUTH_SES_ACCESS_KEY: { type: "secret" as const },
+                        GUEST_AUTH_SES_SECRET: { type: "secret" as const },
+                      }
+                    : {}),
+                }
+              : {}),
             GUEST_AUTH_LIMIT: {
               type: "rate-limit" as const,
               namespace: "1006",

@@ -8,10 +8,14 @@ import {
   proofDigest,
 } from "./checkout-proof.server";
 import { codeRequest, codeResendSeconds, type Contact } from "./contacts";
+import { deliverShopperEmail } from "./email-delivery.server";
+import { shopperCodeEmail } from "./email-messages.server";
 import { claimOrder, findClaimableOrder, hasClaimedOrders } from "./order-access.server";
 
 type Runtime = NonNullable<ReturnType<typeof guestAuthRuntime>>;
 const dailySmsLimit = 50;
+const dailyEmailLimit = 50;
+const monthlyEmailLimit = 1000;
 
 export function privateReply(payload: object, status = 200, cookies: string[] = []) {
   const headers = new Headers({ "Cache-Control": "private, no-store" });
@@ -45,6 +49,18 @@ async function reserveSms(db: D1Database) {
   return result.meta.changes === 1;
 }
 
+async function reserveEmail(db: D1Database) {
+  const result = await db
+    .prepare(`INSERT INTO shopper_email_usage (day, sends)
+    SELECT unixepoch() / 86400, 1
+    WHERE (SELECT COALESCE(SUM(sends), 0) FROM shopper_email_usage
+      WHERE day >= unixepoch('start of month') / 86400) < ?
+    ON CONFLICT(day) DO UPDATE SET sends = sends + 1 WHERE sends < ?`)
+    .bind(monthlyEmailLimit, dailyEmailLimit)
+    .run();
+  return result.meta.changes === 1;
+}
+
 async function sendCode(request: Request, runtime: Runtime, contact: Contact, reference?: string) {
   const { db, origin, secret, contacts } = runtime;
   const challenge = crypto.randomUUID();
@@ -73,26 +89,38 @@ async function sendCode(request: Request, runtime: Runtime, contact: Contact, re
     .bind(key, challenge, orderId, browserDigest, codeLifetimeSeconds, codeResendSeconds)
     .run();
   if (meta.changes !== 1) return response;
-  if (contact.channel === "sms" && !(await reserveSms(db))) {
-    await removeChallenge(db, challenge);
+  const allowed =
+    contact.channel === "sms" ? await reserveSms(db) : !runtime.email || (await reserveEmail(db));
+  if (!allowed) {
+    await invalidateChallenge(db, challenge);
     return response;
   }
   const auth = shopperAuth(runtime);
   try {
-    if (contact.channel === "sms")
+    if (contact.channel === "sms") {
       await auth.api.sendPhoneNumberOTP({ body: { phoneNumber: contact.destination } });
-    else
-      await auth.api.sendVerificationOTP({ body: { email: contact.destination, type: "sign-in" } });
+    } else {
+      const body = { email: contact.destination, type: "sign-in" as const };
+      if (runtime.email) {
+        const code = await auth.api.createVerificationOTP({ body });
+        await deliverShopperEmail(runtime.email, shopperCodeEmail(contact.destination, code));
+      } else {
+        await auth.api.sendVerificationOTP({ body });
+      }
+    }
   } catch {
-    await removeChallenge(db, challenge);
+    await invalidateChallenge(db, challenge);
+    if (contact.channel === "email" && runtime.email) {
+      console.error("Shopper email was not accepted", { provider: runtime.email.provider });
+    }
   }
   return response;
 }
 
-function removeChallenge(db: D1Database, challenge: string) {
+function invalidateChallenge(db: D1Database, challenge: string) {
   return db
-    .prepare("DELETE FROM shopper_code_requests WHERE challenge_id = ?")
-    .bind(challenge)
+    .prepare("UPDATE shopper_code_requests SET attempts = ? WHERE challenge_id = ?")
+    .bind(codeAttempts, challenge)
     .run();
 }
 
