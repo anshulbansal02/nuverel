@@ -5,9 +5,10 @@ import { storefrontName } from "../config/branding";
 import { BagProvider } from "../features/bag/bag-state";
 import type { Catalog } from "../features/catalog/catalog";
 import { ShopNavigation } from "../features/catalog/catalog-browse";
+import { SearchPanel } from "../features/search/search-panel";
 import { Link } from "../lib/ui/link";
 import { Notifications } from "../lib/ui/notifications";
-import { SiteFrame } from "../lib/ui/page";
+import { Inline, SiteFrame } from "../lib/ui/page";
 import { BagPanel } from "./bag-panel";
 
 const messages = defineMessages({
@@ -26,7 +27,12 @@ export function StoreShell({ catalog, children }: { catalog: Catalog; children: 
           </Link>
         }
         navigation={<ShopNavigation sections={catalog.sections} />}
-        actions={<BagPanel />}
+        actions={
+          <Inline>
+            <SearchPanel catalog={catalog} />
+            <BagPanel />
+          </Inline>
+        }
       >
         {children}
       </SiteFrame>

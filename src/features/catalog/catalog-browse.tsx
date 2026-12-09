@@ -109,39 +109,46 @@ export function SectionContents({
           <FormattedMessage {...catalogMessages.empty} />
         </Text>
       ) : (
-        <CardGrid>
-          {products.map((product, index) => {
-            const firstPrice = product.colours[0].priceInRupees;
-            const price = rupees.format(
-              Math.min(...product.colours.map(({ priceInRupees }) => priceInRupees)),
-            );
-            return (
-              <li key={product.slug}>
-                <Link to="/products/$slug" params={{ slug: product.slug }} variant="card">
-                  <PortraitImage
-                    src={product.photos[0].src}
-                    srcSet={product.photos[0].srcSet}
-                    alt=""
-                    loading={index === 0 ? "eager" : "lazy"}
-                    sizes="(min-width: 80rem) 24rem, (min-width: 48rem) 33vw, 50vw"
-                  />
-                  <Text variant="strong">{product.name}</Text>
-                </Link>
-                <Text variant="detail">
-                  {product.colours.some(({ priceInRupees }) => priceInRupees !== firstPrice)
-                    ? intl.formatMessage(fromPrice, { price })
-                    : price}
-                </Text>
-                {product.sample && (
-                  <Text variant="label">
-                    <FormattedMessage {...catalogMessages.sample} />
-                  </Text>
-                )}
-              </li>
-            );
-          })}
-        </CardGrid>
+        <ProductGrid products={products} />
       )}
     </Stack>
+  );
+}
+
+export function ProductGrid({ products }: { products: readonly Product[] }) {
+  const intl = useIntl();
+  return (
+    <CardGrid>
+      {products.map((product, index) => {
+        const firstPrice = product.colours[0].priceInRupees;
+        const price = rupees.format(
+          Math.min(...product.colours.map(({ priceInRupees }) => priceInRupees)),
+        );
+        return (
+          <li key={product.slug}>
+            <Link to="/products/$slug" params={{ slug: product.slug }} variant="card">
+              <PortraitImage
+                src={product.photos[0].src}
+                srcSet={product.photos[0].srcSet}
+                alt=""
+                loading={index === 0 ? "eager" : "lazy"}
+                sizes="(min-width: 80rem) 24rem, (min-width: 48rem) 33vw, 50vw"
+              />
+              <Text variant="strong">{product.name}</Text>
+            </Link>
+            <Text variant="detail">
+              {product.colours.some(({ priceInRupees }) => priceInRupees !== firstPrice)
+                ? intl.formatMessage(fromPrice, { price })
+                : price}
+            </Text>
+            {product.sample && (
+              <Text variant="label">
+                <FormattedMessage {...catalogMessages.sample} />
+              </Text>
+            )}
+          </li>
+        );
+      })}
+    </CardGrid>
   );
 }

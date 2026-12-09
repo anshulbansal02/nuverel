@@ -6,7 +6,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@ui-sdk/react/drawer";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { buttonVariants } from "./button";
 import { Icon } from "./icons";
@@ -20,6 +20,7 @@ export function SidePanel({
   title,
   children,
   footer,
+  initialFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -29,6 +30,7 @@ export function SidePanel({
   title: string;
   children: ReactNode;
   footer: ReactNode;
+  initialFocus?: ComponentProps<typeof DrawerContent>["initialFocus"];
 }) {
   return (
     <Drawer side="end" open={open} onOpenChange={onOpenChange}>
@@ -36,7 +38,10 @@ export function SidePanel({
         {trigger}
       </DrawerTrigger>
       <DrawerBackdrop className="bg-ink/35" />
-      <DrawerContent className="flex h-dvh w-full max-w-md flex-col bg-canvas font-body text-ink shadow-xl">
+      <DrawerContent
+        initialFocus={initialFocus}
+        className="flex h-dvh w-full max-w-md flex-col bg-canvas font-body text-ink shadow-xl"
+      >
         <div className="flex items-center justify-between gap-4 border-b border-line px-4 py-3 sm:px-6">
           <DrawerTitle className="font-display text-2xl">{title}</DrawerTitle>
           <DrawerClose className={buttonVariants({ variant: "quiet" })} aria-label={closeLabel}>

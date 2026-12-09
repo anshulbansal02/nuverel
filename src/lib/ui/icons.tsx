@@ -1,6 +1,6 @@
-import { Minus, Plus, ShoppingBag, X } from "lucide-react";
+import { Minus, Plus, Search, ShoppingBag, X } from "lucide-react";
 
-const icons = { bag: ShoppingBag, close: X, minus: Minus, plus: Plus };
+const icons = { bag: ShoppingBag, close: X, minus: Minus, plus: Plus, search: Search };
 
 export function Icon({ name }: { name: keyof typeof icons }) {
   const Glyph = icons[name];

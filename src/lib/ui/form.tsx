@@ -123,6 +123,7 @@ export function TextField({
   | "autoComplete"
   | "autoCapitalize"
   | "readOnly"
+  | "defaultValue"
   | "onValueChange"
 > & { label: string; description?: string }) {
   return (
