@@ -20,6 +20,18 @@ export default defineConfig(({ mode }) => ({
         ? [{ type: "scheduled", schedule: "*/5 * * * *" }]
         : [],
     env: {
+      ...((mode === "qa" || mode === "stock-local") && process.env.GUEST_AUTH_ORIGIN
+        ? {
+            GUEST_AUTH_ORIGIN: optionalText(process.env.GUEST_AUTH_ORIGIN),
+            GUEST_AUTH_QA_CONTACTS: optionalText(process.env.GUEST_AUTH_QA_CONTACTS),
+            GUEST_AUTH_SECRET: { type: "secret" as const },
+            GUEST_AUTH_LIMIT: {
+              type: "rate-limit" as const,
+              namespace: "1006",
+              simple: { limit: 20 as const, period: 60 as const },
+            },
+          }
+        : {}),
       ...(mode === "qa" && delhiveryStaging
         ? {
             DELHIVERY_STAGING_TOKEN: { type: "secret" as const },

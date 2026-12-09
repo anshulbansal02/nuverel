@@ -32,6 +32,10 @@ function Anchor({
 
 export const Link = createLink(Anchor);
 
+export function ExternalLink(props: Pick<ComponentProps<"a">, "href" | "children" | "rel">) {
+  return <Anchor {...props} />;
+}
+
 export function DownloadLink({
   href,
   filename,

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BagRouteImport } from './routes/bag'
 import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as MyOrdersRouteImport } from './routes/my-orders'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as AdminCouponsRouteImport } from './routes/admin.coupons'
 import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
@@ -27,6 +28,7 @@ import { Route as AdminProductsImportRouteImport } from './routes/admin.products
 import { Route as AdminProductsNewRouteImport } from './routes/admin.products.new'
 import { Route as AdminProductsPhotosRouteImport } from './routes/admin.products.photos'
 import { Route as ApiAdminProductPhotosRouteImport } from './routes/api.admin.product-photos'
+import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
 import { Route as ApiWebhooksRazorpayRouteImport } from './routes/api.webhooks.razorpay'
 
 const IndexRoute = IndexRouteImport.update({
@@ -42,6 +44,11 @@ const BagRoute = BagRouteImport.update({
 const CheckoutRoute = CheckoutRouteImport.update({
   id: '/checkout',
   path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyOrdersRoute = MyOrdersRouteImport.update({
+  id: '/my-orders',
+  path: '/my-orders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -119,6 +126,11 @@ const ApiAdminProductPhotosRoute = ApiAdminProductPhotosRouteImport.update({
   path: '/api/admin/product-photos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiWebhooksRazorpayRoute = ApiWebhooksRazorpayRouteImport.update({
   id: '/api/webhooks/razorpay',
   path: '/api/webhooks/razorpay',
@@ -129,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/checkout': typeof CheckoutRoute
+  '/my-orders': typeof MyOrdersRoute
   '/search': typeof SearchRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/orders': typeof AdminOrdersRoute
@@ -144,12 +157,14 @@ export interface FileRoutesByFullPath {
   '/admin/products/new': typeof AdminProductsNewRoute
   '/admin/products/photos': typeof AdminProductsPhotosRoute
   '/api/admin/product-photos': typeof ApiAdminProductPhotosRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/webhooks/razorpay': typeof ApiWebhooksRazorpayRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/checkout': typeof CheckoutRoute
+  '/my-orders': typeof MyOrdersRoute
   '/search': typeof SearchRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/orders': typeof AdminOrdersRoute
@@ -165,6 +180,7 @@ export interface FileRoutesByTo {
   '/admin/products/new': typeof AdminProductsNewRoute
   '/admin/products/photos': typeof AdminProductsPhotosRoute
   '/api/admin/product-photos': typeof ApiAdminProductPhotosRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/webhooks/razorpay': typeof ApiWebhooksRazorpayRoute
 }
 export interface FileRoutesById {
@@ -172,6 +188,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/bag': typeof BagRoute
   '/checkout': typeof CheckoutRoute
+  '/my-orders': typeof MyOrdersRoute
   '/search': typeof SearchRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/orders': typeof AdminOrdersRoute
@@ -187,6 +204,7 @@ export interface FileRoutesById {
   '/admin/products/new': typeof AdminProductsNewRoute
   '/admin/products/photos': typeof AdminProductsPhotosRoute
   '/api/admin/product-photos': typeof ApiAdminProductPhotosRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/webhooks/razorpay': typeof ApiWebhooksRazorpayRoute
 }
 export interface FileRouteTypes {
@@ -195,6 +213,7 @@ export interface FileRouteTypes {
     | '/'
     | '/bag'
     | '/checkout'
+    | '/my-orders'
     | '/search'
     | '/admin/coupons'
     | '/admin/orders'
@@ -210,12 +229,14 @@ export interface FileRouteTypes {
     | '/admin/products/new'
     | '/admin/products/photos'
     | '/api/admin/product-photos'
+    | '/api/auth/$'
     | '/api/webhooks/razorpay'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/bag'
     | '/checkout'
+    | '/my-orders'
     | '/search'
     | '/admin/coupons'
     | '/admin/orders'
@@ -231,12 +252,14 @@ export interface FileRouteTypes {
     | '/admin/products/new'
     | '/admin/products/photos'
     | '/api/admin/product-photos'
+    | '/api/auth/$'
     | '/api/webhooks/razorpay'
   id:
     | '__root__'
     | '/'
     | '/bag'
     | '/checkout'
+    | '/my-orders'
     | '/search'
     | '/admin/coupons'
     | '/admin/orders'
@@ -252,6 +275,7 @@ export interface FileRouteTypes {
     | '/admin/products/new'
     | '/admin/products/photos'
     | '/api/admin/product-photos'
+    | '/api/auth/$'
     | '/api/webhooks/razorpay'
   fileRoutesById: FileRoutesById
 }
@@ -259,6 +283,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BagRoute: typeof BagRoute
   CheckoutRoute: typeof CheckoutRoute
+  MyOrdersRoute: typeof MyOrdersRoute
   SearchRoute: typeof SearchRoute
   AdminCouponsRoute: typeof AdminCouponsRoute
   AdminOrdersRoute: typeof AdminOrdersRoute
@@ -274,6 +299,7 @@ export interface RootRouteChildren {
   AdminProductsNewRoute: typeof AdminProductsNewRoute
   AdminProductsPhotosRoute: typeof AdminProductsPhotosRoute
   ApiAdminProductPhotosRoute: typeof ApiAdminProductPhotosRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiWebhooksRazorpayRoute: typeof ApiWebhooksRazorpayRoute
 }
 
@@ -298,6 +324,13 @@ declare module '@tanstack/react-router' {
       path: '/checkout'
       fullPath: '/checkout'
       preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-orders': {
+      id: '/my-orders'
+      path: '/my-orders'
+      fullPath: '/my-orders'
+      preLoaderRoute: typeof MyOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -405,6 +438,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminProductPhotosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/webhooks/razorpay': {
       id: '/api/webhooks/razorpay'
       path: '/api/webhooks/razorpay'
@@ -419,6 +459,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BagRoute: BagRoute,
   CheckoutRoute: CheckoutRoute,
+  MyOrdersRoute: MyOrdersRoute,
   SearchRoute: SearchRoute,
   AdminCouponsRoute: AdminCouponsRoute,
   AdminOrdersRoute: AdminOrdersRoute,
@@ -434,6 +475,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminProductsNewRoute: AdminProductsNewRoute,
   AdminProductsPhotosRoute: AdminProductsPhotosRoute,
   ApiAdminProductPhotosRoute: ApiAdminProductPhotosRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiWebhooksRazorpayRoute: ApiWebhooksRazorpayRoute,
 }
 export const routeTree = rootRouteImport

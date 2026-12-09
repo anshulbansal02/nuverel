@@ -15,6 +15,7 @@ import {
 import type { OrderVerification } from "./order-verification.server";
 import type { PaymentProvider } from "./payment-provider.server";
 import { prepaidHoldSeconds, readPrepaidOrder } from "./prepaid-orders.server";
+import { prepareCheckoutClaim } from "../guest-orders/checkout-proof.server";
 
 type OrderItem = CheckoutReview["items"][number] & { sku: string; onSale: number };
 type CatalogItem = Omit<OrderItem, "quantity"> & { stock: number };
@@ -134,6 +135,7 @@ export async function runCheckout(
   request: CheckoutRequest,
   verifyNewOrder: (token: string) => Promise<OrderVerification>,
   provider: PaymentProvider | null,
+  checkoutDigest?: string,
 ): Promise<CheckoutResult> {
   if (request.action !== "place" && request.action !== "review") {
     return readOrderStatus(db, request, provider);
@@ -198,8 +200,8 @@ export async function runCheckout(
         `INSERT INTO orders
            (id, reference, submission_key, submission_hash, recipient_name, phone, address_line,
             city, region, pin, payment_method, subtotal_paise, shipping_paise, allocation_state,
-            hold_expires_at, coupon_code, discount_paise)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${discountValue})`,
+            hold_expires_at, coupon_code, email, discount_paise)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${discountValue})`,
       )
       .bind(
         id,
@@ -218,6 +220,7 @@ export async function runCheckout(
         prepaid ? "held" : "committed",
         prepaid ? Math.floor(Date.now() / 1000) + prepaidHoldSeconds : null,
         promotion?.terms.code ?? null,
+        address.email ?? null,
         ...(promotion
           ? [
               promotion.terms.code,
@@ -235,6 +238,7 @@ export async function runCheckout(
     );
     await db.batch([
       orderInsert,
+      ...(checkoutDigest ? [prepareCheckoutClaim(db, id, checkoutDigest)] : []),
       ...order.available.map((item) =>
         itemInsert.bind(
           id,

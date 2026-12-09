@@ -5,6 +5,7 @@ import { storefrontName } from "../config/branding";
 import { BagProvider } from "../features/bag/bag-state";
 import type { Catalog } from "../features/catalog/catalog";
 import { ShopNavigation } from "../features/catalog/catalog-browse";
+import { guestOrderMessages } from "../features/guest-orders/messages";
 import { SearchPanel } from "../features/search/search-panel";
 import { Link } from "../lib/ui/link";
 import { Notifications } from "../lib/ui/notifications";
@@ -16,7 +17,15 @@ const messages = defineMessages({
   dismiss: { id: "store.dismissNotification", defaultMessage: "Dismiss notification" },
 });
 
-export function StoreShell({ catalog, children }: { catalog: Catalog; children: ReactNode }) {
+export function StoreShell({
+  catalog,
+  showGuestOrders,
+  children,
+}: {
+  catalog: Catalog;
+  showGuestOrders: boolean;
+  children: ReactNode;
+}) {
   const intl = useIntl();
   return (
     <BagProvider catalog={catalog}>
@@ -26,7 +35,18 @@ export function StoreShell({ catalog, children }: { catalog: Catalog; children: 
             {storefrontName}
           </Link>
         }
-        navigation={<ShopNavigation sections={catalog.sections} />}
+        navigation={
+          <ShopNavigation
+            sections={catalog.sections}
+            extra={
+              showGuestOrders ? (
+                <Link to="/my-orders" variant="navigation" preload={false} search={{}}>
+                  {intl.formatMessage(guestOrderMessages.title)}
+                </Link>
+              ) : null
+            }
+          />
+        }
         actions={
           <Inline>
             <SearchPanel catalog={catalog} />

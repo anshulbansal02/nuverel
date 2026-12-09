@@ -1,0 +1,53 @@
+import { createServerFn } from "@tanstack/react-start";
+import { getRequest, setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
+import { z } from "zod";
+import { canAccessStaff } from "../../lib/staff-access.server";
+import { freshSessionSeconds } from "./auth-options.server";
+import { guestAuthRuntime, shopperAuth } from "./auth-runtime.server";
+import { listShopperOrders, readShopperOrder } from "./order-access.server";
+import { orderReference } from "./contacts";
+
+export const guestOrderSearch = z.object({
+  claim: orderReference.optional().catch(undefined),
+  order: orderReference.optional().catch(undefined),
+  page: z.number().int().min(1).max(1000).optional().catch(undefined),
+});
+
+export const guestOrdersAvailable = createServerFn({ method: "GET" }).handler(
+  async () => Boolean(guestAuthRuntime()) && (await canAccessStaff()),
+);
+
+export const loadGuestOrders = createServerFn({ method: "GET" })
+  .validator(guestOrderSearch)
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    const runtime = guestAuthRuntime();
+    if (!runtime || !(await canAccessStaff())) {
+      setResponseStatus(404);
+      return { status: "unavailable" } as const;
+    }
+    try {
+      const session = await shopperAuth(runtime).api.getSession({ headers: getRequest().headers });
+      if (data.claim || !session) return { status: "signIn" } as const;
+      const { db } = runtime;
+      const page = data.page ?? 1;
+      if (data.order) {
+        const order = await readShopperOrder(db, session.user.id, data.order);
+        if (!order) setResponseStatus(404);
+        return { status: "detail", order } as const;
+      }
+      const canSavePasskey =
+        Date.now() - session.session.createdAt.getTime() < freshSessionSeconds * 1000;
+      return {
+        status: "list",
+        canSavePasskey,
+        page,
+        ...(await listShopperOrders(db, session.user.id, (page - 1) * 20)),
+      } as const;
+    } catch {
+      setResponseStatus(503);
+      return { status: "unavailable" } as const;
+    }
+  });
+
+export type GuestOrdersData = Awaited<ReturnType<typeof loadGuestOrders>>;

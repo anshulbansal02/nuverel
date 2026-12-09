@@ -4,18 +4,30 @@ import { orderVerificationConfig, verifyOrder } from "./order-verification.serve
 import { runCheckout } from "./orders.server";
 import { razorpayTestProvider } from "./razorpay.server";
 import { boundedBody } from "./request-body.server";
+import { guestAuthRuntime } from "../guest-orders/auth-runtime.server";
+import {
+  checkoutProofCookie,
+  existingCheckoutProof,
+  newCheckoutProof,
+  proofDigest,
+} from "../guest-orders/checkout-proof.server";
 
 export function checkoutConfiguration() {
   const siteKey =
     catalogDatabase() && runtimeConfig.checkoutLimiter
       ? (orderVerificationConfig()?.siteKey ?? null)
       : null;
-  return { siteKey, prepaidAvailable: Boolean(siteKey && razorpayTestProvider()) };
+  return {
+    siteKey,
+    prepaidAvailable: Boolean(siteKey && razorpayTestProvider()),
+    guestOrdersAvailable: Boolean(guestAuthRuntime()),
+  };
 }
 
-function reply(result: CheckoutResult, status = 200) {
+function reply(result: CheckoutResult, status = 200, cookie?: string) {
   const headers = new Headers({ "Cache-Control": "private, no-store" });
   if (status === 429) headers.set("Retry-After", "60");
+  if (cookie) headers.append("Set-Cookie", cookie);
   return Response.json(result, { status, headers });
 }
 
@@ -39,13 +51,22 @@ export async function serveCheckout(request: Request) {
       .catch(() => null);
     const input = checkoutRequest.safeParse(body);
     if (!input.success) return reply({ status: "invalid" }, 400);
+    const auth = guestAuthRuntime();
+    const proof = auth ? (existingCheckoutProof(request) ?? newCheckoutProof()) : null;
     const result = await runCheckout(
       db,
       input.data,
       (token) => verifyOrder(verification, request, token),
       razorpayTestProvider(),
+      proof && input.data.action === "place" ? await proofDigest(proof) : undefined,
     );
-    return reply(result, result.status === "challengeRequired" ? 403 : 200);
+    return reply(
+      result,
+      result.status === "challengeRequired" ? 403 : 200,
+      auth && proof && (input.data.action === "review" || input.data.action === "place")
+        ? checkoutProofCookie(proof, auth.origin.protocol === "https:")
+        : undefined,
+    );
   } catch {
     console.error("Checkout request failed");
     return reply({ status: "unavailable" }, 503);

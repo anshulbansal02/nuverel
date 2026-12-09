@@ -4,14 +4,19 @@ import { IntlProvider } from "react-intl";
 import { storefrontName } from "../config/branding";
 import { loadCollections } from "../features/catalog/collection-content";
 import { loadPublishedCatalog } from "../features/catalog/product-publishing";
+import { guestOrdersAvailable } from "../features/guest-orders/load-guest-orders";
 import { storefrontLocale } from "../lib/i18n";
 import appCss from "../styles.css?url";
 import { StoreShell } from "../ui/store-shell";
 
 export const Route = createRootRoute({
   loader: async () => {
-    const [sections, products] = await Promise.all([loadCollections(), loadPublishedCatalog()]);
-    return { sections: sections ?? [], products };
+    const [sections, products, showGuestOrders] = await Promise.all([
+      loadCollections(),
+      loadPublishedCatalog(),
+      guestOrdersAvailable(),
+    ]);
+    return { sections: sections ?? [], products, showGuestOrders };
   },
   headers: () => ({ "Cache-Control": "no-store" }),
   head: () => ({
@@ -39,10 +44,10 @@ export const Route = createRootRoute({
 });
 
 function Storefront() {
-  const catalog = Route.useLoaderData();
+  const { showGuestOrders, ...catalog } = Route.useLoaderData();
   return (
     <IntlProvider locale={storefrontLocale} defaultLocale={storefrontLocale}>
-      <StoreShell catalog={catalog}>
+      <StoreShell catalog={catalog} showGuestOrders={showGuestOrders}>
         <Outlet />
       </StoreShell>
     </IntlProvider>

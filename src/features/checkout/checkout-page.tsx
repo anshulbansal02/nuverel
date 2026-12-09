@@ -82,6 +82,8 @@ const messages = defineMessages({
   continue: { id: "checkout.continue", defaultMessage: "Continue shopping" },
   name: { id: "checkout.name", defaultMessage: "Full name" },
   phone: { id: "checkout.phone", defaultMessage: "Mobile number" },
+  email: { id: "checkout.email", defaultMessage: "Email (optional)" },
+  saveOrder: { id: "checkout.saveOrder", defaultMessage: "Save this order" },
   address: { id: "checkout.address", defaultMessage: "House number, street and area" },
   city: { id: "checkout.city", defaultMessage: "City" },
   region: { id: "checkout.region", defaultMessage: "State or union territory" },
@@ -231,9 +233,11 @@ function focusConfirmation(output: HTMLOutputElement | null) {
 export function CheckoutPage({
   siteKey,
   prepaidAvailable,
+  guestOrdersAvailable,
 }: {
   siteKey: string | null;
   prepaidAvailable: boolean;
+  guestOrdersAvailable: boolean;
 }) {
   const intl = useIntl();
   const router = useRouter();
@@ -337,6 +341,7 @@ export function CheckoutPage({
     const address = {
       name: read("name"),
       phone: read("phone"),
+      email: read("email").trim() || undefined,
       line: read("line"),
       city: read("city"),
       region: read("region"),
@@ -445,7 +450,19 @@ export function CheckoutPage({
                 amount: money(placed.due),
               })}
             </Text>
-            <Link to="/">{msg("continue")}</Link>
+            <Inline>
+              {guestOrdersAvailable ? (
+                <Link
+                  to="/my-orders"
+                  preload={false}
+                  search={{ claim: placed.reference }}
+                  variant="primary"
+                >
+                  {msg("saveOrder")}
+                </Link>
+              ) : null}
+              <Link to="/">{msg("continue")}</Link>
+            </Inline>
           </>
         ) : (
           <>
@@ -515,6 +532,16 @@ export function CheckoutPage({
                   maxLength={14}
                   readOnly={readOnly}
                 />
+                {guestOrdersAvailable ? (
+                  <TextField
+                    name="email"
+                    label={msg("email")}
+                    type="email"
+                    autoComplete="email"
+                    maxLength={254}
+                    readOnly={readOnly}
+                  />
+                ) : null}
                 <TextField
                   name="line"
                   label={msg("address")}

@@ -10,3 +10,6 @@ RAZORPAY_TEST_KEY_SECRET=
 
 # Separate webhook signing secret. Also set NUVEREL_RAZORPAY_WEBHOOKS=true.
 RAZORPAY_TEST_WEBHOOK_SECRET=
+
+# Separate random secret for local guest auth with synthetic code delivery.
+GUEST_AUTH_SECRET=
