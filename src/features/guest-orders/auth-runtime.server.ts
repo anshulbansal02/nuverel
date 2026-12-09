@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { storefrontName } from "../../config/branding";
 import { catalogDatabase, runtimeConfig } from "../../config/runtime.server";
-import { createShopperAuth, codeLifetimeSeconds } from "./auth-options.server";
+import { createShopperAuth } from "./auth-options.server";
+import { codeLifetimeSeconds } from "./contacts";
 import { emailDeliverySettings } from "./email-delivery.server";
 
 const settings = z.object({

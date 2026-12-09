@@ -1,9 +1,8 @@
 import { passkey } from "@better-auth/passkey";
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { emailOTP, phoneNumber } from "better-auth/plugins";
-import { codeLength, type Contact } from "./contacts";
+import { codeLength, codeLifetimeSeconds, type Contact } from "./contacts";
 
-export const codeLifetimeSeconds = 5 * 60;
 export const freshSessionSeconds = 5 * 60;
 export const codeAttempts = 5;
 

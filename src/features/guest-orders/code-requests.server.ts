@@ -1,4 +1,4 @@
-import { codeAttempts, codeLifetimeSeconds } from "./auth-options.server";
+import { codeAttempts } from "./auth-options.server";
 import { guestAuthRuntime, shopperAuth } from "./auth-runtime.server";
 import {
   checkoutProofCookie,
@@ -7,9 +7,9 @@ import {
   newCheckoutProof,
   proofDigest,
 } from "./checkout-proof.server";
-import { codeRequest, codeResendSeconds, type Contact } from "./contacts";
+import { codeLifetimeSeconds, codeRequest, codeResendSeconds, type Contact } from "./contacts";
 import { deliverShopperEmail } from "./email-delivery.server";
-import { shopperCodeEmail } from "./email-messages.server";
+import { shopperCodeEmail } from "./email-message.server";
 import { claimOrder, findClaimableOrder, hasClaimedOrders } from "./order-access.server";
 
 type Runtime = NonNullable<ReturnType<typeof guestAuthRuntime>>;
