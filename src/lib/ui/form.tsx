@@ -140,7 +140,10 @@ export function TextField({
 export function TextAreaField({
   label,
   ...props
-}: Pick<ComponentProps<typeof Textarea>, "name" | "rows" | "maxLength"> & { label: string }) {
+}: Pick<
+  ComponentProps<typeof Textarea>,
+  "name" | "rows" | "maxLength" | "required" | "defaultValue"
+> & { label: string }) {
   return (
     <Field className="grid gap-2">
       <FieldLabel className={fieldLabel}>{label}</FieldLabel>
