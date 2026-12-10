@@ -399,6 +399,7 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
                 key={result.returnRequest.id}
                 reference={result.order.reference}
                 request={result.returnRequest}
+                pickupAvailable={result.returnPickupAvailable}
               />
             ) : null}
             <StartPackingForm

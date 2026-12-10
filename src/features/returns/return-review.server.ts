@@ -1,4 +1,5 @@
 import type { ReturnReason } from "./return-request-schema";
+import { returnPickupStatusSql, type ReturnPickupStatus } from "./return-pickup.server";
 import { returnReviewStatus, type ReturnReview } from "./return-review-schema";
 
 type ReturnRecord = {
@@ -9,6 +10,9 @@ type ReturnRecord = {
   shippingFeePaise: number;
   reviewedAt: number | null;
   declineMessage: string | null;
+  closedAt: number | null;
+  pickupStatus: ReturnPickupStatus;
+  pickupWaybill: string | null;
 };
 
 type RequestedItem = {
@@ -25,9 +29,12 @@ const latestRequest = `SELECT r.id FROM order_returns r JOIN orders o ON o.id = 
 export async function readStaffReturn(db: D1Database, reference: string) {
   const [requests, items] = await db.batch([
     db
-      .prepare(`SELECT id, requested_at AS requestedAt, reason, shopper_note AS note,
-      shipping_fee_paise AS shippingFeePaise, reviewed_at AS reviewedAt, decline_message AS declineMessage
-      FROM order_returns WHERE id = (${latestRequest})`)
+      .prepare(`SELECT r.id, requested_at AS requestedAt, reason, shopper_note AS note,
+      shipping_fee_paise AS shippingFeePaise, reviewed_at AS reviewedAt,
+      decline_message AS declineMessage, closed_at AS closedAt,
+      ${returnPickupStatusSql} AS pickupStatus, pickup.waybill AS pickupWaybill
+      FROM order_returns r LEFT JOIN return_shipments pickup ON pickup.return_id = r.id
+      WHERE r.id = (${latestRequest})`)
       .bind(reference),
     db
       .prepare(`SELECT x.variant_id AS id, i.product_name AS name, i.colour, i.size, x.quantity

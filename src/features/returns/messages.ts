@@ -1,4 +1,4 @@
-import { defineMessages } from "react-intl";
+import { defineMessage, defineMessages } from "react-intl";
 
 export const returnPolicyMessages = defineMessages({
   title: { id: "returns.policy.title", defaultMessage: "Return policy" },
@@ -57,6 +57,7 @@ export const shopperReturnMessages = defineMessages({
     id: "returns.request.approved",
     defaultMessage: "Return approved. The shop will share the next steps.",
   },
+  pickupBooked: { id: "returns.pickup.shopperBooked", defaultMessage: "Return pickup booked." },
   declined: { id: "returns.request.declined", defaultMessage: "Previous return request declined." },
   reviewed: {
     id: "returns.request.reviewed",
@@ -86,6 +87,64 @@ export const shopperReturnMessages = defineMessages({
   wait: {
     id: "returns.request.wait",
     defaultMessage: "Wait a moment and try again.",
+  },
+});
+
+export const returnTrackingNumberMessage = defineMessage<{ number: string }>({
+  id: "returns.pickup.shopperWaybill",
+  defaultMessage: "Return tracking number {number}",
+});
+
+export const returnPickupMessages = defineMessages({
+  title: { id: "returns.pickup.title", defaultMessage: "Return pickup" },
+  status: { id: "returns.pickup.status", defaultMessage: "Status" },
+  waybill: { id: "returns.pickup.waybill", defaultMessage: "Tracking number" },
+  ready: { id: "returns.pickup.ready", defaultMessage: "Ready to book" },
+  booking: { id: "returns.pickup.booking", defaultMessage: "Booking in progress" },
+  review: { id: "returns.pickup.review", defaultMessage: "Booking unconfirmed" },
+  booked: { id: "returns.pickup.booked", defaultMessage: "Booked" },
+  book: { id: "returns.pickup.book", defaultMessage: "Book return pickup" },
+  confirm: { id: "returns.pickup.confirm", defaultMessage: "Confirm booking" },
+  confirmDescription: {
+    id: "returns.pickup.confirmDescription",
+    defaultMessage: "Ask the carrier to collect the approved items from the delivery address.",
+  },
+  check: { id: "returns.pickup.check", defaultMessage: "Check pickup status" },
+  checking: { id: "returns.pickup.checking", defaultMessage: "Checking pickup status…" },
+  stillUnconfirmed: {
+    id: "returns.pickup.stillUnconfirmed",
+    defaultMessage: "The carrier still hasn’t confirmed this pickup.",
+  },
+  saving: { id: "returns.pickup.saving", defaultMessage: "Booking return pickup…" },
+  reviewHelp: {
+    id: "returns.pickup.reviewHelp",
+    defaultMessage:
+      "Check the saved tracking number in the carrier dashboard if the booking stays unconfirmed.",
+  },
+  unavailable: {
+    id: "returns.pickup.unavailable",
+    defaultMessage: "Couldn’t update the pickup. Refresh the order and try again.",
+  },
+  carrierUnavailable: {
+    id: "returns.pickup.carrierUnavailable",
+    defaultMessage: "Carrier booking is unavailable.",
+  },
+  ineligible: {
+    id: "returns.pickup.ineligible",
+    defaultMessage: "This return is no longer eligible for pickup.",
+  },
+  missingDetails: {
+    id: "returns.pickup.missingDetails",
+    defaultMessage:
+      "Check that the issued invoice, seller GSTIN, and item HSN codes are available.",
+  },
+  parcelValue: {
+    id: "returns.pickup.parcelValue",
+    defaultMessage: "This parcel exceeds the value we can book here. Review it with the carrier.",
+  },
+  waybillUnavailable: {
+    id: "returns.pickup.waybillUnavailable",
+    defaultMessage: "The carrier didn’t issue a tracking number. Try booking again.",
   },
 });
 

@@ -115,7 +115,16 @@ export const loadOrderDetails = createServerFn({ method: "GET" })
           readOrderDetails(db, data),
           readStaffReturn(db, data),
         ]);
-        if (order) return { status: "ready", order, returnRequest } as const;
+        if (order) {
+          return {
+            status: "ready",
+            order,
+            returnRequest,
+            returnPickupAvailable: Boolean(
+              returnRequest && delhiveryStagingBooking(runtimeConfig.delhiveryStaging),
+            ),
+          } as const;
+        }
         setResponseStatus(404);
         return { status: "missing" } as const;
       } catch {
