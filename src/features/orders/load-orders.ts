@@ -11,7 +11,8 @@ import {
   readPickupOverview,
   scheduleWarehousePickup,
 } from "../shipping/pickup-requests.server";
-import { packingQueues } from "./order-queue";
+import { resolveShipmentCancellation } from "./order-cancellation.server";
+import { orderQueues } from "./order-queue";
 import {
   generateOrderInvoiceNumber,
   markShipmentPacked,
@@ -25,7 +26,7 @@ const reference = z.string().regex(/^[A-F0-9]{32}$/);
 
 export const orderListSearch = z.object({
   before: reference.optional().catch(undefined),
-  queue: z.enum(packingQueues).optional().catch(undefined),
+  queue: z.enum(orderQueues).optional().catch(undefined),
 });
 
 export const loadOrders = createServerFn({ method: "GET" })
@@ -160,6 +161,26 @@ export const packOrder = createServerFn({ method: "POST" })
       }
     }
     return "error" as const;
+  });
+
+export const confirmShipmentCancellation = createServerFn({ method: "POST" })
+  .validator(reference)
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    const request = getRequest();
+    if (
+      request.headers.get("Origin") !== new URL(request.url).origin ||
+      !(await canAccessStaff(request))
+    ) {
+      return "forbidden" as const;
+    }
+    const db = catalogDatabase();
+    if (!db) return "error" as const;
+    try {
+      return await resolveShipmentCancellation(db, data);
+    } catch {
+      return "error" as const;
+    }
   });
 
 export const recordOrderInvoice = createServerFn({ method: "POST" })

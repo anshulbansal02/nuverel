@@ -6,6 +6,7 @@ import { Inline, Page, PageTitle, Stack } from "../../lib/ui/page";
 import { RecordList, RecordListItem } from "../../lib/ui/record-list";
 import { Text } from "../../lib/ui/text";
 import { savePasskey, sendAuthRequest } from "./browser-auth";
+import { CancelOrder } from "./cancel-order";
 import type { GuestOrdersData } from "./load-guest-orders";
 import { guestOrderMessages as messages } from "./messages";
 import { GuestOrderSignIn } from "./sign-in";
@@ -28,15 +29,19 @@ function useOrderFormat() {
     {
       label: msg("status"),
       value: msg(
-        order.closed
-          ? "closed"
-          : order.collected
-            ? "shipped"
-            : order.packed
-              ? "packed"
-              : "preparing",
+        order.cancellation === "review"
+          ? "cancellationReview"
+          : (order.cancellation ??
+              (order.closed
+                ? "closed"
+                : order.collected
+                  ? "shipped"
+                  : order.packed
+                    ? "packed"
+                    : "preparing")),
       ),
     },
+    ...(order.refund ? [{ label: msg("refund"), value: msg(order.refund) }] : []),
     { label: msg("total"), value: money(order.total) },
   ];
   return { msg, money, fields };
@@ -137,9 +142,20 @@ function OrderDetail({
       </Link>
       {order ? (
         <>
-          <RecordList>
-            <RecordListItem title={order.reference} fields={fields(order)} />
-          </RecordList>
+          <div aria-live="polite">
+            <RecordList>
+              <RecordListItem title={order.reference} fields={fields(order)} />
+            </RecordList>
+          </div>
+          {!order.cancellation && !order.closed && (order.canCancel || order.packingStarted) ? (
+            <CancelOrder
+              key={order.reference}
+              reference={order.reference}
+              prepaid={Boolean(order.prepaid)}
+              canCancel={Boolean(order.canCancel)}
+              packingStarted={Boolean(order.packingStarted)}
+            />
+          ) : null}
           {order.tracking ? (
             <Stack>
               <Text variant="detail">

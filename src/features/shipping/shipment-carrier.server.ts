@@ -21,6 +21,7 @@ export type ShipmentCarrier = {
   allocateWaybill: () => Promise<string>;
   book: (order: ShipmentOrder, waybill: string) => Promise<boolean>;
   hasBooking: (reference: string, waybill: string) => Promise<boolean>;
+  cancelBeforePickup: (reference: string, waybill: string) => Promise<boolean>;
 };
 
 export type PickupParcel = { reference: string; waybill: string };

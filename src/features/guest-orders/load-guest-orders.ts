@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { clientIp } from "../../config/runtime.server";
 import { canAccessStaff } from "../../lib/staff-access.server";
+import { cancelShopperOrder } from "../orders/order-cancellation.server";
 import { freshSessionSeconds } from "./auth-options.server";
 import { guestAuthRuntime, shopperAuth } from "./auth-runtime.server";
 import { listShopperOrders, readShopperOrder } from "./order-access.server";
@@ -51,3 +53,31 @@ export const loadGuestOrders = createServerFn({ method: "GET" })
   });
 
 export type GuestOrdersData = Awaited<ReturnType<typeof loadGuestOrders>>;
+
+export const cancelGuestOrder = createServerFn({ method: "POST" })
+  .validator(orderReference)
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    const request = getRequest();
+    const runtime = guestAuthRuntime();
+    if (
+      !runtime ||
+      new URL(request.url).origin !== runtime.origin.origin ||
+      request.headers.get("Origin") !== runtime.origin.origin ||
+      request.headers.get("Sec-Fetch-Site") === "cross-site" ||
+      !(await canAccessStaff(request))
+    )
+      return "unavailable" as const;
+
+    try {
+      const session = await shopperAuth(runtime).api.getSession({ headers: request.headers });
+      if (!session) return "unavailable" as const;
+      if (!(await runtime.limiter.limit({ key: clientIp(request) || "local" })).success) {
+        return "wait" as const;
+      }
+      return await cancelShopperOrder(runtime.db, session.user.id, data);
+    } catch {
+      console.error("Could not process order cancellation");
+      return "unavailable" as const;
+    }
+  });

@@ -1,5 +1,7 @@
 # Launch scope
 
+Nuverel has one public launch for the agreed feature set. Build and deploy features to private QA in batches. Complete the agreed workflows and launch checks before opening public checkout.
+
 | Area                       | Status                                                                                     |
 | -------------------------- | ------------------------------------------------------------------------------------------ |
 | Products                   | Separate Women and Men shop sections. Catalog data determines the categories and products. |
@@ -35,11 +37,13 @@
 
 - Staff can open Orders from Products & stock. Orders shows the reference, placed date, total, payment status, and packing status when applicable. Staff can filter for **To pack** and **Ready for pickup**. Late or mismatched payments need review before fulfillment.
 - Staff can open an order to see its saved items, delivery address, payment, and fulfillment status. Staff generate the invoice number here, use it to issue the retail invoice in the shop’s billing tool, and record the issue date under **Start packing**. Nuverel uses those details to book the shipment. Staff can mark a booked parcel as packed and check late-payment refunds from the same order detail.
+- **Review cancellations** shows unresolved shipment cancellations and cancelled orders whose refunds need attention.
 
 ## Guest orders
 
 - Shoppers can save a confirmed order from the checkout browser with a code sent to the delivery phone or optional email. Checkout requires no code. Use a single field for the phone number or email. Send phone codes over WhatsApp and email codes by email. Return to **My Orders** using that contact or a saved passkey.
 - **My Orders** shows all open orders and orders closed in the last 90 days, including order details and available tracking. Shoppers can contact support for older closed orders. See the [guest order access design](commerce-design.md#guest-order-access).
+- A signed-in shopper can cancel their saved COD or prepaid order before packing starts. The store checks any existing shipment first and shows refund progress for captured prepaid payments. See the [cancellation design](commerce-design.md#order-cancellation).
 
 ## Returns
 

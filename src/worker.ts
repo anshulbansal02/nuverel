@@ -2,6 +2,9 @@ import start from "@tanstack/react-start/server-entry";
 
 import { catalogDatabase, runtimeConfig } from "./config/runtime.server";
 import { releaseExpiredHolds } from "./features/checkout/prepaid-orders.server";
+import { razorpayTestProvider } from "./features/checkout/razorpay.server";
+import { processCancellationRefunds } from "./features/orders/cancellation-refunds.server";
+import { processShipmentCancellations } from "./features/orders/order-cancellation.server";
 import { delhiveryStagingBooking } from "./features/shipping/delhivery.server";
 import { bookEligibleShipments } from "./features/shipping/shipment-booking.server";
 
@@ -11,9 +14,12 @@ export default {
     const db = catalogDatabase();
     if (!db) return;
     const booking = delhiveryStagingBooking(runtimeConfig.delhiveryStaging);
+    const payments = razorpayTestProvider();
     await Promise.all([
       releaseExpiredHolds(db),
       booking && bookEligibleShipments(db, booking.carrier, booking.bookFrom),
+      booking && processShipmentCancellations(db, booking.carrier),
+      payments && processCancellationRefunds(db, payments),
     ]);
   },
 };

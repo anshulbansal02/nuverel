@@ -3,11 +3,17 @@ import { useState } from "react";
 import { defineMessages, useIntl } from "react-intl";
 
 import { Button } from "../../lib/ui/button";
+import { ConfirmationDialog } from "../../lib/ui/confirmation-dialog";
 import { Link } from "../../lib/ui/link";
 import { Page, PageTitle, Stack } from "../../lib/ui/page";
 import { RecordList, RecordListItem } from "../../lib/ui/record-list";
 import { Text } from "../../lib/ui/text";
-import { checkOrderRefund, packOrder, type loadOrderDetails } from "./load-orders";
+import {
+  checkOrderRefund,
+  confirmShipmentCancellation,
+  packOrder,
+  type loadOrderDetails,
+} from "./load-orders";
 import { orderLabel, orderMessages } from "./messages";
 import { invoiceLabels, StartPackingForm } from "./start-packing-form";
 
@@ -15,7 +21,6 @@ const messages = {
   ...orderMessages,
   ...defineMessages({
     details: { id: "orders.details", defaultMessage: "Order details" },
-    fulfillment: { id: "orders.fulfillment", defaultMessage: "Fulfillment" },
     unpaid: { id: "orders.fulfillment.unpaid", defaultMessage: "Waiting for payment" },
     ready: { id: "orders.fulfillment.ready", defaultMessage: "Awaiting fulfillment" },
     hold: { id: "orders.fulfillment.hold", defaultMessage: "On hold for payment review" },
@@ -26,6 +31,42 @@ const messages = {
     bookingQueued: { id: "orders.shipment.bookingQueued", defaultMessage: "Awaiting booking" },
     booked: { id: "orders.shipment.booked", defaultMessage: "Booked" },
     packOrder: { id: "orders.packing.action", defaultMessage: "Mark as packed" },
+    cancellationRequested: {
+      id: "orders.cancellation.review",
+      defaultMessage:
+        "Cancellation requested. Verify the shipment with the carrier before taking further action.",
+    },
+    confirmCancellation: {
+      id: "orders.cancellation.confirm",
+      defaultMessage: "Confirm cancellation",
+    },
+    closeCancelledOrder: {
+      id: "orders.cancellation.close",
+      defaultMessage: "Close order and restore stock",
+    },
+    confirmingCancellation: {
+      id: "orders.cancellation.pending",
+      defaultMessage: "Confirming cancellation…",
+    },
+    confirmCancellationTitle: {
+      id: "orders.cancellation.confirmTitle",
+      defaultMessage: "Close this order and restore stock?",
+    },
+    confirmCancellationHelp: {
+      id: "orders.cancellation.confirmHelp",
+      defaultMessage:
+        "Confirm only after verifying the shipment has been cancelled or never booked, and the items are with the store.",
+    },
+    keepOpen: { id: "orders.cancellation.keep", defaultMessage: "Keep open" },
+    cancellationChanged: {
+      id: "orders.cancellation.changed",
+      defaultMessage:
+        "The carrier booking is still in progress or the order has changed. Refresh and check again.",
+    },
+    cancellationError: {
+      id: "orders.cancellation.error",
+      defaultMessage: "Couldn’t close the order. Try again.",
+    },
     savingPacking: { id: "orders.packing.saving", defaultMessage: "Marking order as packed" },
     packingSaved: {
       id: "orders.packing.saved",
@@ -37,7 +78,7 @@ const messages = {
     },
     packingError: {
       id: "orders.packing.error",
-      defaultMessage: "Couldn’t mark the parcel as packed. Try again.",
+      defaultMessage: "Couldn’t update packing. Try again.",
     },
     shipmentReview: { id: "orders.shipment.review", defaultMessage: "Needs review" },
     shipmentIssue: { id: "orders.shipment.issue", defaultMessage: "Booking issue" },
@@ -92,6 +133,9 @@ const messages = {
 };
 
 const fulfillmentLabels = {
+  codCancelled: messages.cancelled,
+  refundPending: messages.cancelled,
+  refundReview: messages.cancelled,
   cod: messages.ready,
   pending: messages.unpaid,
   paid: messages.ready,
@@ -179,6 +223,49 @@ function PackingAction({ reference, canPack }: { reference: string; canPack: boo
   );
 }
 
+function ShipmentCancellation({ reference }: { reference: string }) {
+  const { formatMessage: msg } = useIntl();
+  const router = useRouter();
+  const [feedback, setFeedback] = useState<
+    "forbidden" | "cancellationChanged" | "cancellationError"
+  >();
+
+  async function confirm() {
+    setFeedback(undefined);
+    try {
+      const result = await confirmShipmentCancellation({ data: reference });
+      if (result === "cancelled") await router.invalidate();
+      else
+        setFeedback(
+          result === "ineligible"
+            ? "cancellationChanged"
+            : result === "forbidden"
+              ? "forbidden"
+              : "cancellationError",
+        );
+    } catch {
+      setFeedback("cancellationError");
+    }
+  }
+
+  return (
+    <Stack>
+      <div>
+        <ConfirmationDialog
+          trigger={msg(messages.confirmCancellation)}
+          title={msg(messages.confirmCancellationTitle)}
+          description={msg(messages.confirmCancellationHelp)}
+          dismiss={msg(messages.keepOpen)}
+          confirm={msg(messages.closeCancelledOrder)}
+          pendingAnnouncement={msg(messages.confirmingCancellation)}
+          onConfirm={confirm}
+        />
+      </div>
+      <output>{feedback ? msg(messages[feedback]) : null}</output>
+    </Stack>
+  );
+}
+
 export function OrderDetailsPage({ result }: { result: OrderResult }) {
   const intl = useIntl();
   const msg = (key: keyof typeof messages) => intl.formatMessage(messages[key]);
@@ -204,6 +291,12 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
               reference={result.order.reference}
               canPack={result.order.shipmentState === "booked" && result.order.packing === "toPack"}
             />
+            {result.order.cancellation === "review" && result.order.shipmentState !== "booking" ? (
+              <ShipmentCancellation
+                key={result.order.reference}
+                reference={result.order.reference}
+              />
+            ) : null}
             <RecordList>
               <RecordListItem
                 title={intl.formatMessage(orderLabel, { reference: result.order.reference })}
@@ -211,11 +304,17 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
                   { label: msg("payment"), value: msg(result.order.payment) },
                   {
                     label: msg("fulfillment"),
-                    value: result.order.collectedAt
-                      ? msg("shipped")
-                      : result.order.packing
-                        ? msg(result.order.packing)
-                        : intl.formatMessage(fulfillmentLabels[result.order.payment]),
+                    value: result.order.cancellation
+                      ? msg(
+                          result.order.cancellation === "review"
+                            ? "cancellationRequested"
+                            : "cancelled",
+                        )
+                      : result.order.collectedAt
+                        ? msg("shipped")
+                        : result.order.packing
+                          ? msg(result.order.packing)
+                          : intl.formatMessage(fulfillmentLabels[result.order.payment]),
                   },
                   ...(result.order.shipmentState
                     ? [
