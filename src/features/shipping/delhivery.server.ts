@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-import type { DeliveryTracking, PickupCarrier, ShipmentCarrier } from "./shipment-carrier.server";
+import type {
+  DeliveryTracking,
+  PickupCarrier,
+  ReturnPickupCarrier,
+  ShipmentCarrier,
+  ShipmentOrder,
+} from "./shipment-carrier.server";
 
 const waybillNumber = z.string().regex(/^\d{8,24}$/);
 const manifestation = z.object({
@@ -35,6 +41,11 @@ const collectedStatuses = new Set([
   "delivered",
 ]);
 const trackingBatchSize = 50;
+const reverseBookingStatuses = new Map([
+  ["PP", ["open", "scheduled", "dispatched"]],
+  ["PU", ["in transit", "pending", "dispatched"]],
+  ["DL", ["dto"]],
+]);
 const localScanTime = z.iso.datetime({ local: true });
 const stagingConfig = z.object({
   token: z.string().trim().min(1),
@@ -98,6 +109,55 @@ export function delhiveryStagingBooking(config: {
       : null;
   }
 
+  async function manifest(
+    order: Omit<ShipmentOrder, "id" | "method">,
+    waybill: string,
+    payment: { payment_mode: "COD" | "Prepaid" | "Pickup"; cod_amount: number },
+    tax?: { seller_gst_tin: string; hsn_code: string },
+  ) {
+    const data = {
+      pickup_location: { name: pickup },
+      shipments: [
+        {
+          name: carrierText(order.recipient),
+          add: carrierText(order.address),
+          city: carrierText(order.city),
+          state: carrierText(order.region),
+          pin: order.pin,
+          phone: order.phone.replace(/^\+91[ -]?/, ""),
+          country: "India",
+          client,
+          order: order.reference,
+          waybill,
+          ...payment,
+          ...tax,
+          total_amount: order.totalPaise / 100,
+          order_date: order.createdDate,
+          invoice_reference: order.invoiceNumber,
+          seller_inv: order.invoiceNumber,
+          seller_inv_date: order.invoiceDate,
+          quantity: order.quantity,
+          products_desc: carrierText(parcel.description),
+          shipping_mode: parcel.mode,
+          weight: parcel.weightGrams,
+          shipment_length: parcel.lengthCm,
+          shipment_width: parcel.widthCm,
+          shipment_height: parcel.heightCm,
+        },
+      ],
+    };
+    const body = new URLSearchParams({ format: "json", data: JSON.stringify(data) });
+    const { success, packages } = manifestation.parse(await request("/api/cmu/create.json", body));
+    const match = packages[0];
+    return (
+      success &&
+      packages.length === 1 &&
+      match?.status === "Success" &&
+      match.waybill === waybill &&
+      match.refnum === order.reference
+    );
+  }
+
   const carrier: ShipmentCarrier = {
     id: "delhivery",
     pickupLocation: pickup,
@@ -105,53 +165,11 @@ export function delhiveryStagingBooking(config: {
       const params = new URLSearchParams({ cl: client });
       return waybillNumber.parse(await request(`/waybill/api/fetch/json/?${params}`));
     },
-    async book(order, waybill) {
-      const consignee = {
-        name: carrierText(order.recipient),
-        add: carrierText(order.address),
-        city: carrierText(order.city),
-        state: carrierText(order.region),
-        pin: order.pin,
-        phone: order.phone.replace(/^\+91[ -]?/, ""),
-        country: "India",
-      };
-      const data = {
-        pickup_location: { name: pickup },
-        shipments: [
-          {
-            ...consignee,
-            client,
-            order: order.reference,
-            waybill,
-            payment_mode: order.method === "cod" ? "COD" : "Prepaid",
-            cod_amount: order.method === "cod" ? order.totalPaise / 100 : 0,
-            total_amount: order.totalPaise / 100,
-            order_date: order.createdDate,
-            invoice_reference: order.invoiceNumber,
-            seller_inv: order.invoiceNumber,
-            seller_inv_date: order.invoiceDate,
-            quantity: order.quantity,
-            products_desc: carrierText(parcel.description),
-            shipping_mode: parcel.mode,
-            weight: parcel.weightGrams,
-            shipment_length: parcel.lengthCm,
-            shipment_width: parcel.widthCm,
-            shipment_height: parcel.heightCm,
-          },
-        ],
-      };
-      const body = new URLSearchParams({ format: "json", data: JSON.stringify(data) });
-      const { success, packages } = manifestation.parse(
-        await request("/api/cmu/create.json", body),
-      );
-      const match = packages[0];
-      return (
-        success &&
-        packages.length === 1 &&
-        match?.status === "Success" &&
-        match.waybill === waybill &&
-        match.refnum === order.reference
-      );
+    book(order, waybill) {
+      return manifest(order, waybill, {
+        payment_mode: order.method === "cod" ? "COD" : "Prepaid",
+        cod_amount: order.method === "cod" ? order.totalPaise / 100 : 0,
+      });
     },
     async hasBooking(reference, waybill) {
       return Boolean(await findShipment(reference, waybill));
@@ -173,6 +191,27 @@ export function delhiveryStagingBooking(config: {
         () => null,
       );
       return cancelled((await findShipment(reference, waybill))?.Status);
+    },
+  };
+  const returnPickupCarrier: ReturnPickupCarrier = {
+    id: carrier.id,
+    returnLocation: pickup,
+    maxValuePaise: 50_000 * 100,
+    allocateWaybill: carrier.allocateWaybill,
+    bookReturn(shipment, waybill) {
+      return manifest(
+        shipment,
+        waybill,
+        { payment_mode: "Pickup", cod_amount: 0 },
+        { seller_gst_tin: shipment.sellerGstin, hsn_code: shipment.hsnCodes.join(",") },
+      );
+    },
+    async hasReturnBooking(reference, waybill) {
+      const status = (await findShipment(reference, waybill))?.Status;
+      return Boolean(
+        status?.StatusType &&
+        reverseBookingStatuses.get(status.StatusType)?.includes(status.Status.trim().toLowerCase()),
+      );
     },
   };
   async function trackWaybills(waybills: string[]) {
@@ -251,6 +290,7 @@ export function delhiveryStagingBooking(config: {
   return {
     carrier,
     pickupCarrier,
+    returnPickupCarrier,
     deliveryTracking,
     bookFrom: bookFrom.replace("T", " ").slice(0, -1),
   };

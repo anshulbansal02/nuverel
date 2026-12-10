@@ -5,7 +5,10 @@ import { Button } from "../../lib/ui/button";
 import { Form, FormSection, NumberField, SelectField, TextAreaField } from "../../lib/ui/form";
 import { Stack, Inline } from "../../lib/ui/page";
 import { Text } from "../../lib/ui/text";
-import { shopperReturnMessages as messages } from "../returns/messages";
+import {
+  returnTrackingNumberMessage,
+  shopperReturnMessages as messages,
+} from "../returns/messages";
 import {
   paysReverseShipping,
   returnNoteLimit,
@@ -100,7 +103,12 @@ export function RequestOrderReturn({
   if (offer.status === "requested" || offer.status === "approved")
     return (
       <Stack>
-        <output>{msg(offer.status)}</output>
+        <output>{msg(offer.pickupWaybill ? "pickupBooked" : offer.status)}</output>
+        {offer.pickupWaybill ? (
+          <Text>
+            {intl.formatMessage(returnTrackingNumberMessage, { number: offer.pickupWaybill })}
+          </Text>
+        ) : null}
         <Text>{feeLabel}</Text>
       </Stack>
     );

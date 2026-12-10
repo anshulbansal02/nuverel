@@ -10,13 +10,16 @@ import { shopperReturnMessages, staffReturnMessages as messages } from "./messag
 import type { readStaffReturn } from "./return-review.server";
 import { declineMessageLimit, returnReviewSchema, type ReturnReview } from "./return-review-schema";
 import { saveStaffReturnReview } from "./staff-return-review";
+import { StaffReturnPickup } from "./staff-return-pickup-panel";
 
 export function StaffReturnReview({
   reference,
   request,
+  pickupAvailable,
 }: {
   reference: string;
   request: NonNullable<Awaited<ReturnType<typeof readStaffReturn>>>;
+  pickupAvailable: boolean;
 }) {
   const { formatMessage: msg, formatDate, formatNumber } = useIntl();
   const router = useRouter();
@@ -148,6 +151,15 @@ export function StaffReturnReview({
         )
       ) : null}
       <output>{pending ? msg(messages.saving) : feedback ? msg(messages[feedback]) : null}</output>
+      {request.status === "approved" && (!request.closedAt || request.pickupWaybill) ? (
+        <StaffReturnPickup
+          returnId={returnId}
+          reference={reference}
+          status={request.pickupStatus}
+          waybill={request.pickupWaybill}
+          available={pickupAvailable && request.closedAt === null}
+        />
+      ) : null}
     </Stack>
   );
 }

@@ -26,6 +26,18 @@ export type ShipmentCarrier = {
 
 export type PickupParcel = { reference: string; waybill: string };
 
+export type ReturnShipment = Omit<ShipmentOrder, "id" | "method"> & {
+  sellerGstin: string;
+  hsnCodes: string[];
+};
+
+export type ReturnPickupCarrier = Pick<ShipmentCarrier, "id" | "allocateWaybill"> & {
+  returnLocation: string;
+  maxValuePaise: number;
+  bookReturn: (shipment: ReturnShipment, waybill: string) => Promise<boolean>;
+  hasReturnBooking: (reference: string, waybill: string) => Promise<boolean>;
+};
+
 export type DeliveryTracking = {
   id: string;
   deliveredParcels: (
