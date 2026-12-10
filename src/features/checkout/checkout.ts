@@ -16,7 +16,7 @@ const coupon = z
 const phone = z.string().trim().regex(checkoutPhonePattern);
 const pin = z.string().trim().regex(deliveryPinPattern);
 const paymentMethod = z.enum(["cod", "prepaid"]).default("cod");
-const items = z
+export const orderItemSelection = z
   .array(z.object({ id: z.string().min(1).max(128), quantity: z.int().min(1).max(99) }))
   .min(1)
   .max(20)
@@ -26,14 +26,14 @@ export const checkoutRequest = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("review"),
     pin,
-    items,
+    items: orderItemSelection,
     method: paymentMethod,
     phone: phone.optional(),
     coupon,
   }),
   z.object({
     action: z.literal("place"),
-    items,
+    items: orderItemSelection,
     method: paymentMethod,
     coupon,
     key: z.uuid(),
