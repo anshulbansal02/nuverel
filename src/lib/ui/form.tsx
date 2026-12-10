@@ -154,17 +154,30 @@ export function TextAreaField({
 
 export function NumberField({
   label,
+  description,
   ...props
 }: Pick<
   ComponentProps<typeof Input>,
-  "min" | "max" | "step" | "required" | "value" | "onValueChange" | "disabled"
+  | "name"
+  | "min"
+  | "max"
+  | "step"
+  | "required"
+  | "defaultValue"
+  | "value"
+  | "onValueChange"
+  | "disabled"
 > & {
   label: string;
+  description?: string;
 }) {
   return (
     <Field className="grid gap-2">
       <FieldLabel className={fieldLabel}>{label}</FieldLabel>
       <Input {...props} type="number" className={control} />
+      {description ? (
+        <FieldDescription className="text-sm text-muted">{description}</FieldDescription>
+      ) : null}
     </Field>
   );
 }

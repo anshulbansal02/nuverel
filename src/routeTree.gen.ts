@@ -16,6 +16,7 @@ import { Route as MyOrdersRouteImport } from './routes/my-orders'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as AdminCouponsRouteImport } from './routes/admin.coupons'
 import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
+import { Route as AdminReturnPolicyRouteImport } from './routes/admin.return-policy'
 import { Route as AdminSellerSettingsRouteImport } from './routes/admin.seller-settings'
 import { Route as AdminStockRouteImport } from './routes/admin.stock'
 import { Route as ApiCheckoutRouteImport } from './routes/api.checkout'
@@ -65,6 +66,11 @@ const AdminCouponsRoute = AdminCouponsRouteImport.update({
 const AdminOrdersRoute = AdminOrdersRouteImport.update({
   id: '/admin/orders',
   path: '/admin/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminReturnPolicyRoute = AdminReturnPolicyRouteImport.update({
+  id: '/admin/return-policy',
+  path: '/admin/return-policy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminSellerSettingsRoute = AdminSellerSettingsRouteImport.update({
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/orders': typeof AdminOrdersRoute
+  '/admin/return-policy': typeof AdminReturnPolicyRoute
   '/admin/seller-settings': typeof AdminSellerSettingsRoute
   '/admin/stock': typeof AdminStockRoute
   '/api/checkout': typeof ApiCheckoutRoute
@@ -175,6 +182,7 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/orders': typeof AdminOrdersRoute
+  '/admin/return-policy': typeof AdminReturnPolicyRoute
   '/admin/seller-settings': typeof AdminSellerSettingsRoute
   '/admin/stock': typeof AdminStockRoute
   '/api/checkout': typeof ApiCheckoutRoute
@@ -200,6 +208,7 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/admin/coupons': typeof AdminCouponsRoute
   '/admin/orders': typeof AdminOrdersRoute
+  '/admin/return-policy': typeof AdminReturnPolicyRoute
   '/admin/seller-settings': typeof AdminSellerSettingsRoute
   '/admin/stock': typeof AdminStockRoute
   '/api/checkout': typeof ApiCheckoutRoute
@@ -226,6 +235,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/admin/coupons'
     | '/admin/orders'
+    | '/admin/return-policy'
     | '/admin/seller-settings'
     | '/admin/stock'
     | '/api/checkout'
@@ -250,6 +260,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/admin/coupons'
     | '/admin/orders'
+    | '/admin/return-policy'
     | '/admin/seller-settings'
     | '/admin/stock'
     | '/api/checkout'
@@ -274,6 +285,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/admin/coupons'
     | '/admin/orders'
+    | '/admin/return-policy'
     | '/admin/seller-settings'
     | '/admin/stock'
     | '/api/checkout'
@@ -299,6 +311,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   AdminCouponsRoute: typeof AdminCouponsRoute
   AdminOrdersRoute: typeof AdminOrdersRoute
+  AdminReturnPolicyRoute: typeof AdminReturnPolicyRoute
   AdminSellerSettingsRoute: typeof AdminSellerSettingsRoute
   AdminStockRoute: typeof AdminStockRoute
   ApiCheckoutRoute: typeof ApiCheckoutRoute
@@ -365,6 +378,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/orders'
       fullPath: '/admin/orders'
       preLoaderRoute: typeof AdminOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/return-policy': {
+      id: '/admin/return-policy'
+      path: '/admin/return-policy'
+      fullPath: '/admin/return-policy'
+      preLoaderRoute: typeof AdminReturnPolicyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/seller-settings': {
@@ -483,6 +503,7 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   AdminCouponsRoute: AdminCouponsRoute,
   AdminOrdersRoute: AdminOrdersRoute,
+  AdminReturnPolicyRoute: AdminReturnPolicyRoute,
   AdminSellerSettingsRoute: AdminSellerSettingsRoute,
   AdminStockRoute: AdminStockRoute,
   ApiCheckoutRoute: ApiCheckoutRoute,
