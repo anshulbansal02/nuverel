@@ -9,6 +9,7 @@ import { savePasskey, sendAuthRequest } from "./browser-auth";
 import { CancelOrder } from "./cancel-order";
 import type { GuestOrdersData } from "./load-guest-orders";
 import { guestOrderMessages as messages } from "./messages";
+import { RequestOrderReturn } from "./request-order-return";
 import { GuestOrderSignIn } from "./sign-in";
 
 type Order = Extract<GuestOrdersData, { status: "list" }>["orders"][number];
@@ -133,8 +134,10 @@ function OrderList({ data }: { data: Extract<GuestOrdersData, { status: "list" }
 
 function OrderDetail({
   order,
+  returnRequest,
 }: {
   order: Extract<GuestOrdersData, { status: "detail" }>["order"];
+  returnRequest: Extract<GuestOrdersData, { status: "detail" }>["returnRequest"];
 }) {
   const { msg, money, fields } = useOrderFormat();
   return (
@@ -182,6 +185,14 @@ function OrderDetail({
               ))}
             </RecordList>
           ) : null}
+          {returnRequest ? (
+            <RequestOrderReturn
+              key={order.reference}
+              offer={returnRequest}
+              reference={order.reference}
+              items={order.items}
+            />
+          ) : null}
         </>
       ) : (
         <Text>{msg("missing")}</Text>
@@ -198,7 +209,9 @@ export function GuestOrdersPage({ data, claim }: { data: GuestOrdersData; claim?
         <PageTitle>{msg(claim && data.status === "signIn" ? "saveOrder" : "title")}</PageTitle>
         {data.status === "signIn" ? <GuestOrderSignIn key={claim} reference={claim} /> : null}
         {data.status === "list" ? <OrderList data={data} /> : null}
-        {data.status === "detail" ? <OrderDetail order={data.order} /> : null}
+        {data.status === "detail" ? (
+          <OrderDetail order={data.order} returnRequest={data.returnRequest} />
+        ) : null}
         {data.status === "unavailable" ? <Text>{msg("unavailable")}</Text> : null}
       </Stack>
     </Page>
