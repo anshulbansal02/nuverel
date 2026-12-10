@@ -6,11 +6,16 @@ import { Form, TextAreaField } from "../../lib/ui/form";
 import { Inline, Stack } from "../../lib/ui/page";
 import { RecordList, RecordListItem } from "../../lib/ui/record-list";
 import { orderMessages } from "../orders/messages";
-import { shopperReturnMessages, staffReturnMessages as messages } from "./messages";
+import {
+  returnReceiptMessages,
+  shopperReturnMessages,
+  staffReturnMessages as messages,
+} from "./messages";
 import type { readStaffReturn } from "./return-review.server";
 import { declineMessageLimit, returnReviewSchema, type ReturnReview } from "./return-review-schema";
 import { saveStaffReturnReview } from "./staff-return-review";
 import { StaffReturnPickup } from "./staff-return-pickup-panel";
+import { StaffReturnReceiptForm } from "./staff-return-receipt-form";
 
 export function StaffReturnReview({
   reference,
@@ -66,7 +71,14 @@ export function StaffReturnReview({
         <RecordListItem
           title={msg(messages.title)}
           fields={[
-            { label: msg(messages.status), value: msg(messages[request.status]) },
+            {
+              label: msg(messages.status),
+              value: msg(
+                request.receivedAt === null
+                  ? messages[request.status]
+                  : returnReceiptMessages.checked,
+              ),
+            },
             {
               label: msg(messages.date),
               value: formatDate(new Date(request.requestedAt * 1000), {
@@ -86,6 +98,17 @@ export function StaffReturnReview({
               }),
             },
             ...(request.note ? [{ label: msg(messages.shopperNote), value: request.note }] : []),
+            ...(request.receivedAt !== null
+              ? [
+                  {
+                    label: msg(returnReceiptMessages.date),
+                    value: formatDate(new Date(request.receivedAt * 1000), {
+                      dateStyle: "medium",
+                      timeZone: "Asia/Kolkata",
+                    }),
+                  },
+                ]
+              : []),
             ...(request.declineMessage
               ? [{ label: msg(messages.declineMessage), value: request.declineMessage }]
               : []),
@@ -99,6 +122,18 @@ export function StaffReturnReview({
               { label: msg(orderMessages.colour), value: item.colour },
               { label: msg(orderMessages.size), value: item.size },
               { label: msg(orderMessages.quantity), value: formatNumber(item.quantity) },
+              ...(item.receivedQuantity !== null && item.restockedQuantity !== null
+                ? [
+                    {
+                      label: msg(returnReceiptMessages.received),
+                      value: formatNumber(item.receivedQuantity),
+                    },
+                    {
+                      label: msg(returnReceiptMessages.stockAdded),
+                      value: formatNumber(item.restockedQuantity),
+                    },
+                  ]
+                : []),
             ]}
           />
         ))}
@@ -159,6 +194,11 @@ export function StaffReturnReview({
           waybill={request.pickupWaybill}
           available={pickupAvailable && request.closedAt === null}
         />
+      ) : null}
+      {request.status === "approved" &&
+      request.pickupStatus === "booked" &&
+      request.closedAt === null ? (
+        <StaffReturnReceiptForm reference={reference} request={request} />
       ) : null}
     </Stack>
   );

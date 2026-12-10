@@ -103,7 +103,15 @@ export function RequestOrderReturn({
   if (offer.status === "requested" || offer.status === "approved")
     return (
       <Stack>
-        <output>{msg(offer.pickupWaybill ? "pickupBooked" : offer.status)}</output>
+        <output>
+          {msg(
+            offer.received
+              ? "receiptRecorded"
+              : offer.pickupWaybill
+                ? "pickupBooked"
+                : offer.status,
+          )}
+        </output>
         {offer.pickupWaybill ? (
           <Text>
             {intl.formatMessage(returnTrackingNumberMessage, { number: offer.pickupWaybill })}

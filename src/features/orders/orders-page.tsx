@@ -4,7 +4,11 @@ import { Link } from "../../lib/ui/link";
 import { Inline, Navigation, Page, PageTitle, Stack } from "../../lib/ui/page";
 import { RecordList, RecordListItem } from "../../lib/ui/record-list";
 import { Text } from "../../lib/ui/text";
-import { returnPolicyMessages, staffReturnMessages } from "../returns/messages";
+import {
+  returnPolicyMessages,
+  returnReceiptMessages,
+  staffReturnMessages,
+} from "../returns/messages";
 import { sellerMessages } from "../seller/messages";
 import type { loadOrders } from "./load-orders";
 import { orderLabel, orderMessages } from "./messages";
@@ -26,6 +30,8 @@ const messages = {
     },
     emptyReturnReview: staffReturnMessages.empty,
     reviewReturns: staffReturnMessages.queue,
+    receiveReturns: returnReceiptMessages.queue,
+    emptyReturnReceipt: returnReceiptMessages.empty,
     reviewCancellations: {
       id: "orders.cancellation.queue",
       defaultMessage: "Review cancellations",
@@ -63,12 +69,14 @@ export function OrdersPage({
     readyForPickup: "emptyReady",
     cancellationReview: "emptyCancellationReview",
     returnReview: "emptyReturnReview",
+    returnReceipt: "emptyReturnReceipt",
   } as const;
   const queueLabel = {
     toPack: "toPack",
     readyForPickup: "readyForPickup",
     cancellationReview: "reviewCancellations",
     returnReview: "reviewReturns",
+    returnReceipt: "receiveReturns",
   } as const;
 
   return (
