@@ -8,6 +8,7 @@ import { Link } from "../../lib/ui/link";
 import { Page, PageTitle, Stack } from "../../lib/ui/page";
 import { RecordList, RecordListItem } from "../../lib/ui/record-list";
 import { Text } from "../../lib/ui/text";
+import { StaffReturnReview } from "../returns/staff-return-review-panel";
 import {
   checkOrderRefund,
   confirmShipmentCancellation,
@@ -117,11 +118,8 @@ const messages = {
     shipping: { id: "orders.details.shipping", defaultMessage: "Shipping fee" },
     coupon: { id: "orders.details.coupon", defaultMessage: "Coupon" },
     discount: { id: "orders.details.discount", defaultMessage: "Discount" },
-    size: { id: "orders.details.size", defaultMessage: "Size" },
-    colour: { id: "orders.details.colour", defaultMessage: "Colour" },
     sku: { id: "orders.details.sku", defaultMessage: "SKU" },
     hsn: { id: "orders.details.hsn", defaultMessage: "HSN code" },
-    quantity: { id: "orders.details.quantity", defaultMessage: "Quantity" },
     unitPrice: { id: "orders.details.unitPrice", defaultMessage: "Unit price" },
     missing: { id: "orders.details.missing", defaultMessage: "Order not found." },
     unavailable: {
@@ -396,6 +394,13 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
                 />
               ))}
             </RecordList>
+            {result.returnRequest ? (
+              <StaffReturnReview
+                key={result.returnRequest.id}
+                reference={result.order.reference}
+                request={result.returnRequest}
+              />
+            ) : null}
             <StartPackingForm
               key={result.order.reference}
               reference={result.order.reference}

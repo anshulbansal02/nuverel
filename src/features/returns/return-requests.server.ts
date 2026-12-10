@@ -1,4 +1,5 @@
 import { paysReverseShipping, type ReturnRequest } from "./return-request-schema";
+import { returnReviewStatus } from "./return-review-schema";
 
 const ownedOrder = `FROM orders o JOIN shopper_order_access a ON a.order_id = o.id
   WHERE o.reference = ? AND a.user_id = ?`;
@@ -8,11 +9,15 @@ export async function readShopperReturn(db: D1Database, userId: string, referenc
   const row = await db
     .prepare(`SELECT ${returnDeadline} AS deadline,
       p.version AS policyVersion, p.change_of_mind_shipping_fee_paise AS shippingFeePaise,
-      r.id AS requestId, r.requested_at AS requestedAt, r.shipping_fee_paise AS requestedFeePaise
+      r.id AS requestId, r.shipping_fee_paise AS requestedFeePaise,
+      r.reviewed_at AS reviewedAt, r.decline_message AS declineMessage
       FROM orders o JOIN shopper_order_access a ON a.order_id = o.id
       JOIN shipments s ON s.order_id = o.id AND s.delivered_at IS NOT NULL
       JOIN return_policy p ON p.id = 1
-      LEFT JOIN order_returns r ON r.order_id = o.id AND r.closed_at IS NULL
+      LEFT JOIN order_returns r ON r.id = (
+        SELECT latest.id FROM order_returns latest WHERE latest.order_id = o.id
+        ORDER BY (latest.closed_at IS NULL) DESC, latest.requested_at DESC, latest.rowid DESC LIMIT 1
+      )
       WHERE o.reference = ? AND a.user_id = ? AND o.closed_at IS NULL`)
     .bind(reference, userId)
     .first<{
@@ -20,30 +25,33 @@ export async function readShopperReturn(db: D1Database, userId: string, referenc
       policyVersion: number;
       shippingFeePaise: number;
       requestId: string | null;
-      requestedAt: number | null;
       requestedFeePaise: number | null;
+      reviewedAt: number | null;
+      declineMessage: string | null;
     }>();
   if (!row) return null;
-  if (row.requestId && row.requestedAt !== null && row.requestedFeePaise !== null) {
+  const status = returnReviewStatus(row.reviewedAt, row.declineMessage);
+  if (row.requestId && row.requestedFeePaise !== null && status !== "declined") {
     return {
-      status: "requested",
-      requestedAt: row.requestedAt,
+      status,
       shippingFeePaise: row.requestedFeePaise,
     } as const;
   }
-  if (row.deadline < Math.floor(Date.now() / 1000)) return { status: "expired" } as const;
+  if (row.deadline < Math.floor(Date.now() / 1000))
+    return { status: "expired", declineMessage: row.declineMessage } as const;
   return {
     status: "eligible",
     deadline: row.deadline,
     policyVersion: row.policyVersion,
     shippingFeePaise: row.shippingFeePaise,
+    declineMessage: row.declineMessage,
   } as const;
 }
 
 export async function requestShopperReturn(db: D1Database, userId: string, request: ReturnRequest) {
   const id = crypto.randomUUID();
   const items = JSON.stringify(request.items);
-  const [, , receipt] = await db.batch<{ status: "requested" | "alreadyRequested" }>([
+  const [, , receipt] = await db.batch<{ status: "requested" | "alreadyRequested" | "reviewed" }>([
     db
       .prepare(`WITH selected AS (
         SELECT json_extract(value, '$.id') AS variant_id, json_extract(value, '$.quantity') AS quantity
@@ -80,7 +88,8 @@ export async function requestShopperReturn(db: D1Database, userId: string, reque
       FROM order_returns r CROSS JOIN json_each(?) x WHERE r.id = ?`)
       .bind(items, id),
     db
-      .prepare(`SELECT CASE WHEN r.submission_key = ? THEN 'requested' ELSE 'alreadyRequested' END AS status
+      .prepare(`SELECT CASE WHEN r.reviewed_at IS NOT NULL THEN 'reviewed'
+        WHEN r.submission_key = ? THEN 'requested' ELSE 'alreadyRequested' END AS status
       FROM order_returns r JOIN (SELECT o.id ${ownedOrder}) owned ON owned.id = r.order_id
       WHERE r.submission_key = ? OR r.closed_at IS NULL
       ORDER BY (r.submission_key = ?) DESC LIMIT 1`)

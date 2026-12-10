@@ -54,6 +54,9 @@ export async function readOrders(db: D1Database, before?: string, queue?: OrderQ
   if (queue === "cancellationReview") {
     conditions.push(`(c.state = 'review' OR
       (c.state = 'cancelled' AND (${paymentStatus}) IN ('review', 'refundReview')))`);
+  } else if (queue === "returnReview") {
+    conditions.push(`EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = o.id
+      AND r.closed_at IS NULL AND r.reviewed_at IS NULL)`);
   } else if (queue) {
     conditions.push(`${packingQueue} = ?`);
     parameters.push(queue);

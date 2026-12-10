@@ -1,0 +1,58 @@
+import type { ReturnReason } from "./return-request-schema";
+import { returnReviewStatus, type ReturnReview } from "./return-review-schema";
+
+type ReturnRecord = {
+  id: string;
+  requestedAt: number;
+  reason: ReturnReason;
+  note: string | null;
+  shippingFeePaise: number;
+  reviewedAt: number | null;
+  declineMessage: string | null;
+};
+
+type RequestedItem = {
+  id: string;
+  name: string;
+  colour: string;
+  size: string;
+  quantity: number;
+};
+
+const latestRequest = `SELECT r.id FROM order_returns r JOIN orders o ON o.id = r.order_id
+  WHERE o.reference = ? ORDER BY (r.closed_at IS NULL) DESC, r.requested_at DESC, r.rowid DESC LIMIT 1`;
+
+export async function readStaffReturn(db: D1Database, reference: string) {
+  const [requests, items] = await db.batch([
+    db
+      .prepare(`SELECT id, requested_at AS requestedAt, reason, shopper_note AS note,
+      shipping_fee_paise AS shippingFeePaise, reviewed_at AS reviewedAt, decline_message AS declineMessage
+      FROM order_returns WHERE id = (${latestRequest})`)
+      .bind(reference),
+    db
+      .prepare(`SELECT x.variant_id AS id, i.product_name AS name, i.colour, i.size, x.quantity
+      FROM order_return_items x JOIN order_items i ON i.order_id = x.order_id AND i.variant_id = x.variant_id
+      WHERE x.return_id = (${latestRequest}) ORDER BY i.product_name, i.variant_id`)
+      .bind(reference),
+  ]);
+  const request = requests?.results[0] as ReturnRecord | undefined;
+  if (!request) return null;
+  return {
+    ...request,
+    status: returnReviewStatus(request.reviewedAt, request.declineMessage),
+    items: (items?.results ?? []) as RequestedItem[],
+  };
+}
+
+export async function decideStaffReturn(db: D1Database, review: ReturnReview) {
+  const message = review.decision === "decline" ? review.message : null;
+  const changed = await db
+    .prepare(`UPDATE order_returns SET reviewed_at = unixepoch(), decline_message = ?1,
+      closed_at = CASE WHEN ?1 IS NOT NULL THEN unixepoch() END
+      WHERE id = ?2 AND order_id = (SELECT id FROM orders WHERE reference = ?3)
+        AND reviewed_at IS NULL AND closed_at IS NULL
+      RETURNING id`)
+    .bind(message, review.returnId, review.reference)
+    .first<string>("id");
+  return changed ? "saved" : "changed";
+}

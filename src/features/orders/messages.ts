@@ -2,6 +2,9 @@ import { defineMessage, defineMessages } from "react-intl";
 
 export const orderMessages = defineMessages({
   title: { id: "orders.title", defaultMessage: "Orders" },
+  size: { id: "orders.details.size", defaultMessage: "Size" },
+  colour: { id: "orders.details.colour", defaultMessage: "Colour" },
+  quantity: { id: "orders.details.quantity", defaultMessage: "Quantity" },
   total: { id: "orders.total", defaultMessage: "Total" },
   payment: { id: "orders.payment", defaultMessage: "Payment" },
   cod: { id: "orders.cod", defaultMessage: "Cash on delivery · Due" },

@@ -53,6 +53,15 @@ export const shopperReturnMessages = defineMessages({
     id: "returns.request.received",
     defaultMessage: "Return request received. We’ll review it and follow up.",
   },
+  approved: {
+    id: "returns.request.approved",
+    defaultMessage: "Return approved. The shop will share the next steps.",
+  },
+  declined: { id: "returns.request.declined", defaultMessage: "Previous return request declined." },
+  reviewed: {
+    id: "returns.request.reviewed",
+    defaultMessage: "The shop has reviewed this request.",
+  },
   expired: {
     id: "returns.request.expired",
     defaultMessage:
@@ -77,5 +86,40 @@ export const shopperReturnMessages = defineMessages({
   wait: {
     id: "returns.request.wait",
     defaultMessage: "Wait a moment and try again.",
+  },
+});
+
+export const staffReturnMessages = defineMessages({
+  queue: { id: "returns.review.queue", defaultMessage: "Review returns" },
+  empty: { id: "returns.review.empty", defaultMessage: "No returns to review." },
+  title: { id: "returns.review.title", defaultMessage: "Return request" },
+  status: { id: "returns.review.status", defaultMessage: "Status" },
+  requested: { id: "returns.review.requested", defaultMessage: "Awaiting review" },
+  approved: { id: "returns.review.approved", defaultMessage: "Approved" },
+  declined: { id: "returns.review.declined", defaultMessage: "Declined" },
+  date: { id: "returns.review.date", defaultMessage: "Requested" },
+  shopperNote: { id: "returns.review.shopperNote", defaultMessage: "Shopper note" },
+  shippingFee: { id: "returns.review.shippingFee", defaultMessage: "Reverse shipping fee" },
+  approve: { id: "returns.review.approveAction", defaultMessage: "Approve return" },
+  decline: { id: "returns.review.declineAction", defaultMessage: "Decline return" },
+  back: { id: "returns.review.back", defaultMessage: "Back" },
+  declineMessage: {
+    id: "returns.review.declineMessage",
+    defaultMessage: "Explanation shown to shopper",
+  },
+  saving: { id: "returns.review.saving", defaultMessage: "Saving decision…" },
+  saved: { id: "returns.review.saved", defaultMessage: "Return decision saved." },
+  changed: {
+    id: "returns.review.changed",
+    defaultMessage: "This request has already been reviewed. Check the current status.",
+  },
+  invalid: {
+    id: "returns.review.invalid",
+    defaultMessage: "Enter an explanation for the shopper.",
+  },
+  forbidden: { id: "returns.review.forbidden", defaultMessage: "Staff access is required." },
+  unavailable: {
+    id: "returns.review.unavailable",
+    defaultMessage: "Couldn’t save the decision. Try again.",
   },
 });
