@@ -58,6 +58,10 @@ export const shopperReturnMessages = defineMessages({
     defaultMessage: "Return approved. The shop will share the next steps.",
   },
   pickupBooked: { id: "returns.pickup.shopperBooked", defaultMessage: "Return pickup booked." },
+  receiptRecorded: {
+    id: "returns.receipt.shopperRecorded",
+    defaultMessage: "We received and checked your return.",
+  },
   declined: { id: "returns.request.declined", defaultMessage: "Previous return request declined." },
   reviewed: {
     id: "returns.request.reviewed",
@@ -93,6 +97,52 @@ export const shopperReturnMessages = defineMessages({
 export const returnTrackingNumberMessage = defineMessage<{ number: string }>({
   id: "returns.pickup.shopperWaybill",
   defaultMessage: "Return tracking number {number}",
+});
+
+export const returnReceiptMessages = defineMessages({
+  queue: { id: "returns.receipt.queue", defaultMessage: "Receive returns" },
+  empty: { id: "returns.receipt.empty", defaultMessage: "No returns are awaiting receipt." },
+  title: { id: "returns.receipt.title", defaultMessage: "Record return receipt" },
+  instructions: {
+    id: "returns.receipt.instructions",
+    defaultMessage: "Enter 0 for missing items. Only items you can resell go back into stock.",
+  },
+  received: { id: "returns.receipt.received", defaultMessage: "Quantity received" },
+  restocked: { id: "returns.receipt.restocked", defaultMessage: "Quantity to restock" },
+  stockAdded: { id: "returns.receipt.stockAdded", defaultMessage: "Restocked" },
+  date: { id: "returns.receipt.date", defaultMessage: "Received" },
+  checked: { id: "returns.receipt.checked", defaultMessage: "Received and inspected" },
+  save: { id: "returns.receipt.save", defaultMessage: "Record receipt and restock" },
+  saving: { id: "returns.receipt.saving", defaultMessage: "Recording receipt…" },
+  saved: { id: "returns.receipt.saved", defaultMessage: "Receipt recorded." },
+  alreadyRecorded: {
+    id: "returns.receipt.alreadyRecorded",
+    defaultMessage: "The receipt was already recorded. The saved quantities are shown above.",
+  },
+  invalid: {
+    id: "returns.receipt.invalid",
+    defaultMessage:
+      "Check each quantity. Restock up to the number received and receive up to the number approved.",
+  },
+  changed: {
+    id: "returns.receipt.changed",
+    defaultMessage:
+      "The return or the requested quantities changed. Review the order and try again.",
+  },
+  unavailable: {
+    id: "returns.receipt.unavailable",
+    defaultMessage: "Couldn’t record receipt. Refresh the order and try again.",
+  },
+});
+
+export const returnReceiptItemMessage = defineMessage<{
+  name: string;
+  colour: string;
+  size: string;
+  quantity: number;
+}>({
+  id: "returns.receipt.item",
+  defaultMessage: "{name} · {colour} · {size} ({quantity, number} approved)",
 });
 
 export const returnPickupMessages = defineMessages({

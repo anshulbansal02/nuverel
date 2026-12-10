@@ -1,4 +1,5 @@
 import type { PaymentProvider } from "../checkout/payment-provider.server";
+import { returnAwaitingReceipt } from "../returns/return-receipt.server";
 import { shipmentEligibleOrder } from "../shipping/shipment-booking.server";
 import { refundRetryLimit } from "./cancellation-refunds.server";
 import type { OrderQueue, PackingQueue } from "./order-queue";
@@ -57,6 +58,9 @@ export async function readOrders(db: D1Database, before?: string, queue?: OrderQ
   } else if (queue === "returnReview") {
     conditions.push(`EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = o.id
       AND r.closed_at IS NULL AND r.reviewed_at IS NULL)`);
+  } else if (queue === "returnReceipt") {
+    conditions.push(`EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = o.id
+      AND ${returnAwaitingReceipt})`);
   } else if (queue) {
     conditions.push(`${packingQueue} = ?`);
     parameters.push(queue);

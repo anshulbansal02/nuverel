@@ -11,6 +11,7 @@ type ReturnRecord = {
   reviewedAt: number | null;
   declineMessage: string | null;
   closedAt: number | null;
+  receivedAt: number | null;
   pickupStatus: ReturnPickupStatus;
   pickupWaybill: string | null;
 };
@@ -21,6 +22,8 @@ type RequestedItem = {
   colour: string;
   size: string;
   quantity: number;
+  receivedQuantity: number | null;
+  restockedQuantity: number | null;
 };
 
 const latestRequest = `SELECT r.id FROM order_returns r JOIN orders o ON o.id = r.order_id
@@ -31,13 +34,14 @@ export async function readStaffReturn(db: D1Database, reference: string) {
     db
       .prepare(`SELECT r.id, requested_at AS requestedAt, reason, shopper_note AS note,
       shipping_fee_paise AS shippingFeePaise, reviewed_at AS reviewedAt,
-      decline_message AS declineMessage, closed_at AS closedAt,
+      decline_message AS declineMessage, closed_at AS closedAt, received_at AS receivedAt,
       ${returnPickupStatusSql} AS pickupStatus, pickup.waybill AS pickupWaybill
       FROM order_returns r LEFT JOIN return_shipments pickup ON pickup.return_id = r.id
       WHERE r.id = (${latestRequest})`)
       .bind(reference),
     db
-      .prepare(`SELECT x.variant_id AS id, i.product_name AS name, i.colour, i.size, x.quantity
+      .prepare(`SELECT x.variant_id AS id, i.product_name AS name, i.colour, i.size, x.quantity,
+        x.received_quantity AS receivedQuantity, x.restocked_quantity AS restockedQuantity
       FROM order_return_items x JOIN order_items i ON i.order_id = x.order_id AND i.variant_id = x.variant_id
       WHERE x.return_id = (${latestRequest}) ORDER BY i.product_name, i.variant_id`)
       .bind(reference),

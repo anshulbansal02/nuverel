@@ -10,7 +10,7 @@ export async function readShopperReturn(db: D1Database, userId: string, referenc
     .prepare(`SELECT ${returnDeadline} AS deadline,
       p.version AS policyVersion, p.change_of_mind_shipping_fee_paise AS shippingFeePaise,
       r.id AS requestId, r.shipping_fee_paise AS requestedFeePaise,
-      r.reviewed_at AS reviewedAt, r.decline_message AS declineMessage,
+      r.reviewed_at AS reviewedAt, r.decline_message AS declineMessage, r.received_at AS receivedAt,
       CASE WHEN pickup.state = 'booked' THEN pickup.waybill END AS pickupWaybill
       FROM orders o JOIN shopper_order_access a ON a.order_id = o.id
       JOIN shipments s ON s.order_id = o.id AND s.delivered_at IS NOT NULL
@@ -31,6 +31,7 @@ export async function readShopperReturn(db: D1Database, userId: string, referenc
       reviewedAt: number | null;
       declineMessage: string | null;
       pickupWaybill: string | null;
+      receivedAt: number | null;
     }>();
   if (!row) return null;
   const status = returnReviewStatus(row.reviewedAt, row.declineMessage);
@@ -39,6 +40,7 @@ export async function readShopperReturn(db: D1Database, userId: string, referenc
       status,
       shippingFeePaise: row.requestedFeePaise,
       pickupWaybill: status === "approved" ? row.pickupWaybill : null,
+      received: status === "approved" && row.receivedAt !== null,
     } as const;
   }
   if (row.deadline < Math.floor(Date.now() / 1000))
