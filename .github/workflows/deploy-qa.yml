@@ -1,0 +1,111 @@
+name: Deploy QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Validate the QA deployment without uploading
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-qa
+  cancel-in-progress: false
+
+jobs:
+  verify-commit:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: read
+    steps:
+      - name: Require passing CI on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          runs="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow checks.yml \
+            --branch main --commit "$GITHUB_SHA" --event push --status success \
+            --limit 1 --json databaseId --jq 'length')"
+          if [ "$runs" != 1 ]; then
+            echo "::error::Wait for Checks on this main commit to pass, then dispatch again."
+            exit 1
+          fi
+
+  deploy:
+    needs: verify-commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: qa
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+          require-lockfile: true
+      - name: Build and validate QA
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          NUVEREL_CATALOG_DB_ID: ${{ vars.NUVEREL_CATALOG_DB_ID }}
+          NUVEREL_MEDIA_BUCKET: ${{ vars.NUVEREL_MEDIA_BUCKET }}
+          CATALOG_ACCESS_ISSUER: ${{ vars.CATALOG_ACCESS_ISSUER }}
+          CATALOG_ACCESS_AUDIENCE: ${{ vars.CATALOG_ACCESS_AUDIENCE }}
+          GUEST_AUTH_ORIGIN: ${{ vars.GUEST_AUTH_ORIGIN }}
+          GUEST_AUTH_QA_CONTACTS: ${{ secrets.GUEST_AUTH_QA_CONTACTS }}
+          GUEST_AUTH_EMAIL_PROVIDER: ${{ vars.GUEST_AUTH_EMAIL_PROVIDER }}
+          GUEST_AUTH_EMAIL_FROM: ${{ vars.GUEST_AUTH_EMAIL_FROM }}
+          GUEST_AUTH_SES_REGION: ${{ vars.GUEST_AUTH_SES_REGION }}
+          NUVEREL_RAZORPAY_TEST: ${{ vars.NUVEREL_RAZORPAY_TEST }}
+          NUVEREL_RAZORPAY_WEBHOOKS: ${{ vars.NUVEREL_RAZORPAY_WEBHOOKS }}
+          DELHIVERY_STAGING_BOOKING: ${{ vars.DELHIVERY_STAGING_BOOKING }}
+          DELHIVERY_STAGING_CLIENT: ${{ vars.DELHIVERY_STAGING_CLIENT }}
+          DELHIVERY_STAGING_PICKUP: ${{ vars.DELHIVERY_STAGING_PICKUP }}
+          DELHIVERY_STAGING_BOOK_FROM: ${{ vars.DELHIVERY_STAGING_BOOK_FROM }}
+          DELHIVERY_STAGING_PARCEL: ${{ vars.DELHIVERY_STAGING_PARCEL }}
+          CHECKOUT_TURNSTILE_SITE_KEY: ${{ vars.CHECKOUT_TURNSTILE_SITE_KEY }}
+          SANITY_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}
+          SANITY_DATASET: ${{ vars.SANITY_DATASET }}
+        run: |
+          set -euo pipefail
+          for name in CLOUDFLARE_ACCOUNT_ID NUVEREL_CATALOG_DB_ID NUVEREL_MEDIA_BUCKET \
+            CATALOG_ACCESS_ISSUER CATALOG_ACCESS_AUDIENCE GUEST_AUTH_ORIGIN \
+            GUEST_AUTH_QA_CONTACTS SANITY_PROJECT_ID SANITY_DATASET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing QA environment setting $name."
+              exit 1
+            fi
+          done
+          pnpm build --mode qa
+          pnpm exec cf deploy --prebuilt --mode qa --no-provision --dry-run
+      - name: Deploy the validated QA build
+        if: ${{ !inputs.dry_run }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Missing QA deployment token."
+            exit 1
+          fi
+          pnpm exec cf deploy --prebuilt --mode qa --no-provision --message "$GITHUB_SHA"
+          echo "Deployed commit `$GITHUB_SHA` to QA. See the deploy step for the Worker version." >> "$GITHUB_STEP_SUMMARY"
+      - name: Check that QA still requires Cloudflare Access
+        if: ${{ !inputs.dry_run }}
+        env:
+          QA_ORIGIN: ${{ vars.GUEST_AUTH_ORIGIN }}
+          ACCESS_ISSUER: ${{ vars.CATALOG_ACCESS_ISSUER }}
+        run: |
+          set -euo pipefail
+          target="$(curl --silent --show-error --output /dev/null --max-time 15 \
+            --write-out '%{redirect_url}' "${QA_ORIGIN%/}/")"
+          case "$target" in
+            "${ACCESS_ISSUER%/}/cdn-cgi/access/login/"*) ;;
+            *) echo "::error::QA did not redirect to the expected Access sign-in."; exit 1 ;;
+          esac

@@ -15,7 +15,7 @@ Run `pnpm verify` before pushing. It checks formatting, lint, types, and both Wo
 
 ## Deploy
 
-Use a Cloudflare account on Workers Free and sign in once with `pnpm exec cf auth login`. QA and production share the same build setup and use separate resources.
+Deploy a verified `main` commit to private QA with the [Deploy QA workflow](docs/development-workflow.md#private-qa-deployment). For a local deployment, use a Cloudflare account on Workers Free and sign in with `pnpm exec cf auth login`. QA and production share the same build setup and use separate resources.
 
 | Environment | Command            |
 | ----------- | ------------------ |
