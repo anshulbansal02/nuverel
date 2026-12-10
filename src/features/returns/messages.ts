@@ -62,6 +62,19 @@ export const shopperReturnMessages = defineMessages({
     id: "returns.receipt.shopperRecorded",
     defaultMessage: "We received and checked your return.",
   },
+  refundPending: {
+    id: "returns.refund.shopperPending",
+    defaultMessage: "Your refund is processing.",
+  },
+  refundReview: {
+    id: "returns.refund.shopperReview",
+    defaultMessage: "We’re checking your refund.",
+  },
+  refunded: { id: "returns.refund.shopperRefunded", defaultMessage: "Your refund was issued." },
+  closedWithoutRefund: {
+    id: "returns.refund.shopperClosed",
+    defaultMessage: "Your return is complete. No refund was due.",
+  },
   declined: { id: "returns.request.declined", defaultMessage: "Previous return request declined." },
   reviewed: {
     id: "returns.request.reviewed",
@@ -146,7 +159,14 @@ export const returnReceiptItemMessage = defineMessage<{
 });
 
 export const returnRefundMessages = defineMessages({
+  queue: { id: "returns.refund.queue", defaultMessage: "Refund returns" },
+  empty: {
+    id: "returns.refund.empty",
+    defaultMessage: "No returns are awaiting a refund decision.",
+  },
   preview: { id: "returns.refund.preview", defaultMessage: "Refund preview" },
+  title: { id: "returns.refund.title", defaultMessage: "Return refund" },
+  status: { id: "returns.refund.status", defaultMessage: "Status" },
   receivedItems: { id: "returns.refund.receivedItems", defaultMessage: "Received items" },
   discount: { id: "returns.refund.discount", defaultMessage: "Discount on those items" },
   returnFee: { id: "returns.refund.returnFee", defaultMessage: "Return shipping deduction" },
@@ -164,6 +184,73 @@ export const returnRefundMessages = defineMessages({
     id: "returns.refund.balanceLimit",
     defaultMessage: "Previous or pending refunds limit the available balance.",
   },
+  refundAmount: { id: "returns.refund.refundAmount", defaultMessage: "Refund amount" },
+  reference: { id: "returns.refund.reference", defaultMessage: "Refund reference" },
+  recordCod: { id: "returns.refund.recordCod", defaultMessage: "Record completed refund" },
+  confirmCashRefund: {
+    id: "returns.refund.confirmCashRefund",
+    defaultMessage: "Cash was collected and I’ve sent the refund.",
+  },
+  issue: { id: "returns.refund.issue", defaultMessage: "Issue prepaid refund" },
+  close: { id: "returns.refund.close", defaultMessage: "Close without a refund" },
+  confirm: { id: "returns.refund.confirm", defaultMessage: "Confirm" },
+  closeDescription: {
+    id: "returns.refund.closeDescription",
+    defaultMessage: "Close the inspected return with no refund due.",
+  },
+  check: { id: "returns.refund.check", defaultMessage: "Check refund status" },
+  saving: { id: "returns.refund.saving", defaultMessage: "Saving refund decision…" },
+  saved: { id: "returns.refund.saved", defaultMessage: "Refund decision saved." },
+  alreadySaved: {
+    id: "returns.refund.alreadySaved",
+    defaultMessage: "A refund decision was already saved.",
+  },
+  updated: { id: "returns.refund.updated", defaultMessage: "Refund status checked." },
+  unchanged: {
+    id: "returns.refund.unchanged",
+    defaultMessage: "No new refund status is available yet.",
+  },
+  changed: {
+    id: "returns.refund.changed",
+    defaultMessage: "The return or amount changed. Review the order again.",
+  },
+  referenceOrAmountChanged: {
+    id: "returns.refund.referenceOrAmountChanged",
+    defaultMessage: "Check the amount and use a refund reference that hasn’t been recorded.",
+  },
+  invalid: {
+    id: "returns.refund.invalid",
+    defaultMessage: "Enter a refund reference and confirm collection and payment.",
+  },
+  providerUnavailable: {
+    id: "returns.refund.providerUnavailable",
+    defaultMessage: "Online refunds are currently unavailable.",
+  },
+  actionUnavailable: {
+    id: "returns.refund.actionUnavailable",
+    defaultMessage: "Couldn’t update the refund. Refresh the order before trying again.",
+  },
+  refunded: { id: "returns.refund.refunded", defaultMessage: "Refunded" },
+  refundPending: { id: "returns.refund.pending", defaultMessage: "Refund pending" },
+  refundReview: { id: "returns.refund.review", defaultMessage: "Refund needs review" },
+  closedWithoutRefund: {
+    id: "returns.refund.closedWithoutRefund",
+    defaultMessage: "Closed without a refund",
+  },
+  recovery: {
+    id: "returns.refund.recovery",
+    defaultMessage: "Check the refund in the payment dashboard using the saved reference.",
+  },
+});
+
+export const confirmReturnRefundMessage = defineMessage<{ amount: string }>({
+  id: "returns.refund.issueDescription",
+  defaultMessage: "Refund {amount} to the shopper’s original payment method.",
+});
+
+export const shopperRefundAmountMessage = defineMessage<{ amount: string }>({
+  id: "returns.refund.shopperAmount",
+  defaultMessage: "Refunded amount {amount}",
 });
 
 export const returnPickupMessages = defineMessages({

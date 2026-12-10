@@ -400,6 +400,7 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
                 reference={result.order.reference}
                 request={result.returnRequest}
                 pickupAvailable={result.returnPickupAvailable}
+                onlineRefundAvailable={result.onlineRefundAvailable}
               />
             ) : null}
             <StartPackingForm

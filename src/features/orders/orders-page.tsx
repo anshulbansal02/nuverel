@@ -7,6 +7,7 @@ import { Text } from "../../lib/ui/text";
 import {
   returnPolicyMessages,
   returnReceiptMessages,
+  returnRefundMessages,
   staffReturnMessages,
 } from "../returns/messages";
 import { sellerMessages } from "../seller/messages";
@@ -32,6 +33,8 @@ const messages = {
     reviewReturns: staffReturnMessages.queue,
     receiveReturns: returnReceiptMessages.queue,
     emptyReturnReceipt: returnReceiptMessages.empty,
+    refundReturns: returnRefundMessages.queue,
+    emptyReturnRefund: returnRefundMessages.empty,
     reviewCancellations: {
       id: "orders.cancellation.queue",
       defaultMessage: "Review cancellations",
@@ -70,6 +73,7 @@ export function OrdersPage({
     cancellationReview: "emptyCancellationReview",
     returnReview: "emptyReturnReview",
     returnReceipt: "emptyReturnReceipt",
+    returnRefund: "emptyReturnRefund",
   } as const;
   const queueLabel = {
     toPack: "toPack",
@@ -77,6 +81,7 @@ export function OrdersPage({
     cancellationReview: "reviewCancellations",
     returnReview: "reviewReturns",
     returnReceipt: "receiveReturns",
+    returnRefund: "refundReturns",
   } as const;
 
   return (

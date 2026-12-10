@@ -123,6 +123,9 @@ export const loadOrderDetails = createServerFn({ method: "GET" })
             returnPickupAvailable: Boolean(
               returnRequest && delhiveryStagingBooking(runtimeConfig.delhiveryStaging),
             ),
+            onlineRefundAvailable: Boolean(
+              returnRequest?.paymentMethod === "prepaid" && razorpayTestProvider(),
+            ),
           } as const;
         }
         setResponseStatus(404);
