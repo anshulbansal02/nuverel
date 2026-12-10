@@ -63,6 +63,7 @@ type ShopperOrder = {
   tracking: string | null;
   packed: number | null;
   collected: number | null;
+  delivered: number | null;
   cancellation: "review" | "cancelled" | null;
   refund: "refundPending" | "refundConfirmed" | null;
   canCancel: 0 | 1;
@@ -72,7 +73,8 @@ type ShopperOrder = {
 
 const orderSummary = `SELECT o.reference, o.created_at AS date, o.total_paise AS total,
   o.closed_at AS closed, CASE WHEN c.order_id IS NULL THEN s.waybill END AS tracking,
-  s.packed_at AS packed, s.collected_at AS collected, (i.issued_on IS NOT NULL OR s.packed_at IS NOT NULL) AS packingStarted,
+  s.packed_at AS packed, s.collected_at AS collected, s.delivered_at AS delivered,
+  (i.issued_on IS NOT NULL OR s.packed_at IS NOT NULL) AS packingStarted,
   c.state AS cancellation,
   CASE WHEN r.id IS NOT NULL THEN
     CASE WHEN r.confirmed_at IS NULL THEN 'refundPending' ELSE 'refundConfirmed' END END AS refund,

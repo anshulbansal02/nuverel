@@ -69,6 +69,7 @@ export const guestOrderMessages = defineMessages({
   preparing: { id: "guestOrders.preparing", defaultMessage: "Preparing" },
   packed: { id: "guestOrders.packed", defaultMessage: "Packed" },
   shipped: { id: "guestOrders.shipped", defaultMessage: "Shipped" },
+  delivered: { id: "guestOrders.delivered", defaultMessage: "Delivered" },
   closed: { id: "guestOrders.closed", defaultMessage: "Closed" },
   cancelled: { id: "guestOrders.cancellation.cancelled", defaultMessage: "Cancelled" },
   cancellationReview: {

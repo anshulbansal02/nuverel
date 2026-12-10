@@ -34,11 +34,13 @@ function useOrderFormat() {
           : (order.cancellation ??
               (order.closed
                 ? "closed"
-                : order.collected
-                  ? "shipped"
-                  : order.packed
-                    ? "packed"
-                    : "preparing")),
+                : order.delivered
+                  ? "delivered"
+                  : order.collected
+                    ? "shipped"
+                    : order.packed
+                      ? "packed"
+                      : "preparing")),
       ),
     },
     ...(order.refund ? [{ label: msg("refund"), value: msg(order.refund) }] : []),

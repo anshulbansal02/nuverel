@@ -7,6 +7,7 @@ import { processCancellationRefunds } from "./features/orders/cancellation-refun
 import { processShipmentCancellations } from "./features/orders/order-cancellation.server";
 import { delhiveryStagingBooking } from "./features/shipping/delhivery.server";
 import { bookEligibleShipments } from "./features/shipping/shipment-booking.server";
+import { refreshShipmentDelivery } from "./features/shipping/shipment-delivery.server";
 
 export default {
   fetch: start.fetch,
@@ -19,6 +20,7 @@ export default {
       releaseExpiredHolds(db),
       booking && bookEligibleShipments(db, booking.carrier, booking.bookFrom),
       booking && processShipmentCancellations(db, booking.carrier),
+      booking && refreshShipmentDelivery(db, booking.deliveryTracking),
       payments && processCancellationRefunds(db, payments),
     ]);
   },

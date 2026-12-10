@@ -26,6 +26,13 @@ export type ShipmentCarrier = {
 
 export type PickupParcel = { reference: string; waybill: string };
 
+export type DeliveryTracking = {
+  id: string;
+  deliveredParcels: (
+    parcels: PickupParcel[],
+  ) => Promise<{ waybill: string; deliveredAt: number }[]>;
+};
+
 export type PickupCarrier = Pick<ShipmentCarrier, "id" | "pickupLocation"> & {
   schedule: (pickup: {
     date: string;
