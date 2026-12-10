@@ -25,6 +25,7 @@ export const orderMessages = defineMessages({
   packing: { id: "orders.packing", defaultMessage: "Packing" },
   toPack: { id: "orders.packing.toPack", defaultMessage: "To pack" },
   readyForPickup: { id: "orders.packing.readyForPickup", defaultMessage: "Ready for pickup" },
+  shipped: { id: "orders.shipment.shipped", defaultMessage: "Shipped" },
   forbidden: { id: "orders.forbidden", defaultMessage: "You need staff access to view orders." },
 });
 

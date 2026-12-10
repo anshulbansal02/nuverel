@@ -2,12 +2,12 @@
 
 Read the [roadmap](docs/roadmap.md), [launch scope](docs/launch-scope.md), [decisions](docs/decisions.md), and [development workflow](docs/development-workflow.md) before implementing a feature. Follow [DESIGN.md](DESIGN.md) for shopper-facing changes.
 
-- Work on one agreed feature at a time. Describe what the shopper or store owner should be able to do before implementing it.
+- Follow the [delivery cadence](docs/development-workflow.md#delivery-cadence). Agree on the outcome, then build up to five related slices one at a time before a combined QA pass and review.
 - Use official CLI generators for scaffolding and tool setup where available. Review generated files and keep what the project uses.
 - Use Trenzura for behavior reference. Choose this project's technology and patterns based on its own requirements and official docs.
 - Use established components and patterns. Keep code easy to read and introduce abstractions when they simplify existing code.
 - Target $0 in recurring technology costs. Surface provider limits and expected charges before making commitments.
-- Run `pnpm verify` and exercise changed behavior through its normal entry point. Use known inputs and report what was verified and any gaps.
+- Keep automated PR checks running. During batch QA, run `pnpm verify` on the candidate and exercise changed behavior through its normal entry point with known inputs. Report results and gaps.
 - Add automated tests only for a specific, important failure the existing checks would miss. Assert behavior that matters to shoppers or store operators.
 - Apply the [UI review rules](DESIGN.md#ui-review) to every changed screen and component, including admin. Use them during design and verify the changed surface before shipping.
 

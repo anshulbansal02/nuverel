@@ -24,9 +24,9 @@ const paymentStatus = `CASE WHEN o.payment_method = 'cod' AND c.state = 'cancell
   WHEN ${refundNeedsReview} THEN 'refundReview'
   WHEN ${refundableCancellation} THEN 'refundPending'
   ELSE COALESCE(p.status, 'review') END`;
-const packingEligible = `s.state = 'booked' AND ${shipmentEligibleOrder}`;
+const packingEligible = `s.state = 'booked' AND s.collected_at IS NULL AND ${shipmentEligibleOrder}`;
 const canStartPacking = `s.order_id IS NULL AND ${shipmentEligibleOrder}`;
-const packingQueue = `CASE WHEN ${shipmentEligibleOrder} THEN
+const packingQueue = `CASE WHEN s.collected_at IS NULL AND ${shipmentEligibleOrder} THEN
   CASE WHEN s.packed_at IS NULL THEN 'toPack' ELSE 'readyForPickup' END END`;
 
 type OrderSummary = {
@@ -45,6 +45,7 @@ type OrderSummary = {
     | "refundReview";
   packing: PackingQueue | null;
   cancellation: "review" | "cancelled" | null;
+  collectedAt: number | null;
 };
 
 export async function readOrders(db: D1Database, before?: string, queue?: OrderQueue) {
@@ -65,7 +66,7 @@ export async function readOrders(db: D1Database, before?: string, queue?: OrderQ
   }
   const query = `SELECT o.reference, unixepoch(o.created_at) AS createdAt,
        o.total_paise AS totalPaise,
-       ${paymentStatus} AS payment, ${packingQueue} AS packing, c.state AS cancellation
+       ${paymentStatus} AS payment, ${packingQueue} AS packing, c.state AS cancellation, s.collected_at AS collectedAt
     FROM orders o LEFT JOIN payments p ON p.order_id = o.id LEFT JOIN shipments s ON s.order_id = o.id
     LEFT JOIN order_cancellations c ON c.order_id = o.id
     ${conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""}
@@ -83,7 +84,7 @@ export async function readOrders(db: D1Database, before?: string, queue?: OrderQ
 
 type OrderDetails = Pick<
   OrderSummary,
-  "reference" | "totalPaise" | "payment" | "packing" | "cancellation"
+  "reference" | "totalPaise" | "payment" | "packing" | "cancellation" | "collectedAt"
 > & {
   recipient: string;
   phone: string;
@@ -125,7 +126,7 @@ export async function readOrderDetails(db: D1Database, reference: string) {
       .prepare(`SELECT o.reference, o.recipient_name AS recipient, o.phone, o.address_line AS address,
       o.city, o.region, o.pin, o.shipping_paise AS shippingPaise,
       o.total_paise AS totalPaise, o.coupon_code AS couponCode, o.discount_paise AS discountPaise,
-      ${paymentStatus} AS payment, ${packingQueue} AS packing,
+      ${paymentStatus} AS payment, ${packingQueue} AS packing, s.collected_at AS collectedAt,
       CASE WHEN (${refundableReview} OR ${refundableCancellation}) AND NOT ${confirmedRefund} THEN 1 ELSE 0 END AS canCheckRefund,
       c.state AS cancellation,
       CASE WHEN ${canStartPacking} AND invoice.issued_on IS NULL THEN 1 ELSE 0 END AS canStartPacking,

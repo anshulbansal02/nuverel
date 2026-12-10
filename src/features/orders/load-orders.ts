@@ -2,9 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequest, setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import { catalogDatabase } from "../../config/runtime.server";
+import { catalogDatabase, runtimeConfig } from "../../config/runtime.server";
 import { canAccessStaff } from "../../lib/staff-access.server";
 import { razorpayTestProvider } from "../checkout/razorpay.server";
+import { delhiveryStagingBooking } from "../shipping/delhivery.server";
+import {
+  closeWarehousePickup,
+  readPickupOverview,
+  scheduleWarehousePickup,
+} from "../shipping/pickup-requests.server";
 import { resolveShipmentCancellation } from "./order-cancellation.server";
 import { orderQueues } from "./order-queue";
 import {
@@ -35,13 +41,57 @@ export const loadOrders = createServerFn({ method: "GET" })
     const db = catalogDatabase();
     if (db) {
       try {
-        return { status: "ready", ...(await readOrders(db, data.before, data.queue)) } as const;
+        const pickupCarrier =
+          data.queue === "readyForPickup"
+            ? delhiveryStagingBooking(runtimeConfig.delhiveryStaging)?.pickupCarrier
+            : undefined;
+        const [orders, pickup] = await Promise.all([
+          readOrders(db, data.before, data.queue),
+          pickupCarrier ? readPickupOverview(db, pickupCarrier) : undefined,
+        ]);
+        return { status: "ready", ...orders, pickup } as const;
       } catch {
         console.error("Could not load staff orders");
       }
     }
     setResponseStatus(503);
     return { status: "unavailable" } as const;
+  });
+
+export const manageWarehousePickup = createServerFn({ method: "POST" })
+  .validator(
+    z.discriminatedUnion("action", [
+      z.object({
+        action: z.literal("schedule"),
+        date: z.iso.date(),
+        time: z.iso.time({ precision: -1 }),
+        expectedCount: z.int32().positive(),
+      }),
+      z.object({ action: z.literal("close"), pickupId: z.uuid(), verifiedClosed: z.literal(true) }),
+    ]),
+  )
+  .handler(async ({ data }) => {
+    setResponseHeader("Cache-Control", "private, no-store");
+    const request = getRequest();
+    if (
+      request.headers.get("Origin") !== new URL(request.url).origin ||
+      !(await canAccessStaff(request))
+    ) {
+      setResponseStatus(403);
+      return "forbidden" as const;
+    }
+    const db = catalogDatabase();
+    const carrier = delhiveryStagingBooking(runtimeConfig.delhiveryStaging)?.pickupCarrier;
+    if (db && carrier) {
+      try {
+        return data.action === "schedule"
+          ? await scheduleWarehousePickup(db, carrier, data)
+          : await closeWarehousePickup(db, carrier, data.pickupId);
+      } catch {
+        console.error("Could not update warehouse pickup");
+      }
+    }
+    return "pickupError" as const;
   });
 
 export const loadOrderDetails = createServerFn({ method: "GET" })

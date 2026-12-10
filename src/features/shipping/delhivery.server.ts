@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { ShipmentCarrier } from "./shipment-carrier.server";
+import type { PickupCarrier, ShipmentCarrier } from "./shipment-carrier.server";
 
 const waybillNumber = z.string().regex(/^\d{8,24}$/);
 const manifestation = z.object({
@@ -13,11 +13,22 @@ const tracking = z.object({
       Shipment: z.object({
         AWB: waybillNumber,
         ReferenceNo: z.string(),
-        Status: z.object({ Status: z.string(), StatusType: z.string() }).optional(),
+        Status: z.object({ Status: z.string(), StatusType: z.string().optional() }).optional(),
       }),
     }),
   ),
 });
+const pickupResponse = z.object({
+  pickup_id: z.union([z.string().trim().min(1).max(80), z.int().positive()]),
+});
+const collectedStatuses = new Set([
+  "picked up",
+  "in transit",
+  "dispatched",
+  "out for delivery",
+  "delivered",
+]);
+const trackingBatchSize = 50;
 const stagingConfig = z.object({
   token: z.string().trim().min(1),
   client: z.string().trim().min(1),
@@ -82,6 +93,7 @@ export function delhiveryStagingBooking(config: {
 
   const carrier: ShipmentCarrier = {
     id: "delhivery",
+    pickupLocation: pickup,
     async allocateWaybill() {
       const params = new URLSearchParams({ cl: client });
       return waybillNumber.parse(await request(`/waybill/api/fetch/json/?${params}`));
@@ -156,5 +168,56 @@ export function delhiveryStagingBooking(config: {
       return cancelled((await findShipment(reference, waybill))?.Status);
     },
   };
-  return { carrier, bookFrom: bookFrom.replace("T", " ").slice(0, -1) };
+  const pickupCarrier: PickupCarrier = {
+    id: carrier.id,
+    pickupLocation: pickup,
+    async schedule({ date, time, expectedCount }) {
+      const response = await fetch("https://staging-express.delhivery.com/fm/request/new/", {
+        method: "POST",
+        headers: {
+          Authorization: `Token ${token}`,
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          pickup_location: pickup,
+          pickup_date: date,
+          pickup_time: `${time}:00`,
+          expected_package_count: expectedCount,
+        }),
+        redirect: "error",
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (response.status === 401 || response.status === 403 || response.status === 415) {
+        return { status: "rejected" };
+      }
+      if (response.status !== 201) return { status: "review" };
+      const parsed = pickupResponse.safeParse(await response.json());
+      return parsed.success
+        ? { status: "scheduled", carrierReference: String(parsed.data.pickup_id) }
+        : { status: "review" };
+    },
+    async collectedWaybills(parcels) {
+      const collected: string[] = [];
+      for (let start = 0; start < parcels.length; start += trackingBatchSize) {
+        const batch = parcels.slice(start, start + trackingBatchSize);
+        const params = new URLSearchParams({
+          waybill: batch.map(({ waybill }) => waybill).join(","),
+        });
+        const { ShipmentData } = tracking.parse(await request(`/api/v1/packages/json/?${params}`));
+        const shipments = new Map(ShipmentData.map(({ Shipment }) => [Shipment.AWB, Shipment]));
+        for (const parcel of batch) {
+          const shipment = shipments.get(parcel.waybill);
+          if (shipment?.ReferenceNo !== parcel.reference || !shipment.Status) {
+            throw new Error("Delhivery tracking could not confirm the parcel");
+          }
+          if (collectedStatuses.has(shipment.Status.Status.trim().toLowerCase())) {
+            collected.push(parcel.waybill);
+          }
+        }
+      }
+      return collected;
+    },
+  };
+  return { carrier, pickupCarrier, bookFrom: bookFrom.replace("T", " ").slice(0, -1) };
 }

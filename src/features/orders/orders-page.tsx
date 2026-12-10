@@ -8,6 +8,7 @@ import { sellerMessages } from "../seller/messages";
 import type { loadOrders } from "./load-orders";
 import { orderLabel, orderMessages } from "./messages";
 import { orderQueues, type OrderQueue } from "./order-queue";
+import { PickupScheduling } from "./pickup-scheduling";
 
 const messages = {
   ...orderMessages,
@@ -85,11 +86,23 @@ export function OrdersPage({
                 </Link>
               ))}
             </Navigation>
+            {result.pickup ? (
+              <PickupScheduling key={result.pickup.location} pickup={result.pickup} />
+            ) : null}
             {result.orders.length ? (
               <RecordList>
                 {result.orders.map(
-                  ({ reference, createdAt, totalPaise, payment, packing, cancellation }) => {
+                  ({
+                    reference,
+                    createdAt,
+                    totalPaise,
+                    payment,
+                    packing,
+                    collectedAt,
+                    cancellation,
+                  }) => {
                     const date = new Date(createdAt * 1000);
+                    const fulfillment = collectedAt ? "shipped" : packing;
                     return (
                       <RecordListItem
                         key={reference}
@@ -126,7 +139,9 @@ export function OrdersPage({
                             value:
                               payment === "review" ? <strong>{msg(payment)}</strong> : msg(payment),
                           },
-                          ...(packing ? [{ label: msg("packing"), value: msg(packing) }] : []),
+                          ...(fulfillment
+                            ? [{ label: msg("packing"), value: msg(fulfillment) }]
+                            : []),
                           ...(cancellation
                             ? [
                                 {

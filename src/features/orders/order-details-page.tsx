@@ -310,9 +310,11 @@ export function OrderDetailsPage({ result }: { result: OrderResult }) {
                             ? "cancellationRequested"
                             : "cancelled",
                         )
-                      : result.order.packing
-                        ? msg(result.order.packing)
-                        : intl.formatMessage(fulfillmentLabels[result.order.payment]),
+                      : result.order.collectedAt
+                        ? msg("shipped")
+                        : result.order.packing
+                          ? msg(result.order.packing)
+                          : intl.formatMessage(fulfillmentLabels[result.order.payment]),
                   },
                   ...(result.order.shipmentState
                     ? [
