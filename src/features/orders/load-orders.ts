@@ -5,6 +5,7 @@ import { z } from "zod";
 import { catalogDatabase, runtimeConfig } from "../../config/runtime.server";
 import { canAccessStaff } from "../../lib/staff-access.server";
 import { razorpayTestProvider } from "../checkout/razorpay.server";
+import { readStaffReturn } from "../returns/return-review.server";
 import { delhiveryStagingBooking } from "../shipping/delhivery.server";
 import {
   closeWarehousePickup,
@@ -110,8 +111,11 @@ export const loadOrderDetails = createServerFn({ method: "GET" })
     const db = catalogDatabase();
     if (db) {
       try {
-        const order = await readOrderDetails(db, data);
-        if (order) return { status: "ready", order } as const;
+        const [order, returnRequest] = await Promise.all([
+          readOrderDetails(db, data),
+          readStaffReturn(db, data),
+        ]);
+        if (order) return { status: "ready", order, returnRequest } as const;
         setResponseStatus(404);
         return { status: "missing" } as const;
       } catch {

@@ -49,11 +49,11 @@ export function RequestOrderReturn({
   const [reason, setReason] = useState<ReturnReason | null>(null);
   const [pending, setPending] = useState(false);
   const [feedback, setFeedback] = useState<
-    "requested" | "invalid" | "policyChanged" | "ineligible" | "unavailable" | "wait"
+    "requested" | "reviewed" | "invalid" | "policyChanged" | "ineligible" | "unavailable" | "wait"
   >();
   const msg = (key: keyof typeof messages) => intl.formatMessage(messages[key]);
   const fee =
-    offer.status === "requested"
+    offer.status === "requested" || offer.status === "approved"
       ? offer.shippingFeePaise
       : offer.status === "eligible" && reason && paysReverseShipping(reason)
         ? offer.shippingFeePaise
@@ -88,6 +88,7 @@ export function RequestOrderReturn({
     try {
       const result = await requestGuestReturn({ data: input.data });
       setFeedback(result === "alreadyRequested" ? "requested" : result);
+      if (result === "reviewed") submissionKey.current = "";
       if (result !== "unavailable" && result !== "wait") await router.invalidate();
     } catch {
       setFeedback("unavailable");
@@ -96,17 +97,30 @@ export function RequestOrderReturn({
     }
   }
 
-  if (offer.status === "requested" || feedback === "requested")
+  if (offer.status === "requested" || offer.status === "approved")
     return (
       <Stack>
-        <output>{msg("requested")}</output>
-        {offer.status === "requested" ? <Text>{feeLabel}</Text> : null}
+        <output>{msg(offer.status)}</output>
+        <Text>{feeLabel}</Text>
       </Stack>
     );
-  if (offer.status === "expired") return <Text>{msg("expired")}</Text>;
-  if (!items.length) return null;
+  const decline = offer.declineMessage ? (
+    <Stack>
+      <Text variant="strong">{msg("declined")}</Text>
+      <Text>{offer.declineMessage}</Text>
+    </Stack>
+  ) : null;
+  if (offer.status === "expired")
+    return (
+      <Stack>
+        {decline}
+        <Text>{msg("expired")}</Text>
+      </Stack>
+    );
+  if (offer.status !== "eligible" || !items.length) return null;
   return (
     <Stack>
+      {decline}
       <Text>
         {intl.formatMessage(deadline, {
           date: intl.formatDate(new Date(offer.deadline * 1000), {

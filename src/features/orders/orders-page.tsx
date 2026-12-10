@@ -4,7 +4,7 @@ import { Link } from "../../lib/ui/link";
 import { Inline, Navigation, Page, PageTitle, Stack } from "../../lib/ui/page";
 import { RecordList, RecordListItem } from "../../lib/ui/record-list";
 import { Text } from "../../lib/ui/text";
-import { returnPolicyMessages } from "../returns/messages";
+import { returnPolicyMessages, staffReturnMessages } from "../returns/messages";
 import { sellerMessages } from "../seller/messages";
 import type { loadOrders } from "./load-orders";
 import { orderLabel, orderMessages } from "./messages";
@@ -24,6 +24,8 @@ const messages = {
       id: "orders.cancellation.emptyReview",
       defaultMessage: "No cancellations or refunds need attention.",
     },
+    emptyReturnReview: staffReturnMessages.empty,
+    reviewReturns: staffReturnMessages.queue,
     reviewCancellations: {
       id: "orders.cancellation.queue",
       defaultMessage: "Review cancellations",
@@ -60,6 +62,13 @@ export function OrdersPage({
     toPack: "emptyToPack",
     readyForPickup: "emptyReady",
     cancellationReview: "emptyCancellationReview",
+    returnReview: "emptyReturnReview",
+  } as const;
+  const queueLabel = {
+    toPack: "toPack",
+    readyForPickup: "readyForPickup",
+    cancellationReview: "reviewCancellations",
+    returnReview: "reviewReturns",
   } as const;
 
   return (
@@ -84,9 +93,7 @@ export function OrdersPage({
                   search={{ queue: view }}
                   activeOptions={{ includeSearch: true, explicitUndefined: true }}
                 >
-                  {msg(
-                    view === "cancellationReview" ? "reviewCancellations" : (view ?? "allOrders"),
-                  )}
+                  {msg(view ? queueLabel[view] : "allOrders")}
                 </Link>
               ))}
             </Navigation>
