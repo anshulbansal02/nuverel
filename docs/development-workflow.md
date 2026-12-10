@@ -34,7 +34,17 @@ Use the automated baseline throughout the build and check observable acceptance 
 - Read server configuration and runtime bindings through [`src/config/runtime.server.ts`](../src/config/runtime.server.ts). That module owns the Workers import and maps binding names to what features need. Features validate the settings and keep provider behavior in their own modules. D1 queries and R2 storage still use their native APIs. A host change needs replacements for those services and the Worker entry point. [Workers bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/)
 - Use Cloudflare Worker secrets for hosted runtime credentials. Install each value on the exact Worker for its environment. Expose only intentionally public values to the browser, such as the Turnstile site key. [Cloudflare Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
 - Keep source credentials in 1Password. If local development needs a real sandbox credential, use the ignored `.dev.vars` file. Commit only empty examples and public test fixtures. Use separate test credentials for QA and live credentials for production.
-- Keep GitHub Actions secrets for CI jobs that actually require credentials. PR verification runs with read-only repository access and no deployment credentials. Use a narrowly scoped deployment identity if deployment moves to CI. Secret scanning and push protection are enabled for the public repository. [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) · [Push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection)
+- Keep GitHub Actions secrets for jobs that require credentials. PR verification uses read-only repository access. Keep the Cloudflare deployment credential in the branch-restricted QA environment and make it available only to the upload step. Secret scanning and push protection are enabled for the public repository. [GitHub Actions secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets) · [Push protection](https://docs.github.com/en/code-security/concepts/secret-security/push-protection)
+
+## Private QA deployment
+
+1. Check the candidate on `main` and confirm its push run of **Checks** succeeded. Apply any pending [QA D1 migrations](commerce-design.md#running-the-stock-workflow) as a separate operation against the QA database. Record the migration filenames with the release.
+2. Run **Deploy QA** on `main` from GitHub Actions. Select **dry run** to validate the QA build without uploading. The workflow requires successful CI for that exact commit and uses Cloudflare's prebuilt deployment with provisioning disabled.
+3. Record the Git SHA and Worker version from the run. The workflow checks the unauthenticated Cloudflare Access redirect. Sign in and verify the batch's agreed workflows with known inputs.
+
+Restrict the GitHub `qa` environment to the `main` branch. Populate the [workflow's environment settings](../.github/workflows/deploy-qa.yml) from the existing private deployment. Store the QA sign-in allowlist and the scoped Cloudflare API token as environment secrets. Keep runtime signing keys and provider credentials in Cloudflare. Cloudflare's Workers Scripts Write permission is account-scoped, so restrict the token to the intended account and keep it out of other environments.
+
+If deployment fails after a migration, check database compatibility before restoring the last working Worker version. Resolve forward when the prior Worker cannot read the migrated schema. Production stays a separate explicit release. Add its protected workflow when the public launch is ready.
 
 ## Twelve-Factor App
 
