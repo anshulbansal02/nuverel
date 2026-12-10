@@ -4,6 +4,7 @@ import { Link } from "../../lib/ui/link";
 import { Inline, Navigation, Page, PageTitle, Stack } from "../../lib/ui/page";
 import { RecordList, RecordListItem } from "../../lib/ui/record-list";
 import { Text } from "../../lib/ui/text";
+import { returnPolicyMessages } from "../returns/messages";
 import { sellerMessages } from "../seller/messages";
 import type { loadOrders } from "./load-orders";
 import { orderLabel, orderMessages } from "./messages";
@@ -70,6 +71,9 @@ export function OrdersPage({
             <Inline>
               <Link to="/admin/stock">{msg("stock")}</Link>
               <Link to="/admin/seller-settings">{intl.formatMessage(sellerMessages.settings)}</Link>
+              <Link to="/admin/return-policy">
+                {intl.formatMessage(returnPolicyMessages.title)}
+              </Link>
             </Inline>
             <Navigation label={msg("queues")}>
               {[undefined, ...orderQueues].map((view) => (
