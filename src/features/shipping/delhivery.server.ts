@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { PickupCarrier, ShipmentCarrier } from "./shipment-carrier.server";
+import type { DeliveryTracking, PickupCarrier, ShipmentCarrier } from "./shipment-carrier.server";
 
 const waybillNumber = z.string().regex(/^\d{8,24}$/);
 const manifestation = z.object({
@@ -13,7 +13,13 @@ const tracking = z.object({
       Shipment: z.object({
         AWB: waybillNumber,
         ReferenceNo: z.string(),
-        Status: z.object({ Status: z.string(), StatusType: z.string().optional() }).optional(),
+        Status: z
+          .object({
+            Status: z.string(),
+            StatusType: z.string().optional(),
+            StatusDateTime: z.string().nullish(),
+          })
+          .optional(),
       }),
     }),
   ),
@@ -29,6 +35,7 @@ const collectedStatuses = new Set([
   "delivered",
 ]);
 const trackingBatchSize = 50;
+const localScanTime = z.iso.datetime({ local: true });
 const stagingConfig = z.object({
   token: z.string().trim().min(1),
   client: z.string().trim().min(1),
@@ -168,6 +175,32 @@ export function delhiveryStagingBooking(config: {
       return cancelled((await findShipment(reference, waybill))?.Status);
     },
   };
+  async function trackWaybills(waybills: string[]) {
+    const params = new URLSearchParams({ waybill: waybills.join(",") });
+    const { ShipmentData } = tracking.parse(await request(`/api/v1/packages/json/?${params}`));
+    return new Map(ShipmentData.map(({ Shipment }) => [Shipment.AWB, Shipment]));
+  }
+
+  const deliveryTracking: DeliveryTracking = {
+    id: carrier.id,
+    async deliveredParcels(parcels) {
+      const shipments = await trackWaybills(parcels.map(({ waybill }) => waybill));
+      return parcels.flatMap(({ reference, waybill }) => {
+        const shipment = shipments.get(waybill);
+        const status = shipment?.Status;
+        if (
+          shipment?.ReferenceNo !== reference ||
+          status?.StatusType !== "DL" ||
+          status.Status.trim().toLowerCase() !== "delivered"
+        )
+          return [];
+        const time = localScanTime.safeParse(status.StatusDateTime?.replace(" ", "T"));
+        if (!time.success) return [];
+        const timestamp = time.data.endsWith("Z") ? time.data : `${time.data}+05:30`;
+        return [{ waybill, deliveredAt: Math.floor(Date.parse(timestamp) / 1000) }];
+      });
+    },
+  };
   const pickupCarrier: PickupCarrier = {
     id: carrier.id,
     pickupLocation: pickup,
@@ -201,11 +234,7 @@ export function delhiveryStagingBooking(config: {
       const collected: string[] = [];
       for (let start = 0; start < parcels.length; start += trackingBatchSize) {
         const batch = parcels.slice(start, start + trackingBatchSize);
-        const params = new URLSearchParams({
-          waybill: batch.map(({ waybill }) => waybill).join(","),
-        });
-        const { ShipmentData } = tracking.parse(await request(`/api/v1/packages/json/?${params}`));
-        const shipments = new Map(ShipmentData.map(({ Shipment }) => [Shipment.AWB, Shipment]));
+        const shipments = await trackWaybills(batch.map(({ waybill }) => waybill));
         for (const parcel of batch) {
           const shipment = shipments.get(parcel.waybill);
           if (shipment?.ReferenceNo !== parcel.reference || !shipment.Status) {
@@ -219,5 +248,10 @@ export function delhiveryStagingBooking(config: {
       return collected;
     },
   };
-  return { carrier, pickupCarrier, bookFrom: bookFrom.replace("T", " ").slice(0, -1) };
+  return {
+    carrier,
+    pickupCarrier,
+    deliveryTracking,
+    bookFrom: bookFrom.replace("T", " ").slice(0, -1),
+  };
 }
