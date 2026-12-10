@@ -145,6 +145,27 @@ export const returnReceiptItemMessage = defineMessage<{
   defaultMessage: "{name} · {colour} · {size} ({quantity, number} approved)",
 });
 
+export const returnRefundMessages = defineMessages({
+  preview: { id: "returns.refund.preview", defaultMessage: "Refund preview" },
+  receivedItems: { id: "returns.refund.receivedItems", defaultMessage: "Received items" },
+  discount: { id: "returns.refund.discount", defaultMessage: "Discount on those items" },
+  returnFee: { id: "returns.refund.returnFee", defaultMessage: "Return shipping deduction" },
+  amount: { id: "returns.refund.amount", defaultMessage: "Estimated refund" },
+  unavailable: { id: "returns.refund.unavailable", defaultMessage: "Unavailable" },
+  verifyPayment: {
+    id: "returns.refund.verifyPayment",
+    defaultMessage: "Check the original payment before refunding this return.",
+  },
+  confirmCash: {
+    id: "returns.refund.confirmCash",
+    defaultMessage: "Verify that the cash payment was collected before refunding.",
+  },
+  balanceLimit: {
+    id: "returns.refund.balanceLimit",
+    defaultMessage: "Previous or pending refunds limit the available balance.",
+  },
+});
+
 export const returnPickupMessages = defineMessages({
   title: { id: "returns.pickup.title", defaultMessage: "Return pickup" },
   status: { id: "returns.pickup.status", defaultMessage: "Status" },
