@@ -5,5 +5,6 @@ export const orderQueues = [
   "cancellationReview",
   "returnReview",
   "returnReceipt",
+  "returnRefund",
 ] as const;
 export type OrderQueue = (typeof orderQueues)[number];

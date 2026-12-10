@@ -61,6 +61,9 @@ export async function readOrders(db: D1Database, before?: string, queue?: OrderQ
   } else if (queue === "returnReceipt") {
     conditions.push(`EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = o.id
       AND ${returnAwaitingReceipt})`);
+  } else if (queue === "returnRefund") {
+    conditions.push(`EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = o.id
+      AND r.received_at IS NOT NULL AND r.closed_at IS NULL)`);
   } else if (queue) {
     conditions.push(`${packingQueue} = ?`);
     parameters.push(queue);

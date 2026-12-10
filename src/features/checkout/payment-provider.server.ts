@@ -31,4 +31,14 @@ export type PaymentProvider = {
     paymentId: string;
     amountPaise: number;
   }) => Promise<{ id: string; amountPaise: number } | null>;
+  readRefundBalance: (payment: {
+    sessionId: string;
+    paymentId: string;
+    amountPaise: number;
+  }) => Promise<number | null>;
+  findRefund: (refund: {
+    id: string;
+    paymentId: string;
+    amountPaise: number;
+  }) => Promise<{ id: string; status: "pending" | "processed" | "failed" } | null>;
 };

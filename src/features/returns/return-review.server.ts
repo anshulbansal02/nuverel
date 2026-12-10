@@ -1,6 +1,11 @@
 import type { ReturnReason } from "./return-request-schema";
 import { returnPickupStatusSql, type ReturnPickupStatus } from "./return-pickup.server";
-import { calculateReturnRefund } from "./return-refund.server";
+import {
+  calculateReturnRefund,
+  returnPaymentLimitSql,
+  returnRefundStatusSql,
+  type ReturnRefundStatus,
+} from "./return-refund.server";
 import { returnReviewStatus, type ReturnReview } from "./return-review-schema";
 
 type ReturnRecord = {
@@ -15,6 +20,9 @@ type ReturnRecord = {
   receivedAt: number | null;
   pickupStatus: ReturnPickupStatus;
   pickupWaybill: string | null;
+  refundStatus: ReturnRefundStatus | null;
+  refundAmountPaise: number | null;
+  refundReference: string | null;
 };
 
 type RequestedItem = {
@@ -49,24 +57,17 @@ export async function readStaffReturn(db: D1Database, reference: string) {
       r.shipping_fee_paise AS shippingFeePaise, r.reviewed_at AS reviewedAt,
       r.decline_message AS declineMessage, r.closed_at AS closedAt, r.received_at AS receivedAt,
       ${returnPickupStatusSql} AS pickupStatus, pickup.waybill AS pickupWaybill,
-      o.payment_method AS paymentMethod,
-      CASE WHEN o.closed_at IS NULL AND o.allocation_state = 'committed'
-        AND (o.payment_method = 'cod' OR (
-          payment.status = 'paid' AND payment.provider_payment_id IS NOT NULL
-          AND payment.provider_session_id IS NOT NULL AND NOT EXISTS (
-            SELECT 1 FROM payment_events event WHERE event.order_id = o.id AND (
-              event.provider != payment.provider OR event.provider_payment_id != payment.provider_payment_id
-              OR event.captured_amount_paise != o.total_paise
-            )
-          )
-        )) THEN o.total_paise END AS paymentLimitPaise,
+      o.payment_method AS paymentMethod, ${returnPaymentLimitSql} AS paymentLimitPaise,
+      ${returnRefundStatusSql} AS refundStatus, refund.amount_paise AS refundAmountPaise,
+      COALESCE(refund.manual_reference, refund.provider_refund_id, refund.id) AS refundReference,
       CASE WHEN r.received_at IS NULL THEN 0 ELSE (
-        SELECT COALESCE(SUM(refund.amount_paise), 0) FROM refunds refund
-        WHERE refund.order_id = o.id
+        SELECT COALESCE(SUM(prior.amount_paise), 0) FROM refunds prior
+        WHERE prior.order_id = o.id
       ) END AS reservedPaise
       FROM order_returns r JOIN orders o ON o.id = r.order_id
       LEFT JOIN return_shipments pickup ON pickup.return_id = r.id
       LEFT JOIN payments payment ON payment.order_id = o.id
+      LEFT JOIN refunds refund ON refund.return_id = r.id
       WHERE r.id = (${latestRequest})`)
       .bind(reference),
     db
@@ -89,6 +90,7 @@ export async function readStaffReturn(db: D1Database, reference: string) {
   const refundPreview =
     request.receivedAt !== null &&
     request.closedAt === null &&
+    request.refundStatus === null &&
     receiptedItems.length > 0 &&
     receiptedItems.length === savedItems.length
       ? calculateReturnRefund(receiptedItems, request.shippingFeePaise, {
@@ -112,6 +114,7 @@ export async function readStaffReturn(db: D1Database, reference: string) {
       }),
     ),
     refundPreview,
+    paymentMethod,
   };
 }
 

@@ -7,6 +7,7 @@ import { Stack, Inline } from "../../lib/ui/page";
 import { Text } from "../../lib/ui/text";
 import {
   returnTrackingNumberMessage,
+  shopperRefundAmountMessage,
   shopperReturnMessages as messages,
 } from "../returns/messages";
 import {
@@ -105,13 +106,24 @@ export function RequestOrderReturn({
       <Stack>
         <output>
           {msg(
-            offer.received
-              ? "receiptRecorded"
-              : offer.pickupWaybill
-                ? "pickupBooked"
-                : offer.status,
+            offer.refundStatus ??
+              (offer.received
+                ? "receiptRecorded"
+                : offer.pickupWaybill
+                  ? "pickupBooked"
+                  : offer.status),
           )}
         </output>
+        {offer.refundStatus === "refunded" && offer.refundAmountPaise !== null ? (
+          <Text>
+            {intl.formatMessage(shopperRefundAmountMessage, {
+              amount: intl.formatNumber(offer.refundAmountPaise / 100, {
+                style: "currency",
+                currency: "INR",
+              }),
+            })}
+          </Text>
+        ) : null}
         {offer.pickupWaybill ? (
           <Text>
             {intl.formatMessage(returnTrackingNumberMessage, { number: offer.pickupWaybill })}

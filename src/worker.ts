@@ -5,6 +5,7 @@ import { releaseExpiredHolds } from "./features/checkout/prepaid-orders.server";
 import { razorpayTestProvider } from "./features/checkout/razorpay.server";
 import { processCancellationRefunds } from "./features/orders/cancellation-refunds.server";
 import { processShipmentCancellations } from "./features/orders/order-cancellation.server";
+import { processReturnRefunds } from "./features/returns/return-refund-processing.server";
 import { delhiveryStagingBooking } from "./features/shipping/delhivery.server";
 import { bookEligibleShipments } from "./features/shipping/shipment-booking.server";
 import { refreshShipmentDelivery } from "./features/shipping/shipment-delivery.server";
@@ -22,6 +23,7 @@ export default {
       booking && processShipmentCancellations(db, booking.carrier),
       booking && refreshShipmentDelivery(db, booking.deliveryTracking),
       payments && processCancellationRefunds(db, payments),
+      payments && processReturnRefunds(db, payments),
     ]);
   },
 };

@@ -28,8 +28,10 @@ const refund = z.object({
   status: z.string(),
   currency: z.string(),
   amount: z.int().positive(),
+  receipt: z.string().nullish(),
 });
 const refunds = z.object({ items: z.array(refund) });
+const refundStatus = z.enum(["pending", "processed", "failed"]);
 
 export const razorpayCapture = payment.extend({
   currency: z.literal("INR"),
@@ -162,8 +164,41 @@ export function razorpayTestProvider(): PaymentProvider | null {
         (target.providerRefundId && result.id !== target.providerRefundId)
       )
         throw new Error("Razorpay refund needs reconciliation");
-      const status = z.enum(["pending", "processed", "failed"]).parse(result.status);
+      const status = refundStatus.parse(result.status);
       return { id: result.id, status };
+    },
+    async readRefundBalance(target) {
+      const capture = payment.parse(
+        await request(`/payments/${paymentId.parse(target.paymentId)}`),
+      );
+      if (
+        capture.id !== target.paymentId ||
+        capture.order_id !== target.sessionId ||
+        !capture.captured ||
+        !["captured", "refunded"].includes(capture.status) ||
+        capture.currency !== "INR" ||
+        capture.amount !== target.amountPaise ||
+        capture.amount_refunded > capture.amount
+      )
+        return null;
+      return capture.amount - capture.amount_refunded;
+    },
+    async findRefund(target) {
+      const { items } = refunds.parse(
+        await request(`/payments/${paymentId.parse(target.paymentId)}/refunds?count=100`),
+      );
+      const matches = items.filter((entry) => entry.receipt === target.id);
+      if (!matches.length && items.length < 100) return null;
+      const match = matches[0];
+      if (
+        matches.length !== 1 ||
+        !match ||
+        match.payment_id !== target.paymentId ||
+        match.currency !== "INR" ||
+        match.amount !== target.amountPaise
+      )
+        throw new Error("Razorpay refund needs reconciliation");
+      return { id: match.id, status: refundStatus.parse(match.status) };
     },
     async readFullRefund(target) {
       const { items } = payments.parse(

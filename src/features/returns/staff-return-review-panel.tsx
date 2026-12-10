@@ -16,16 +16,18 @@ import { declineMessageLimit, returnReviewSchema, type ReturnReview } from "./re
 import { saveStaffReturnReview } from "./staff-return-review";
 import { StaffReturnPickup } from "./staff-return-pickup-panel";
 import { StaffReturnReceiptForm } from "./staff-return-receipt-form";
-import { StaffReturnRefundPreview } from "./staff-return-refund-preview";
+import { StaffReturnRefund } from "./staff-return-refund-panel";
 
 export function StaffReturnReview({
   reference,
   request,
   pickupAvailable,
+  onlineRefundAvailable,
 }: {
   reference: string;
   request: NonNullable<Awaited<ReturnType<typeof readStaffReturn>>>;
   pickupAvailable: boolean;
+  onlineRefundAvailable: boolean;
 }) {
   const { formatMessage: msg, formatDate, formatNumber } = useIntl();
   const router = useRouter();
@@ -201,7 +203,13 @@ export function StaffReturnReview({
       request.closedAt === null ? (
         <StaffReturnReceiptForm reference={reference} request={request} />
       ) : null}
-      {request.refundPreview ? <StaffReturnRefundPreview preview={request.refundPreview} /> : null}
+      {request.refundPreview || request.refundStatus ? (
+        <StaffReturnRefund
+          reference={reference}
+          request={request}
+          onlineAvailable={onlineRefundAvailable}
+        />
+      ) : null}
     </Stack>
   );
 }
